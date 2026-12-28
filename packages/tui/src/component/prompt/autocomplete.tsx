@@ -34,6 +34,7 @@ import { useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { Locale } from "../../util/locale"
 import type { PromptInfo, PromptPartRef } from "../../prompt/history"
 import { useFrecency } from "../../prompt/frecency"
+import { statsCommand } from "../../prompt/stats-command"
 import { Keymap, type KeymapCommand } from "../../context/keymap"
 import { mentionTriggerIndex, slashTriggerIndex } from "../../prompt/display"
 import type { FileSystemEntry } from "@opencode/client"
@@ -489,18 +490,24 @@ export function Autocomplete(props: {
   }
 
   const commands = createMemo((): AutocompleteOption[] => {
-    const results: AutocompleteOption[] = keymapCommands().flatMap((command) => {
+    const reachable = keymapCommands()
+    const results: AutocompleteOption[] = reachable.flatMap((command) => {
       const slash = command.slash
       if (!slash) return []
-      return [slash.name, ...(slash.aliases ?? [])].map((name) => ({
-        display: `/${name}`,
-        description: command.description ?? command.title,
-        onSelect: slash.arguments ? () => insertSlash(name) : command.run,
-      }))
+      return [slash.name, ...(slash.aliases ?? [])].flatMap((name) => {
+        const stats = statsCommand("/" + name, reachable)
+        if (stats && !stats.command) return []
+        return [{
+          display: `/${name}`,
+          description: stats?.command?.title ?? command.description ?? command.title,
+          onSelect: stats?.command?.run ?? (slash.arguments ? () => insertSlash(name) : command.run),
+        }]
+      })
     })
     const commandNames = new Set<string>()
 
     for (const serverCommand of data.location.command.list(location.current) ?? []) {
+      if (statsCommand("/" + serverCommand.name, reachable)) continue
       commandNames.add(serverCommand.name)
       results.push({
         display: "/" + serverCommand.name,

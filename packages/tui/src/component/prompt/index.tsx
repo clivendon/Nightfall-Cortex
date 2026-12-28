@@ -55,6 +55,7 @@ import { promptFilesForServer, resolvePastedAttachments } from "./local-attachme
 import { locationKey, useData } from "../../context/data"
 import { useLocation } from "../../context/location"
 import { useArgs } from "../../context/args"
+import { statsCommand } from "../../prompt/stats-command"
 import { Keymap, type KeymapCommand } from "../../context/keymap"
 import { useInteractivity } from "../../context/interactivity"
 import { abbreviateHome } from "../../runtime"
@@ -1143,6 +1144,17 @@ export function Prompt(props: PromptProps) {
       }),
       renderer.widthMethod,
     )
+    const stats = statsCommand(inputText, keymapCommands())
+    if (stats) {
+      if (!stats.command) {
+        toast.show({ message: "Stats are unavailable. Nothing was sent.", variant: "warning" })
+        return false
+      }
+      clearPrompt()
+      await stats.command.run()
+      // The submit binding clears dialogs on true. Preserve the local stats panel.
+      return false
+    }
     const slash = argumentSlash(inputText, keymapCommands())
     if (delivery === "queue" && (store.mode === "shell" || exitWord || slash)) {
       toast.show({ message: "This prompt cannot be queued", variant: "warning" })
