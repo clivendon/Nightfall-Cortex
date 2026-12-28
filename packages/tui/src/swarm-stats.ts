@@ -5,7 +5,9 @@ export function swarmRate(rows: Update[], seconds: number, running: boolean) {
   const measured = rows.filter(
     (r) => r.tokens !== undefined && (running ? r.state === "running" && r.seconds > 0 : r.state === "done"),
   )
-  const missing = rows.some((r) => r.state === (running ? "running" : "done") && !r.tokens)
+  const missing = rows.some((r) =>
+    running ? r.state === "running" && !r.tokens : r.state === "failed" || (r.state === "done" && !r.tokens),
+  )
   if (!measured.length || seconds <= 0) return running ? "Total · measuring…" : "Total · unavailable"
   const tps = running
     ? measured.reduce((n, r) => n + r.tokens! / r.seconds, 0)

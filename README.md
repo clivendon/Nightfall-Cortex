@@ -9,8 +9,8 @@
 **Choose your computer first.** Click Windows or Linux below. Your browser will download the installer archive. You can skip the green Code button, GitHub sign-in and the source files above.
 
 <p align="center">
-<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
-<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
+<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.5/Sable-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
+<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.5/Sable-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
 <a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.3/Sable-Relay.apk"><img src="community/brand/download-android.svg" alt="Get the Android app" width="255"></a>
 </p>
 
@@ -60,6 +60,15 @@ Type **/swarm** on your computer. Choose **Local only**, **Local + cloud** or **
 - **Esc** hides the panel. Type **/swarm** to return. Press **S** in the panel to stop or **C** to copy the replies. The last review stays in memory until you start another or close the terminal.
 - **Total tok/s** estimates how fast active reviewers generate text. After the run it shows reported output tokens divided by elapsed time, including the combined answer. “Partial” means a count was missing.
 
+### Fix a bug with two agents on Linux
+
+1. Type **/swarm** and choose **Code + fix bugs**. Pick local, mixed or cloud. One loaded model can handle both roles. Two loaded models split the work.
+2. Enter the project folder, a source file, its existing test file and the behavior you expect. For example, use `src/calc.ts` and `test/calc.test.ts`. With cloud enabled, Kilo receives the task and both complete files after you confirm. Check them for secrets first.
+3. One agent edits the implementation while another writes a regression test. A third agent, when available, checks the diagnosis. Sable runs the tests against both versions in separate temporary folders without network access.
+4. Read the diff and results. Press **A** and confirm to apply both files. Sable requires a failure on the original and a passing result after the change. It checks for intervening edits before writing. **Esc** hides the results without applying them.
+
+This first coding mode supports two self-contained files up to 24 KiB each on Linux with Bubblewrap and user systemd. Use Python unittest or Bun tests with JS, MJS or TS. Dependencies outside those files are unavailable. Review mode remains available on both Windows and Linux. The Android activity panel can monitor a paired PC’s background queue when its metrics extension supplies Swarm data.
+
 ## Add your Android phone
 
 Open [Sable-Relay.apk](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.3/Sable-Relay.apk) on Android 8 or later. Tap **Install** or **Update**. Keep the original app installed during an update.
@@ -94,7 +103,7 @@ See [Windows tray help](community/install/windows/README.md#control-the-server-f
 
 ## Downloads and updates
 
-[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.4) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.3)
+[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.5/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.5) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.3)
 
 The desktop downloads are unsigned previews for 64-bit PCs. The Android APK is signed. Native Windows installation and microphone testing are still pending.
 

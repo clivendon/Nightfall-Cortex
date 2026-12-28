@@ -52,6 +52,7 @@ function host(platform="win32"){
           return h.menu
         }
         if(o.title==="Saved voice words")return h.word
+        ;(h.misses??=[]).push(o.title)
         return h.retries?.shift()??"next"
       },alert:async o=>{h.alert=o.message}}},
     client:{session:{get:async()=>h.remote||info,prompt:async r=>{h.sent.push(r);return {type:"user",id:"turn",sessionID:r.sessionID}}}}}
@@ -64,6 +65,7 @@ function host(platform="win32"){
     proc.stdin=new PassThrough()
     proc.kill=()=>{h.killed=true;proc.emit("close",null)}
     if(args.at(-1).includes("DictationGrammar")){
+      h.script=args.at(-1)
       h.mic++
       if(!h.hang)queueMicrotask(()=>{
         proc.stdout.write("REA")
@@ -271,6 +273,40 @@ for(let i=0;i<4;i++){
 assert.equal(h.mic,78)
 assert.deepEqual(h.sent,[])
 assert.deepEqual(h.spoken,[])
+""")
+
+    def test_english_drills_with_pauses_and_natural_contractions(self):
+        self.js("""
+const h=host()
+h.echoPrompt=true
+h.menu="train"
+h.recognize=line=>line.replace("I am","I’m").replace("headphones","head phones")
+await h.run("voice")
+assert.equal(h.prefs.training.last,30)
+assert(h.script.includes("$training = $true"))
+assert(h.script.includes("TwoLetterISOLanguageName -eq 'en'"))
+assert(h.script.includes("EndSilenceTimeoutAmbiguous"))
+assert(!h.script.includes(h.lines.at(-1)))
+h.menu="mic"
+await h.run("voice")
+assert(h.script.includes("$training = $false"))
+assert.equal(h.sent.length,0)
+""")
+
+    def test_mismatch_retains_wrong_digit_and_missing_tail(self):
+        self.js("""
+const h=host()
+h.echoPrompt=true
+h.menu="train"
+h.recognize=(line,i)=>i===0?"Hey computer":line.replace("eight four two six","8427")
+await h.run("voice")
+assert.equal(h.prefs.training.last,28)
+assert.match(h.misses[0],/Stopped before “check”/)
+assert.match(h.misses[1],/Expected “six”, heard “seven”/)
+assert.equal(h.sent.length,0)
+h.exit=14
+await h.run("voice")
+assert.match(h.notices.at(-1),/English speech recognition/)
 """)
 
     def test_digit_retries_comparison_and_no_raw_storage(self):

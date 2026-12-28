@@ -36,6 +36,7 @@ This preview does not provide the Linux wake word, speaker identification, adapt
 ## Troubleshooting and removal
 
 - **No voice menu** - open the Sable Relay terminal and try `/voice` if another application uses F9.
+- **Practice misses words** — Select **F9 → Test microphone**. Read one sentence after “Listening” and check the transcript. If you see unrelated words, confirm the default microphone and speech language in Windows. Training uses an installed English recognizer for the English exercises and allows longer pauses. Free dictation keeps your Windows language. For an unfinished sentence, try a shorter pause where the retry screen says recognition stopped.
 - **No speech** - check Windows desktop microphone access, speech language, installed voices and default audio devices. This preview expects Windows PowerShell 5.1 with System.Speech. If unavailable, typing still works.
 - **Removal** - the Sable Relay uninstaller leaves preferences in place. Clear saved corrections in Voice words first if you want to erase them.
 

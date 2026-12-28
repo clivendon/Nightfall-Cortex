@@ -11,14 +11,28 @@ const setup = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Speech
 `
-const recognize = setup + String.raw`
+// Only the canned exercises are English. Keep free dictation on the user's normal recognizer.
+// Never pass the expected sentence to the recognizer or force it to choose a training phrase.
+const recognize = (training:boolean) => setup + String.raw`
+$training = ${training ? "$true" : "$false"}
 $all = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()
 if ($all.Count -eq 0) { exit 12 }
+if ($training) {
+  $all = @($all | Where-Object { $_.Culture.TwoLetterISOLanguageName -eq 'en' })
+  if ($all.Count -eq 0) { exit 14 }
+}
 $choice = $all | Where-Object { $_.Culture.Name -eq (Get-Culture).Name } | Select-Object -First 1
+if ($training -and -not $choice) {
+  $choice = $all | Where-Object { $_.Culture.Name -eq 'en-US' } | Select-Object -First 1
+}
 if (-not $choice) { $choice = $all[0] }
 $engine = [System.Speech.Recognition.SpeechRecognitionEngine]::new($choice)
 try {
   $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new())
+  if ($training) {
+    $engine.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(1100)
+    $engine.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(1500)
+  }
   $engine.SetInputToDefaultAudioDevice()
   [Console]::Out.WriteLine('READY')
   [Console]::Out.Flush()
@@ -38,6 +52,7 @@ try {
 
 function speechError(listen:boolean, code:number|null) {
   if(code===12) return "Install a Windows speech recognition language, then try F9."
+  if(code===14) return "Training needs English speech recognition. Install English Speech in Windows language options, then retry F9."
   if(code===13) return "I didn't catch that. Press F9 to try again."
   return listen ? "Check Windows desktop microphone access, speech language and default input." :
                   "Check the default Windows output and installed speech voices."
@@ -173,8 +188,19 @@ type VoicePrefs = {
 
 function compareLine(text:string) {
   const digits=["zero","one","two","three","four","five","six","seven","eight","nine"]
-  return text.toLowerCase().replace(/['’]/g,"").replace(/[0-9]/g,n=>" "+digits[Number(n)]+" ")
+  return text.toLowerCase().replace(/\bi['’]m\b/g,"i am").replace(/\bwhat['’]s\b/g,"what is")
+    .replace(/\bhead phones\b/g,"headphones").replace(/['’]/g,"").replace(/[0-9]/g,n=>" "+digits[Number(n)]+" ")
     .replace(/[^a-z]+/g," ").trim()
+}
+
+// A mismatch hints at the first difference. Never forgive a wrong digit or missing word.
+function difference(expected:string, heard:string) {
+  const target=expected.split(" ")
+  const words=compareLine(heard).split(" ")
+  const i=target.findIndex((word,n)=>word!==words[n])
+  if(i<0) return "Extra words after the line"
+  return words[i] ? "Expected “"+target[i]+"”, heard “"+words[i].slice(0,24)+"”" :
+    "Stopped before “"+target[i]+"” · Try a shorter pause"
 }
 
 function scoreText(score:RoundScore, total:number, previous?:RoundScore) {
@@ -220,7 +246,7 @@ export default Plugin.define({
       setStatus(listening?"Starting mic…":"Speaking")
       return new Promise<string>((resolve,reject)=>{
         const exe=win32.join(process.env.SystemRoot || "C:\\Windows","System32","WindowsPowerShell","v1.0","powershell.exe")
-        const proc=spawn(exe,["-NoLogo","-NoProfile","-NonInteractive","-Command",listening?recognize:synthesize],
+        const proc=spawn(exe,["-NoLogo","-NoProfile","-NonInteractive","-Command",listening?recognize(!!line):synthesize],
           {windowsHide:true,stdio:["pipe","pipe","ignore"],timeout:listening?24000:45000})
         child=proc
         let data=""
@@ -347,10 +373,11 @@ export default Plugin.define({
           } else if(matched) score.recovered++
           if(matched) break
           const preview=heard.replace(/[\u0080-\u009f\u202a-\u202e\u2066-\u2069]/g," ").slice(0,110)
-          const next=await dialog.select({title:preview?"Heard · "+preview:"No speech detected",
+          const next=await dialog.select({title:preview?difference(expected,heard):"No speech detected · Check the Windows default microphone",
+
             options:[
               {title:"Try again",value:"retry",description:phrase},
-              {title:"Continue",value:"next",description:revised?"Voice words matched the line":"Keep the first-try miss"},
+              {title:"Continue",value:"next",description:revised?"Voice words matched the line":preview?"Heard · "+preview:"Keep the first-try miss"},
               {title:"Discard round",value:"cancel"},
             ]})
           if(!current()) return
@@ -443,7 +470,7 @@ export default Plugin.define({
         if(mode!=="quiet" && here()===id) monitor(id,result.id,ticket)
       } catch(e) {
         if(ticket===generation) notice(status()==="Sending…"?"Couldn't verify delivery. Check the chat before retrying.":
-          e instanceof Error && /^(Check Windows|Check the default|Install a Windows|I didn't|Couldn’t start)/.test(e.message)?e.message:"Voice failed. Check /voice and try a device test.")
+          e instanceof Error && /^(Check Windows|Check the default|Install a Windows|Training needs English|I didn't|Couldn’t start)/.test(e.message)?e.message:"Voice failed. Check /voice and try a device test.")
       } finally {if(ticket===generation && !watch) stop()}
     }
     async function menu() {

@@ -10,6 +10,9 @@ import { useTheme } from "../context/theme"
 import { useClipboard } from "../context/clipboard"
 import { useToast } from "../ui/toast"
 import { discover, runSwarm, type Worker, type Update } from "../swarm"
+import { useCodingJob } from "./swarm-job"
+import { runJob, type Job, type Patch } from "../swarm-job"
+import { applyPair } from "../swarm-files"
 import { swarmRate } from "../swarm-stats"
 
 import { swarmBadge as badge, setBadge } from "../swarm-badge"
@@ -28,6 +31,38 @@ export function useSwarm() {
   const [status, setStatus] = createSignal("")
   let controller: AbortController | undefined,
     disposed = false
+  const [patch, setPatch] = createSignal<Patch>()
+  const [applied, setApplied] = createSignal(false)
+  const coding = useCodingJob((job, workers) => start(job.task, workers, job))
+  let lastBuild = false
+  function confirmApply() {
+    const proposed = patch()
+    if (controller || !proposed?.verified || applied()) return
+    dialog.replace(() => (
+      <DialogSelect
+        title="Apply both changes to the selected project?"
+        options={[
+          { title: "Back to diff", description: proposed.root, value: 0, onSelect: show },
+          {
+            title: "Apply tested edits",
+            description: proposed.before.map((f) => f.path).join(" + "),
+            value: 1,
+            onSelect: () => {
+              if (controller || proposed !== patch() || applied()) return
+              try {
+                applyPair(proposed.root, proposed.before, proposed.after)
+                setApplied(true)
+                setStatus("Applied")
+              } catch (e) {
+                toast.show({ variant: "warning", message: e instanceof Error ? e.message : "Apply failed" })
+              }
+              show()
+            },
+          },
+        ]}
+      />
+    ))
+  }
   let labels: string[] = []
   onCleanup(() => {
     disposed = true
@@ -40,15 +75,18 @@ export function useSwarm() {
     let scroll: ScrollBoxRenderable | undefined
     useKeyboard((e) => {
       if (e.name === "up" || e.name === "down") scroll?.scrollBy(e.name === "up" ? -2 : 2)
+      if (e.name === "a" && !e.ctrl) confirmApply()
       if (e.name === "c" && !e.ctrl) {
-        const answer = rows()
-          .filter((r) => r.state === "done")
-          .map((r) => r.name + "\n" + r.text)
-          .join("\n\n")
+        const answer =
+          patch()?.diff ||
+          rows()
+            .filter((r) => r.state === "done")
+            .map((r) => r.name + "\n" + r.text)
+            .join("\n\n")
         if (answer)
           void clip
             .write(answer)
-            .then(() => toast.show({ message: "Reviews copied", variant: "info" }))
+            .then(() => toast.show({ message: "Copied", variant: "info" }))
             .catch(toast.error)
       }
       if (e.name === "s" && controller) controller.abort()
@@ -59,12 +97,25 @@ export function useSwarm() {
           {status()} · {badge()}
         </text>
         <text fg={theme.text.muted}>Esc hides · /swarm reopens · S stops · C copies · ↑↓ scroll</text>
+        <Show when={patch()?.verified && !applied()}>
+          <text fg="#71D9BD" onMouseUp={confirmApply}>
+            A · Review and apply both edits
+          </text>
+        </Show>
         <scrollbox
           ref={(el) => {
             scroll = el
           }}
           maxHeight={Math.max(5, Math.floor(size().height * 0.56))}
         >
+          <Show when={patch()}>
+            {(p) => (
+              <box>
+                <text fg={theme.text.muted}>{p().root}</text>
+                <text fg={theme.text.base}>{p().diff}</text>
+              </box>
+            )}
+          </Show>
           <For each={rows()}>
             {(row, i) => (
               <box paddingTop={1}>
@@ -86,26 +137,51 @@ export function useSwarm() {
     dialog.replace(report)
     dialog.setSize("large")
   }
-  function start(text: string, workers: Worker[]) {
+  function start(text: string, workers: Worker[], job?: Job) {
     if (controller || disposed) return
     const ctrl = new AbortController()
     controller = ctrl
     const start = performance.now()
+    lastBuild = !!job
+    setApplied(false)
+    setPatch(undefined)
     labels = workers.map((w) => w.model)
+    if (job && labels.length === 1) labels.push(labels[0])
+    if (job) labels.push("Offline sandbox")
     setRows([])
     setStatus("Reviewing")
     setBadge("Total · measuring…")
     show()
-    void runSwarm(text, workers, ctrl.signal, (row) => {
+    const update = (row: Update) => {
       if (disposed) return
       setRows((old) =>
         old.some((x) => x.name === row.name) ? old.map((x) => (x.name === row.name ? row : x)) : [...old, row],
       )
-      setBadge(swarmRate(rows(), (performance.now() - start) / 1000, true))
+      setBadge(
+        swarmRate(
+          rows().filter((r) => r.name !== "Isolated tests"),
+          (performance.now() - start) / 1000,
+          true,
+        ),
+      )
       if (row.name === "Synthesis") setStatus("Combining")
-    })
-      .catch(() => {
-        setStatus("Could not start")
+    }
+    void (
+      job
+        ? runJob(job, workers, ctrl.signal, update, (v) => {
+            if (!disposed) setStatus(v)
+          }).then((p) => {
+            if (!disposed && !ctrl.signal.aborted) setPatch(p)
+          })
+        : runSwarm(text, workers, ctrl.signal, update)
+    )
+      .catch((e) => {
+        update({
+          name: "Stopped",
+          state: "failed",
+          seconds: 0,
+          text: e instanceof Error ? e.message : "Could not start",
+        })
       })
       .finally(() => {
         controller = undefined
@@ -114,13 +190,23 @@ export function useSwarm() {
         setStatus(
           ctrl.signal.aborted
             ? "Stopped"
-            : !rows().some((x) => x.state === "done")
-              ? "Failed"
-              : rows().some((x) => x.state === "failed")
-                ? "Partial"
-                : "Finished",
+            : job
+              ? patch()?.verified
+                ? "Tests passed"
+                : "No edits applied"
+              : !rows().some((x) => x.state === "done")
+                ? "Failed"
+                : rows().some((x) => x.state === "failed")
+                  ? "Partial"
+                  : "Finished",
         )
-        setBadge(swarmRate(rows(), seconds, false))
+        setBadge(
+          swarmRate(
+            rows().filter((r) => r.name !== "Isolated tests"),
+            seconds,
+            false,
+          ),
+        )
       })
   }
   function write(workers: Worker[], value = "") {
@@ -173,7 +259,15 @@ export function useSwarm() {
     ).then((local) => {
       if (ctrl.signal.aborted || disposed) return
       const actions = [
-        ...(rows().length ? [{ title: "Last review", description: status() + " · " + badge(), run: show }] : []),
+        ...(rows().length
+          ? [
+              {
+                title: lastBuild ? "Last coding job" : "Last review",
+                description: status() + " · " + badge(),
+                run: show,
+              },
+            ]
+          : []),
         ...(local.length
           ? [
               { title: "Local only", description: local.map((w) => w.model).join(" + "), run: () => write(local) },
@@ -201,6 +295,36 @@ export function useSwarm() {
           description: "Two reviewers on Kilo Free",
           run: () => write([cloud("Cloud 1"), cloud("Cloud 2")]),
         },
+        ...(process.platform === "linux"
+          ? [
+              {
+                title: "Code + fix bugs",
+                description: "Write code and tests together",
+                run: () => {
+                  const groups = [
+                    ...(local.length
+                      ? [
+                          { title: "Local only", team: local },
+                          { title: "Local + cloud", team: [...local, cloud("Cloud")] },
+                        ]
+                      : []),
+                    { title: "Cloud only", team: [cloud("Cloud 1"), cloud("Cloud 2")] },
+                  ]
+                  dialog.replace(() => (
+                    <DialogSelect
+                      title="Coding team · Linux"
+                      options={groups.map((g, value) => ({
+                        title: g.title,
+                        description: g.team.map((w) => w.model).join(" + "),
+                        value,
+                        onSelect: () => coding(g.team),
+                      }))}
+                    />
+                  ))
+                },
+              },
+            ]
+          : []),
       ]
       dialog.replace(() => (
         <DialogSelect
