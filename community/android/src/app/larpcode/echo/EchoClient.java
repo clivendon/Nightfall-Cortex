@@ -116,7 +116,7 @@ public final class EchoClient {
     }
 
     public static final class Permission {
-        public final String id, detail;
+        public final String id, detail, savedRule;
         private final String snapshot, sessionId;
         private final Account owner;
 
@@ -140,6 +140,18 @@ public final class EchoClient {
             }
             // Make invisible controls, including bidi overrides, visible during review.
             detail = visible(body.toString());
+            JSONArray save = item.optJSONArray("save");
+            StringBuilder scope = new StringBuilder();
+            if (save != null) for (int i=0; i<save.length(); i++) {
+                Object rule = save.opt(i);
+                if (!(rule instanceof String) || ((String)rule).trim().isEmpty()) {
+                    scope.setLength(0);
+                    break;
+                }
+                scope.append("\n").append(JSONObject.quote((String)rule));
+            }
+            savedRule = scope.length()==0 ? null : visible(JSONObject.quote(item.optString("action")) + scope);
+
         }
     }
 
@@ -500,13 +512,21 @@ public final class EchoClient {
         return result;
     }
 
-    public void decide(String sessionId, Permission request, boolean once) throws IOException {
+    enum Decision { ONCE, ALWAYS, REJECT }
+    static String replyBody(Decision decision, String rule) throws IOException {
+        if (decision == Decision.ONCE) return "{\"decision\":\"once\"}";
+        if (decision == Decision.REJECT) return "{\"decision\":\"reject\"}";
+        if (decision == Decision.ALWAYS && rule != null && !rule.trim().isEmpty())
+            return "{\"decision\":\"always\"}";
+        throw changed();
+    }
+    public void decide(String sessionId, Permission request, Decision decision) throws IOException {
         Account owner = current();
         if (request == null || owner != request.owner || !request.sessionId.equals(sessionId)) throw changed();
         String path = sessionPath(sessionId) + "/permission/" + request.id;
         JSONObject pending = object(api(owner, path, null), "data");
         if (!request.snapshot.equals(pending.toString())) throw changed();
-        api(owner, path + "/reply", once ? "{\"decision\":\"once\"}" : "{\"decision\":\"reject\"}");
+        api(owner, path + "/reply", replyBody(decision, request.savedRule));
     }
 
     static String sessionPath(String id) throws IOException {

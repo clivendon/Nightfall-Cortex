@@ -302,6 +302,10 @@ public final class MainActivity extends Activity {
                     readNew=false;api.clear(); pairing("");
                 }).show();return true;
         });
+        try {
+            String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            menu.getMenu().add("Sable Relay v"+version).setEnabled(false);
+        } catch (PackageManager.NameNotFoundException ignored) {}
         menu.show();
     }
     private void pairing(String note) {
@@ -600,12 +604,34 @@ public final class MainActivity extends Activity {
         ScrollView details=new ScrollView(this);TextView t=text(snapshot.detail,14,INK,false);pad(t,20,12);details.addView(t);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Permission on your PC")
             .setView(details).setNeutralButton("Later",null)
-            .setNegativeButton("Reject",(d,w)->decide(sid,snapshot,false))
-            .setPositiveButton("Allow once",(d,w)->decide(sid,snapshot,true)).create();
+            .setNegativeButton("Reject",(d,w)->decide(sid,snapshot,EchoClient.Decision.REJECT))
+            .setPositiveButton("Allow once",(d,w)->decide(sid,snapshot,EchoClient.Decision.ONCE)).create();
+        if(snapshot.savedRule!=null){
+            LinearLayout box=line(false);
+            details.removeView(t);
+            box.addView(t);
+            box.addView(button("Always allow…",AMBER,()->{
+                dialog.setOnDismissListener(null);
+                dialog.dismiss();
+                confirmRule(sid,snapshot);
+            }));
+            details.addView(box);
+        }
+        showReview(dialog);
+    }
+    private void confirmRule(String sid,EchoClient.Permission snapshot) {
+        AlertDialog confirm=new AlertDialog.Builder(this).setTitle("Always allow in this project?")
+            .setMessage("Action and saved patterns\n"+snapshot.savedRule+
+                "\n\n* can match many resources. Matching pending and future requests can proceed without asking, even in other chats in this project.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Always allow",(d,w)->decide(sid,snapshot,EchoClient.Decision.ALWAYS)).create();
+        showReview(confirm);
+    }
+    private void showReview(AlertDialog dialog) {
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnDismissListener(d->reviewing=false);dialog.show();
     }
-    private void decide(String id,EchoClient.Permission request,boolean allow) {
+    private void decide(String id,EchoClient.Permission request,EchoClient.Decision allow) {
         if(current==null||!current.id.equals(id)||pending==null||!pending.id.equals(request.id)){
             hint("The request changed. Refresh and check again.");return;
         }

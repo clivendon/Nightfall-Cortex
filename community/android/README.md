@@ -1,6 +1,6 @@
 # Sable Relay for Android
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.3/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.3)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.4/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.4)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
@@ -45,7 +45,8 @@ Each code works once for five minutes. If your browser used the code or the link
 | Ask for more by voice | With an empty draft, tap **Mic** and say “Tell me more” during the six-second follow-up. If it appears as a draft, you can delete it and tap **More detail**. |
 | Stop speech | **Done**. The task keeps running. |
 | Hear replies to typed messages | **••• → Read new replies aloud**. Keep the conversation open. |
-| Review a permission | Read the requested action. **Later** keeps the decision pending. |
+| Review a permission | Tap **Review permission** in the requesting chat. Choose **Allow once**, **Reject** or **Later**. If the PC offers a reusable rule, tap **Always allow…** and check the patterns before confirming. Matching pending and future requests across this project can proceed without asking. |
+| Check the version | Open **•••** and look at the bottom of the menu. |
 | View context usage | **PC**. Additional GPU readings and automatic desktop chat selection require an optional PC extension. |
 
 Android 12 and later can use on-device speech recognition when available. Otherwise, Sable asks before using your phone’s speech provider. You can always type. Your selected chat model handles the submitted text. A cloud model can receive the chat history.

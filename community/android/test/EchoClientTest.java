@@ -17,6 +17,14 @@ public final class EchoClientTest {
     }
 
     public static void main(String[] args) throws Exception {
+        for (EchoClient.Decision choice : EchoClient.Decision.values()) {
+            String expected = "{\"decision\":\"" + choice.name().toLowerCase(java.util.Locale.ROOT) + "\"}";
+            if (!expected.equals(EchoClient.replyBody(choice,"test*"))) throw new AssertionError(choice);
+        }
+        try {
+            EchoClient.replyBody(EchoClient.Decision.ALWAYS,null);
+            throw new AssertionError("No pattern to save");
+        } catch (IOException expected) {}
         if (!EchoClient.localModel("ollama", "example:1b") || !EchoClient.localModel("ollama-side", "hf.co/demo/model:q4"))
             throw new AssertionError("Safe local tag rejected");
         for (String bad : new String[]{"cloud", "demo:Cloud", "demo-cloud:1b", "cloud/test", "a..b", "demo?test", ""})

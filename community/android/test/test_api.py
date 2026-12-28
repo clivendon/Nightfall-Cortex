@@ -100,9 +100,11 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
             self.assertEqual(api(base + "/inbox")["data"][0]["id"], draft["id"])
             self.assertEqual(api(base + "/inbox")["data"][0]["payload"]["metadata"], draft["metadata"])
             perm = base + "/permission"
-            for reply in ("once", "reject"):
+            for reply in ("once", "reject", "always"):
                 # The permission API only evaluates a rule. It does not execute resources.
                 request = {"action": "test", "resources": ["synthetic"], "metadata": {"note": "Example"}}
+                if reply == "always":
+                    request["save"] = ["synthetic*"]
                 submitted = api(perm, request)["data"]
                 self.assertEqual(submitted["effect"], "ask")
                 row = api(perm)["data"][0]
@@ -114,6 +116,8 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
                 self.request(path, 404, headers=headers)
                 self.request(path + "/reply", 404, method="POST", headers=headers, data={"decision": reply})
             self.assertNotIn(chat["id"], api("/api/session/active")["data"])
+            self.assertEqual(api(perm, {"action":"test","resources":["synthetic2"]})["data"]["effect"], "allow")
+            self.assertEqual(api(perm, {"action":"test","resources":["different"]})["data"]["effect"], "ask")
 
     Native().fixture("browser", sys.argv[2])
 elif __name__ == "__main__":
