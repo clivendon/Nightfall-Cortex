@@ -140,6 +140,7 @@ public final class MainActivity extends Activity {
             if(line.isEmpty() && count>=0)line=count+" tokens";
             if(selected && pc.rate>0 && total>0 && count>=0)
                 line=String.format(Locale.US,"%d%% ctx   %.1f t/s last    › PC",Math.round(100.0*count/total),pc.rate);
+            if(pc!=null && !pc.swarm.isEmpty())line+=(line.isEmpty()?"":"\n")+pc.swarm;
             usage.setText(line);usage.setVisibility(line.isEmpty()?View.GONE:View.VISIBLE);
         }
         if(stats!=null) {
@@ -404,7 +405,7 @@ public final class MainActivity extends Activity {
         reset();current=c;header();state("Loading conversation…",SOFT);
         TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
         detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
-        usage=text("",11,MINT,false);usage.setSingleLine(true);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
+        usage=text("",11,MINT,false);usage.setMaxLines(2);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
         updateStats();pcSoon(0);
         content();
         review=button("Review permission",AMBER,this::review);review.setVisibility(View.GONE);root.addView(review,-1,-2);

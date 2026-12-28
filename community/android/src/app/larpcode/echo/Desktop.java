@@ -9,7 +9,7 @@ final class Desktop {
     final boolean live, heart;
     final long tokens,limit;
     final double rate;
-    final String summary,details;
+    final String summary,details,swarm;
     Desktop(JSONObject raw) {
         if(raw == null || raw.optInt("version") != 1) throw new IllegalArgumentException();
         heart="heart".equals(raw.optString("speech"));
@@ -21,6 +21,8 @@ final class Desktop {
         tokens=selected==null?-1:selected.optLong("tokens",-1);
         limit=selected==null?-1:selected.optLong("context",-1);
         StringBuilder brief=new StringBuilder(), body=new StringBuilder();
+        JSONObject team=raw.optJSONObject("team");
+        swarm=team==null?"":describeTeam(team,body);
         JSONArray cards=raw.optJSONArray("cards"),recent=raw.optJSONArray("recent");
         for(int n=0;cards!=null && n<Math.min(4,cards.length());n++) {
             JSONObject row=cards.optJSONObject(n); if(row==null)continue;
@@ -47,6 +49,30 @@ final class Desktop {
             String outcome=label(item,"outcome");if(!outcome.isEmpty())body.append(outcome).append("\n");
         }
         details=body.toString().trim();
+    }
+    private static String describeTeam(JSONObject team,StringBuilder body) {
+        int processed=team.optInt("processed",-1), metered=team.optInt("metered",-1);
+        long time=team.optLong("timestamp",0);
+        double avg=team.optDouble("average",-1);
+        String state=label(team,"state"), latest=label(team,"latest"), current=label(team,"current");
+        if(processed<0 || processed>80 || time<=0 || time>System.currentTimeMillis()/1000+60 ||
+                !state.matches("[a-z -]{1,30}") || latest.isEmpty() || latest.contains("\n"))return "";
+        boolean partial=metered>0 && metered<4;
+        String speed=metered>0 && metered<=4 && avg>0 && avg<1000000?
+                String.format(Locale.US,"%.1f tok/s",avg)+(partial?" partial":""):"";
+        String progress=processed+"/80";
+        body.append("## Sable Swarm  ·  ").append(progress).append("\n").append(state);
+        if(!current.isEmpty() && !current.contains("\n") && !"queue drained".equals(state))
+            body.append("  ·  ").append(current);
+        body.append("\nLast run  ·  ").append(latest).append("  ·  ")
+            .append(new java.text.SimpleDateFormat("MMM d, HH:mm",Locale.getDefault()).format(new java.util.Date(time*1000))).append("\n");
+        if(!speed.isEmpty())body.append(partial?"Measured average  ":"Total average  ").append(speed)
+            .append("  (").append(metered).append("/4 stages)\n");
+        int passed=team.optInt("passed",-1);
+        if(passed>=0)body.append(passed).append(" checks passed").append(team.optBoolean("checks")?"":"  ·  incomplete").append("\n");
+        body.append("Cloud  ").append(team.optBoolean("cloud")?"done":"incomplete")
+            .append("    Cross-check  ").append(team.optBoolean("verify")?"done":"incomplete").append("\n\n");
+        return "Swarm "+progress+"  ·  "+state+(speed.isEmpty()?"":"  ·  Last "+speed);
     }
     private static String label(JSONObject row,String key) {
         String value=row.optString(key,"");
