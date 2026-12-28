@@ -51,8 +51,8 @@ const egressScope = (mode: LarpcodeEgress) =>
   mode === "direct"
     ? "No tunnel. Uses your normal connection."
     : mode === "warp"
-      ? "All LarpCode requests use WARP. Other apps are not affected. Stops when LarpCode closes."
-      : "Only opencode.ai requests use Tor. Other LarpCode traffic is direct."
+      ? "All Sable Relay requests use WARP. Other apps are not affected. Stops when Sable Relay closes."
+      : "Only opencode.ai requests use Tor. Other Sable Relay traffic is direct."
 
 const matchesModel = (profile: LarpcodeProfile, model: { providerID: string; modelID: string } | undefined) => {
   if (!model || profile.scope !== "model") return false
@@ -288,7 +288,7 @@ export function DialogLarpcodeSettings() {
           value: "egressStop",
           description: state?.phase === "failed" && state.step === "Stopped"
             ? "The tunnel is already stopped. Switch to Direct or set it up again."
-            : "Stop the selected tunnel. LarpCode requests fail closed until you set it up again or switch to Direct.",
+            : "Stop the selected tunnel. Sable Relay requests fail closed until you set it up again or switch to Direct.",
           keywords: "stop network tunnel disable",
           footer: "stop",
           open: true,
@@ -314,7 +314,7 @@ export function DialogLarpcodeSettings() {
         title: "Rotations per hour",
         category: "Network",
         value: "autoRotateMaxPerHour",
-        description: "Most automatic rotations allowed in a rolling hour, shared across LarpCode",
+        description: "Most automatic rotations allowed in a rolling hour, shared across Sable Relay",
         keywords: "rotation cap limit hour maximum",
         footer: `${data.settings.autoRotateMaxPerHour} / hour`,
         choice: true,
@@ -377,7 +377,7 @@ export function DialogLarpcodeSettings() {
         title: "Full settings",
         category: "Advanced",
         value: "full",
-        description: `Everything else, including themes and OpenCode config. LarpCode settings live in ${data.settingsPath}`,
+        description: `Everything else, including themes and OpenCode config. Sable Relay settings live in ${data.settingsPath}`,
         keywords: "full settings opencode config theme",
         footer: "open",
         open: true,
@@ -743,9 +743,9 @@ export function DialogLarpcodeSettings() {
     <Show
       when={data()}
       fallback={
-        <DialogLayout header={<DialogHeader title="LarpCode settings" />}>
+        <DialogLayout header={<DialogHeader title="Sable Relay settings" />}>
           <text fg={larpcode.error() ? theme.text.feedback.error.base : theme.text.muted} wrapMode="word">
-            {larpcode.error() ? `Could not load LarpCode settings: ${larpcode.error()}` : "Loading LarpCode settings…"}
+            {larpcode.error() ? `Could not load Sable Relay settings: ${larpcode.error()}` : "Loading Sable Relay settings…"}
           </text>
           <Show when={larpcode.error()}>
             <text fg={theme.text.muted} wrapMode="word">
@@ -756,9 +756,9 @@ export function DialogLarpcodeSettings() {
       }
     >
       <DialogSelect
-        title="LarpCode settings"
+        title="Sable Relay settings"
         searchInTitle
-        titlePlaceholder="Search LarpCode settings"
+        titlePlaceholder="Search Sable Relay settings"
         options={options()}
         preserveSelection={newDesigns()}
         filterThreshold={0.7}
@@ -769,13 +769,13 @@ export function DialogLarpcodeSettings() {
           {
             bind: "left",
             title: "Previous value",
-            group: "LarpCode",
+            group: "Sable Relay",
             run: () => void change(-1),
           },
           {
             bind: "right",
             title: "Next value",
-            group: "LarpCode",
+            group: "Sable Relay",
             run: () => void change(1),
           },
         ]}

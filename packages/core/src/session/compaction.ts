@@ -18,6 +18,7 @@ import type { StreamOptions } from "@opencode/ai/route"
 import type { SessionCompactionResult } from "@opencode/plugin/effect/session"
 import type { SessionError } from "@opencode/schema/session-error"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { localID } from "@opencode/util/local-profiles"
 import { Clock, Context, DateTime, Effect, Exit, Fiber, Layer, Result, Scope, Stream } from "effect"
 import { Agent } from "../agent.js"
 import { Bus } from "../bus.js"
@@ -122,6 +123,9 @@ type Precomputed = {
   readonly fiber: Fiber.Fiber<Result, Failure>
 }
 
+const OUTPUT_LIMIT: Failure = {
+  error: { type: "compaction.failed", message: "Compaction summary reached the output token limit" },
+}
 const NOTHING_TO_COMPACT: Failure = { error: { type: "compaction.unavailable", message: "Nothing to compact yet" } }
 /** After each "too long" rejection, the next attempt aims at this share of the first rejected request's size. */
 const SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]
@@ -244,6 +248,8 @@ export const buildPrompt = (update: boolean, legacy = false) => {
   ].join("\n\n")
 }
 
+const SHORTER =
+  "Your summary was too long. Use at most 150 words total, with the same Markdown headings. Keep unresolved requirements and next steps. No tools."
 const NUDGE =
   "The previous response did not fill in the required summary template. Do not call tools. Return the summary as text using the exact section headings from the template."
 
@@ -482,7 +488,13 @@ export const layer = Layer.effect(
       const keepID = background ? undefined : split.keepID
 
       const previous = previousCompaction(messages)
-      const prompt = buildPrompt(previous !== undefined, previous?.summary.includes(LEGACY_HEADING) ?? false)
+      const window = inputWindow(context.model.limit)
+      const smallLocal = localID(context.model.ref.providerID) && window > 0 && window <= 32_768
+      const template = buildPrompt(previous !== undefined, previous?.summary.includes(LEGACY_HEADING) ?? false)
+      const prompt = smallLocal
+        ? template + "\n\nKeep the entire checkpoint under 350 words. Prioritize unfinished work."
+        : template
+      let shortened = false
       const headings = SUMMARY_TEMPLATE.split("\n").filter((line) => line.startsWith("##"))
       const filled = (text: string) => text.split("\n").some((line) => headings.includes(line.trim()))
       const prepared = yield* prepare(context, messages, budget)
@@ -501,13 +513,18 @@ export const layer = Layer.effect(
             context.model.limit,
             size && { ...size, estimated: size.estimated + Token.estimate(prompt) },
           )
-          const reply = yield* stream(context, prompted, prepared.options, background)
-          if (filled(reply.text)) return reply
-
+          const reply = yield* Effect.result(stream(context, prompted, prepared.options, background))
+          // Even a truncated response can contain valid headings. Discard it and allow one
+          // shorter rewrite on small local models. Never replay a filtered reply or change providers.
+          if (Result.isFailure(reply)) {
+            if (reply.failure !== OUTPUT_LIMIT || !smallLocal || shortened) return yield* Effect.fail(reply.failure)
+            shortened = true
+          } else if (filled(reply.success.text)) return reply.success
+          const reminder = Result.isFailure(reply) ? SHORTER : NUDGE
           const nudged = fitOutput(
-            { ...prompted, messages: [...prompted.messages, Message.user(NUDGE)] },
+            { ...prompted, messages: [...prompted.messages, Message.user(reminder)] },
             context.model.limit,
-            size && { ...size, estimated: size.estimated + Token.estimate(prompt) + Token.estimate(NUDGE) },
+            size && { ...size, estimated: size.estimated + Token.estimate(prompt) + Token.estimate(reminder) },
           )
           const retry = yield* stream(context, nudged, prepared.options, background)
           if (filled(retry.text)) return retry
@@ -521,7 +538,8 @@ export const layer = Layer.effect(
           })
         })
 
-      const overhead = Token.estimate(prompt) + Token.estimate(NUDGE)
+      const overhead =
+        Token.estimate(prompt) + Math.max(Token.estimate(NUDGE), smallLocal ? Token.estimate(SHORTER) : 0)
       // Automatic compaction starts past the ceiling, so the whole conversation is sent unchanged while the window can
       // still fit the summary. Below that, the history before the tail is sent instead, as before: unchanged when it fits,
       // which still reuses the cache for that shorter prefix, and as text otherwise. Dropping exchanges to make room
@@ -828,10 +846,7 @@ export const layer = Layer.effect(
                   new AIError({ reason: new UnknownProviderError({ message: "Compaction generation failed" }) }),
                 )
               case "length":
-                return unusable({
-                  type: "compaction.failed",
-                  message: "Compaction summary reached the output token limit",
-                })
+                return Effect.fail(OUTPUT_LIMIT)
               case "content-filter":
                 return unusable(contentFilterError("Compaction summary was blocked by the provider", event.reason))
               default:

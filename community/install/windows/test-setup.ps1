@@ -73,17 +73,17 @@ try {
     $null = [IO.Directory]::CreateDirectory($desktop)
     $legacy = Shortcut-Paths $programs $desktop $LegacyName
     $current = Shortcut-Paths $programs $desktop $Name
-    Assert ($current.Start -eq (Join-Path $programs 'LarpCode Echo.lnk'))
-    Assert ($current.Connect -eq (Join-Path $programs 'LarpCode Echo Connect.lnk'))
-    Assert ($current.Remove -eq (Join-Path $programs 'Uninstall LarpCode Echo.lnk'))
-    Assert ($current.Icon -eq (Join-Path $desktop 'LarpCode Echo.lnk'))
+    Assert ($current.Start -eq (Join-Path $programs 'Sable Relay.lnk'))
+    Assert ($current.Connect -eq (Join-Path $programs 'Sable Relay Connect.lnk'))
+    Assert ($current.Remove -eq (Join-Path $programs 'Uninstall Sable Relay.lnk'))
+    Assert ($current.Icon -eq (Join-Path $desktop 'Sable Relay.lnk'))
     Assert ($LegacyName -eq 'LarpCode Community')
     Assert ($Exe -eq 'larpcode-community.exe')
     $shell = [pscustomobject]@{ Items = @{} }
     Add-Member -InputObject $shell -MemberType ScriptMethod -Name CreateShortcut -Value {
         param($path)
         if (!$this.Items.ContainsKey($path)) {
-            $item = [pscustomobject]@{Path=$path; TargetPath=''; Arguments=''; Description=''; WorkingDirectory=''}
+            $item = [pscustomobject]@{Path=$path; TargetPath=''; Arguments=''; Description=''; WorkingDirectory=''; IconLocation=''}
             Add-Member -InputObject $item -MemberType ScriptMethod -Name Save -Value {
                 [IO.File]::WriteAllText($this.Path, 'mock shortcut')
             }
@@ -103,8 +103,14 @@ try {
         }
         $item.Save()
     }
-    $old = @(Owned-Links $shell $legacy 'powershell.exe' $builds -Legacy)
-    Assert ($old.Count -eq 4)
+    $previous = Shortcut-Paths $programs $desktop $PreviousName
+    $item = $shell.CreateShortcut($previous.Icon)
+    $item.Description = 'LarpCode Echo per-user installer v1'
+    $item.TargetPath = Join-Path $first "app\$Exe"
+    $item.Save()
+    $groups = @($legacy, $previous)
+    $old = @(Owned-Links $shell $groups 'powershell.exe' $builds -Legacy)
+    Assert ($old.Count -eq 5)
     # A conflict at a new name must block replacement and keep the old links.
     $blocked = $shell.CreateShortcut($current.Start)
     $blocked.Description = 'Unrelated'
@@ -116,15 +122,17 @@ try {
     # The user edits a legacy shortcut after preflight. It must survive.
     $shell.CreateShortcut($legacy.Connect).Arguments = '-NoProfile -File "other.ps1" -Connect'
     $newPaths = @($current.Start, $current.Connect, $current.Remove, $current.Icon)
-    Write-Links $shell $current $legacy $newPaths 'powershell.exe' $builds $old $second $work
+    Write-Links $shell $current $groups $newPaths 'powershell.exe' $builds $old $second $work
     Assert (@(Owned-Links $shell $current 'powershell.exe' @($second)).Count -eq 4)
+    Assert (![IO.File]::Exists($previous.Icon))
+    Assert ($shell.CreateShortcut($current.Start).IconLocation -eq ((Join-Path $second 'app\sable-relay.ico') + ',0'))
     Assert ([IO.File]::Exists($legacy.Connect))
     Assert (@(Owned-Links $shell $legacy 'powershell.exe' $builds -Legacy).Count -eq 0)
     foreach ($path in @($legacy.Start,$legacy.Remove,$legacy.Icon)) {
         Assert (![IO.File]::Exists($path))
     }
     # Reinstall without leaving duplicate shortcuts.
-    Write-Links $shell $current $legacy $newPaths 'powershell.exe' $builds @() $second $work
+    Write-Links $shell $current $groups $newPaths 'powershell.exe' $builds @() $second $work
     Assert ([IO.Directory]::GetFiles($programs).Length -eq 4)
     Assert ([IO.Directory]::GetFiles($desktop).Length -eq 1)
     Remove-Builds $builds

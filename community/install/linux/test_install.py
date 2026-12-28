@@ -31,6 +31,7 @@ class Installer(unittest.TestCase):
         self.connect = self.menu.with_name('larpcode-community-connect.desktop')
         self.cmd = self.home / '.local/bin/larpcode-community'
         self.env = dict(HOME=str(self.home), PATH='/usr/bin:/bin', LANG='C.UTF-8')
+        (self.app / 'sable-relay.png').write_bytes(b'fixture')
         self.publish('v1')
 
     def publish(self, version, relative=False):
@@ -51,6 +52,8 @@ class Installer(unittest.TestCase):
         stock.parent.mkdir(parents=True)
         stock.write_text('untouched')
         self.run_cli('bash', self.install)
+        self.assertIn('Name=Sable Relay\n', self.menu.read_text())
+        self.assertIn('Icon=' + str(self.root / 'current/sable-relay.png'), self.menu.read_text())
         self.assertIn('Terminal=true', self.menu.read_text())
         self.assertIn('Exec="', self.menu.read_text())
         if shutil.which('desktop-file-validate'):
@@ -95,7 +98,7 @@ class Installer(unittest.TestCase):
 
     def test_connect_menu(self):
         self.run_cli('bash', self.install)
-        self.assertIn('Name=LarpCode Echo Connect', self.connect.read_text())
+        self.assertIn('Name=Sable Relay Connect', self.connect.read_text())
         self.assertIn('" --connect', self.connect.read_text())
         if shutil.which('desktop-file-validate'):
             self.run_cli('desktop-file-validate', self.connect)

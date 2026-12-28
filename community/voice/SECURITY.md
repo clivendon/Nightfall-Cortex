@@ -18,18 +18,18 @@ The runtime in `~/.local/share/larpcode-voice` contains private device settings,
 
 Setup retrieves dependencies and public models. At runtime, optional Ollama requests can include recognized text, recent context and hardware readings. Only configure a trusted local endpoint and model. A loopback service can itself forward requests online. The local provider classification depends on your settings. A matched, linked voice can send open-ended questions to the chat. A follow-up may include the last local reading in a dedicated local conversation with quick diagnostics enabled.
 
-While enabled with a profile, the worker checks the linked chat for updates and can speak results from typed tasks. The worker may read the immediately preceding answer when a recap request produces a voice capability disclaimer. A linked chat keeps messages in normal LarpCode history and uses the selected provider and tools. A confirmed task may send text or files to external services. Check the destination and review permissions. Avoid dictating credentials. Pattern checks can miss sensitive content.
+While enabled with a profile, the worker checks the linked chat for updates and can speak results from typed tasks. The worker may read the immediately preceding answer when a recap request produces a voice capability disclaimer. A linked chat keeps messages in normal Sable Relay history and uses the selected provider and tools. A confirmed task may send text or files to external services. Check the destination and review permissions. Avoid dictating credentials. Pattern checks can miss sensitive content.
 
 ## Control boundaries
 
 - Before enrollment, nearby speakers can trigger local questions. Voice tasks, permission decisions and RGB actions require a voice match. Matching is fallible. A recording, similar speaker or synthesized voice may pass.
-- Dictation and supported one-use permissions require the current spoken number. The number helps confirm intent. It cannot prove identity. For an action too long or sensitive to read aloud, the prompt directs you to review the full request on screen before speaking its code. A permission can execute a command with your user privileges. Review sensitive operations directly in LarpCode.
+- Dictation and supported one-use permissions require the current spoken number. The number helps confirm intent. It cannot prove identity. For an action too long or sensitive to read aloud, the prompt directs you to review the full request on screen before speaking its code. A permission can execute a command with your user privileges. Review sensitive operations directly in Sable Relay.
 - The dedicated Voice chat allows file listing and search. Other tool calls use its permission rules. Existing chats retain their own permissions.
 - Optional `quick_diagnostics` bypasses the send readback for some requests in the dedicated local chat. Its keyword filter cannot guarantee a task is read-only. It defaults to false. Optional OpenRGB changes can apply immediately after voice matching.
 - The local control socket checks the connecting user. Other processes under the same account are in the trust boundary.
 
 ## Reporting problems
 
-For ordinary bugs, [open an issue](https://github.com/clivendon/LarpCode/issues) with a short description, operating system, host version and steps using dummy data. Never attach your runtime, host config, voice profile, account recovery codes, complete logs, chat database or raw recordings.
+For ordinary bugs, [open an issue](https://github.com/clivendon/Sable-Relay/issues) with a short description, operating system, host version and steps using dummy data. Never attach your runtime, host config, voice profile, account recovery codes, complete logs, chat database or raw recordings.
 
 For a potential vulnerability, use **Security → Report a vulnerability** if available. If you cannot find a private reporting option, ask the maintainer for a secure contact method without posting sensitive details in an issue.

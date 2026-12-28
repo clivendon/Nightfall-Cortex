@@ -1,6 +1,6 @@
-# Teach LarpCode your voice
+# Teach Sable Relay your voice
 
-Choose **Train my voice** in the LarpCode voice menu. Use the microphone and distance you normally use. Turn down nearby speakers and wait until **Listening** appears before reading each prompt. Press **Enter** for the next line.
+Choose **Train my voice** in the Sable Relay voice menu. Use the microphone and distance you normally use. Turn down nearby speakers and wait until **Listening** appears before reading each prompt. Press **Enter** for the next line.
 
 - **Lines 1–3** establish the original voice reference. You can press **S** to save as soon as you finish these three.
 - **Lines 4–20** add examples of short requests, conversation and numbers. If a line is too quiet, too loud or too different from the reference, try it again. A longer prompt may appear.
@@ -12,10 +12,12 @@ The result compares how often the original reference and the trained profile acc
 
 ## Prepare the local model
 
+The standard `--setup-voice` installer handles this step. Only follow these instructions for a manual installation from source.
+
 The speaker installer needs Linux, Python with pip and NumPy, and network access during setup. The pinned wheels cover glibc Linux on x86-64 and ARM64 with standard CPython 3.10–3.15. Use the same interpreter as the installed voice service. Set `TARGET` to the private installation directory containing `engine.py`. From the repository root run
 
 ```sh
-"$TARGET/.venv/bin/python" -IB scripts/prepare-speaker.py "$TARGET"
+"$TARGET/.venv/bin/python" -IB community/voice/scripts/prepare-speaker.py "$TARGET"
 ```
 
 This downloads the [WeSpeaker VoxCeleb ResNet34 model](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models) to `identity/wespeaker.onnx`. The [WeSpeaker contributors](https://github.com/wenet-e2e/wespeaker/blob/master/docs/pretrained.md) provide this model under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The filename changes and the contents remain unchanged. Its pinned SHA-256 is `6928c40c3b5c695352998c261cb6f2250c4e52a991e324c0f63c2e10fe7c31f8`.

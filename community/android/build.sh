@@ -92,7 +92,7 @@ if [[ ! -e "$keys" && ! -L "$keys" ]]; then
     openssl rand -hex 32 > "$work/keys/release.pass"
     keytool -genkeypair -noprompt -keystore "$work/keys/release.p12" -storetype PKCS12 \
         -storepass:file "$work/keys/release.pass" -alias echo -keyalg RSA -keysize 3072 \
-        -validity 12500 -dname 'CN=LarpCode Echo'
+        -validity 12500 -dname 'CN=Sable Relay'
     mv -T -- "$work/keys" "$keys"
 fi
 for item in "$keys" "$keys/release.p12" "$keys/release.pass"; do

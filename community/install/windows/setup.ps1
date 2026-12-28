@@ -2,13 +2,14 @@
 param([switch]$Uninstall, [switch]$Connect)
 
 $ErrorActionPreference = 'Stop'
-$Name = 'LarpCode Echo'
+$Name = 'Sable Relay'
 # Keep the existing per-user installation root and profile on upgrade.
 $LegacyName = 'LarpCode Community'
+$PreviousName = 'LarpCode Echo'
 $LegacyMarker = "$LegacyName per-user installer v1"
 $Exe = 'larpcode-community.exe'
 $Manifest = 'SHA256SUMS.txt'
-$Marker = 'LarpCode Echo per-user installer v1'
+$Marker = "$Name per-user installer v1"
 
 function Assert-Plain($Path) {
     if ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) {
@@ -131,9 +132,9 @@ function Connect-Arguments([string]$Choice) {
 
 function Connect-Menu {
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
-        throw 'Open LarpCode Echo Connect in an interactive terminal.'
+        throw 'Open Sable Relay Connect in an interactive terminal.'
     }
-    Write-Host 'LarpCode Echo Connect'
+    Write-Host 'Sable Relay Connect'
     Write-Host '  1  Pair an Android phone'
     Write-Host '  2  Gmail     3  Calendar     4  Drive'
     Write-Host '  5  All three Google apps (read only)'
@@ -145,7 +146,7 @@ function Connect-Menu {
     Assert-Plain $root
     Assert-Plain $PSScriptRoot
     if ((Join-Path $root (Build-Id $PSScriptRoot)) -ne $PSScriptRoot) {
-        throw 'Use the installed LarpCode Echo Connect shortcut.'
+        throw 'Use the installed Sable Relay Connect shortcut.'
     }
     $files = Payload $PSScriptRoot
     if ($choice -eq '1') {
@@ -190,16 +191,22 @@ function Shortcut-Paths($programs, $desktop, $title) {
 }
 
 function Owned-Links($shell, $paths, $powershell, $builds, [switch]$Legacy) {
+    if ($paths -is [array]) {
+        foreach ($group in $paths) { Owned-Links $shell $group $powershell $builds -Legacy:$Legacy }
+        return
+    }
     foreach ($path in $paths.Values) {
         if (!(Test-Path -LiteralPath $path)) { continue }
         try {
             Assert-Plain $path
             $link = $shell.CreateShortcut($path)
-            $expected = if ($Legacy) { $LegacyMarker } else { $Marker }
+            $expected = if (!$Legacy) { $Marker }
+                elseif ([IO.Path]::GetFileNameWithoutExtension($paths.Start) -eq $PreviousName) { "$PreviousName per-user installer v1" }
+                else { $LegacyMarker }
             Assert-Shortcut $link $path $paths.Remove $powershell $builds $paths.Connect $expected
             $path
         } catch {
-            # An unrelated old shortcut is outside Echo's namespace. A conflict
+            # An unrelated old shortcut is outside Sable Relay's namespace. A conflict
             # at the new destination must stop installation before any writes.
             if (!$Legacy) { throw }
         }
@@ -215,6 +222,7 @@ function Write-Links($shell, $current, $legacy, $links, $powershell, $builds, $o
         $link = $shell.CreateShortcut($path)
         $link.Description = $Marker
         $link.WorkingDirectory = $working
+        $link.IconLocation = (Join-Path $build 'app\sable-relay.ico') + ',0'
         if ($path -eq $current.Connect) {
             $link.TargetPath = $powershell
             $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Connect'
@@ -248,11 +256,14 @@ function Setup {
     $shell = New-Object -ComObject WScript.Shell
     $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $current = Shortcut-Paths $programs $desktop $Name
-    $legacy = Shortcut-Paths $programs $desktop $LegacyName
+    $legacy = @(
+        Shortcut-Paths $programs $desktop $LegacyName
+        Shortcut-Paths $programs $desktop $PreviousName
+    )
     $owned = @(Owned-Links $shell $current $powershell $builds)
     $old = @(Owned-Links $shell $legacy $powershell $builds -Legacy)
     if ($Uninstall) {
-        if (!$builds.Count -or (Read-Host 'Remove LarpCode Echo? Your profile and chats will stay. [y/N]') -ne 'y') { return }
+        if (!$builds.Count -or (Read-Host 'Remove Sable Relay? Your profile and chats will stay. [y/N]') -ne 'y') { return }
         Remove-Builds $builds
         foreach ($path in (Owned-Links $shell $current $powershell $builds)) {
             if ($owned -contains $path) { [IO.File]::Delete($path) }
@@ -261,19 +272,19 @@ function Setup {
             if ($old -contains $path) { [IO.File]::Delete($path) }
         }
         if (![IO.Directory]::GetFileSystemEntries($root).Length) { [IO.Directory]::Delete($root) }
-        Write-Host 'LarpCode Echo removed. Your profile and chats are unchanged.'
+        Write-Host 'Sable Relay removed. Your profile and chats are unchanged.'
         return
     }
     $links = @($current.Start, $current.Remove, $current.Connect)
-    if ($owned -contains $current.Icon -or $old -contains $legacy.Icon -or
+    if ($owned -contains $current.Icon -or @($legacy | Where-Object { $old -contains $_.Icon }).Count -gt 0 -or
         (Read-Host 'Add a desktop shortcut too? [y/N]') -eq 'y') {
         $links += $current.Icon
     }
     Write-Host 'Checking release files and installing for your account...'
     $build = Install-Build $PSScriptRoot $root
     Write-Links $shell $current $legacy $links $powershell $builds $old $build ([Environment]::GetFolderPath('UserProfile'))
-    Write-Host 'Installed. Open LarpCode Echo from the Start menu.'
-    Write-Host 'For Android or Google apps, open LarpCode Echo Connect.'
+    Write-Host 'Installed. Open Sable Relay from the Start menu.'
+    Write-Host 'For Android or Google apps, open Sable Relay Connect.'
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

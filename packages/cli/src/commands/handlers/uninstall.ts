@@ -26,7 +26,7 @@ type StandaloneInstall = {
 function standaloneInstall(home: string): StandaloneInstall | undefined {
   if (process.platform !== "win32") return undefined
   const local = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local")
-  const root = path.resolve(local, "Programs", "LarpCode CLI")
+  const root = path.resolve(local, "Programs", "Sable Relay CLI")
   const executable = path.resolve(process.execPath)
   const bin = path.dirname(executable)
   if (path.basename(executable).toLowerCase() !== "larpcode.exe") return undefined
@@ -93,12 +93,12 @@ export default Runtime.handler(
     if (OPENCODE_CHANNEL === "community") {
       log.info(
         process.platform === "win32"
-          ? "Use Uninstall LarpCode Echo in Start."
+          ? "Use Uninstall Sable Relay in Start."
           : "Run ~/.local/bin/larpcode-community --uninstall",
       )
       return
     }
-    intro("Uninstall LarpCode")
+    intro("Uninstall Sable Relay")
     const fs = yield* FileSystem.FileSystem
     const global = yield* Global.Service
     const updater = yield* Updater.Service
@@ -114,7 +114,7 @@ export default Runtime.handler(
     const standalone = method === "standalone" ? standaloneInstall(global.home) : undefined
 
     log.info(`Installation method: ${method ?? "unknown"}`)
-    log.message("The following global files will be removed (shared by LarpCode versions and channels):")
+    log.message("The following global files will be removed (shared by Sable Relay versions and channels):")
     if (yield* fs.exists(global.cache)) log.info(`  Cache: ${global.cache}`)
     services.forEach((name) =>
       log.info(`  Stop background service and persistent terminals: ${path.join(global.state, name)}`),
@@ -161,7 +161,7 @@ export default Runtime.handler(
       )
     }
 
-    // Links that keep an older LarpCode replaceable may still run; move them so the cache can go.
+    // Links that keep an older Sable Relay replaceable may still run; move them so the cache can go.
     if (process.platform === "win32") yield* RetainedImage.relocate(global.cache, global.tmp)
     const errors: string[] = []
     progress.start("Removing Cache...")
@@ -217,7 +217,7 @@ export default Runtime.handler(
         log.info("The CLI, its PATH entry, and its command shim will be removed when this process exits.")
       } else {
         errors.push(`CLI removal: ${removalError}`)
-        log.message("Close every LarpCode window, then remove the CLI manually:")
+        log.message("Close every Sable Relay window, then remove the CLI manually:")
         log.info(`  Remove-Item -LiteralPath ${psQuote(standalone.root)} -Recurse -Force`)
         log.info(`  Remove-Item -LiteralPath ${psQuote(standalone.bin)} -Force`)
       }

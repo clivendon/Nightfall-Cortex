@@ -133,7 +133,7 @@ function buildExit(input: SplashWriterInput, ctx: ScrollbackRenderContext): Scro
   const lines: Array<{ left: number; top: number; text: string; fg: ColorInput; bg?: ColorInput; attrs?: number }> = []
   const left = input.theme.left
   const right = input.theme.right
-  const mark = input.mono ? ["[L]"] : go.right.slice(1)
+  const mark = input.mono ? ["[S]"] : go.right
   const top = 1
   const body_left = (mark[0]?.length ?? 0) + 2
   const session = "Session  "
@@ -241,9 +241,9 @@ export function entrySplashLayout(input: { width: number; version: string; detai
     .map((_, index) => ellipsis + slash + segments.slice(index + 1).join(slash))
     .reverse()
     .filter((path) => stringWidth(path) < stringWidth(detail))
-  let layout = { label: Locale.takeWidth("larpcode mini", input.width), version: "", path: "", metadata: "" }
+  let layout = { label: Locale.takeWidth("Sable Relay mini", input.width), version: "", path: "", metadata: "" }
   const stages = [
-    { label: `${input.mono ? "[L]" : "▪"} larpcode mini` },
+    { label: `${input.mono ? "[S]" : "▪"} Sable Relay mini` },
     ...(leaf ? [{ path: leaf }] : []),
     ...(input.version ? [{ version: input.version }] : []),
     ...paths.concat(detail ? [detail] : []).map((path) => ({ path })),

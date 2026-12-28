@@ -2,24 +2,55 @@
 
 [Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.1/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.1)
 
-Use Android 8 or newer. Your PC runs the agent and must stay awake and connected. The app shows chats and tool activity, with controls for a phone. A paired phone can run tasks with your PC account’s access.
+Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
-## Install and connect
+## 1. Install the app
 
-1. Install the [desktop app](../../README.md) on your PC. Open the APK on Android. If prompted, allow your browser to install this file, then switch that permission off again. Choose **Update** for an existing install to keep its pairing.
-2. Use an HTTPS address that reaches your Sable Relay server. If you already have a private HTTPS proxy such as Tailscale Serve, connect both devices to that network. Run `~/.local/bin/larpcode-community pair --url https://YOUR-HOST` on Linux or `.\larpcode-community.exe pair --url https://YOUR-HOST` from the Windows app folder. Substitute your private hostname.
-3. Alternatively, finish active work and use `/phone` or the [remote pairing command](../PHONE.md#linux) on your PC. Enabling the internet tunnel restarts the server and makes its login reachable online. Read the prompt before proceeding.
-4. On Android open **Sable Relay → Scan pairing QR** and check the hostname before connecting. Use **Enter pairing link** if the camera is unavailable. Keep the QR private. The first device to redeem it gets access. Each link works once within five minutes.
+- **On your PC**, [install Sable Relay](https://github.com/clivendon/Sable-Relay#start-here). Send one message and wait for the reply. This gives you a chat to open on your phone.
+- **On your phone**, tap **Download the signed APK** above. Open the downloaded file. If Android asks, allow your browser to install the app, then turn that permission off again. Tap **Update** if you have an older version. Uninstalling it first erases your saved pairing.
 
-If the browser opened the pairing link, generate a fresh one. Avoid forwarding the link or using a shared clipboard. For a lost phone [revoke paired sessions](../PHONE.md#disconnect-or-revoke-access) and remove that device from your private network. Uninstalling the app alone leaves server access enabled.
+## 2. Show the pairing code on your PC
 
-## Use the app
+Choose **one** connection method. Anyone who uses the code first can run tasks through your account. Keep the code off shared screens and out of messages.
 
-- Pick a conversation in **Chats**. Type or tap **Mic**, check the transcript, then tap **Send**. The selected model handles the request, including history. Cloud models send data to their provider.
-- Dictation prefers on-device speech recognition on Android 12 and up. When unavailable, you can allow the phone’s speech service once or type. The mic never waits for a wake word.
-- Dictated messages can play a spoken reply while the chat is open. Use the menu to hear typed replies too. **Quick overview** reads a short excerpt. Tap **More detail** or tap **Mic** and say “tell me more” after the overview. **Done** dismisses the voice interaction and leaves the task running. A paired PC with the optional Heart extension can synthesize the spoken excerpt locally and send the audio to this phone. **Speaking · Heart** confirms it. Choose **Use Android voice** in the menu to keep readback on the phone. The standard desktop preview uses an installed offline English voice on Android. Check important details in the transcript.
-- Check context usage under **PC**. GPU stats and following the active desktop tab require an optional desktop extension absent from the standard preview. Without it, select chats manually.
-- Review each permission request before allowing it. Choosing **Later** keeps the decision pending.
+**Built-in remote access**
+
+1. Finish any active task. In the Windows Start menu or Linux application menu, open **Sable Relay Connect**.
+2. Choose **1** to pair an Android phone. Type **Y** and press **Enter** to continue.
+3. Read the warning. Enabling the tunnel restarts the background server and makes its sign-in page reachable over the internet. If you agree, choose **Yes** at **Enable remote access?** Wait for the QR code.
+
+If the menu shortcut is missing, use the [Linux or Windows pairing command](../PHONE.md#linux). If remote access is already set up, type `/phone` in Sable to display a fresh code.
+
+**Existing private network**
+
+If you already use a private HTTPS address for Sable, connect both devices to that network. For Tailscale Serve, keep Tailscale connected on both devices. Replace `YOUR-HOST` with the existing private hostname. The command generates a pairing link for that address. It does not create the network or configure HTTPS.
+
+- Linux terminal — `~/.local/bin/larpcode-community pair --url https://YOUR-HOST`
+- Windows PowerShell in the folder containing the executable — `.\larpcode-community.exe pair --url https://YOUR-HOST`
+
+## 3. Connect on your phone
+
+1. Open **Sable Relay** and tap **Scan pairing QR**. Allow camera access while scanning. Keep the phone’s regular Camera app closed so your browser doesn’t use the code.
+2. Check that the address matches your PC, then tap **Pair**. Without a camera, use **Enter pairing link → Continue → Pair**.
+3. Look for **Connected**. Open **Chats**, choose your first conversation and send a message. Before leaving home, try the same test with phone Wi-Fi off and mobile data on.
+
+Each code works once for five minutes. If your browser used the code or the link expired, generate a new one. If you see **Can’t reach Sable Relay**, verify the PC is awake, check your network, then select **Refresh** in the app menu. If you lose your phone, [revoke paired sessions](../PHONE.md#disconnect-or-revoke-access) and remove the phone from your private network.
+
+## Voice and controls
+
+| To do this | Tap |
+| --- | --- |
+| Dictate a message | **Mic**, then check the text and tap **Send**. The mic only listens when you start dictation. |
+| Hear a reply | **Quick overview**. For longer replies, tap **More detail**. |
+| Ask for more by voice | With an empty draft, tap **Mic** and say “Tell me more” during the six-second follow-up. If it appears as a draft, you can delete it and tap **More detail**. |
+| Stop speech | **Done**. The task keeps running. |
+| Hear replies to typed messages | **••• → Read new replies aloud**. Keep the conversation open. |
+| Review a permission | Read the requested action. **Later** keeps the decision pending. |
+| View context usage | **PC**. Additional GPU readings and automatic desktop chat selection require an optional PC extension. |
+
+Android 12 and later can use on-device speech recognition when available. Otherwise, Sable asks before using your phone’s speech provider. You can always type. Your selected chat model handles the submitted text. A cloud model can receive the chat history.
+
+The standard setup uses an offline English voice installed on Android. With the optional PC speech extension, **Speaking · Heart** means your PC generated the voice and the audio plays on your phone. Select **Use Android voice** in the menu to switch back.
 
 ## Build on Linux
 

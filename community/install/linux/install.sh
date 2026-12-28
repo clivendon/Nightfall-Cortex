@@ -35,7 +35,7 @@ OWNER = b'LarpCode Community Linux installer v1\n'
 INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
-Start with ~/.local/bin/larpcode-community or the LarpCode Echo app menu entry.
+Start with ~/.local/bin/larpcode-community or the Sable Relay app menu entry.
 Optional commands: --connect, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
@@ -45,10 +45,10 @@ case ${1-} in
     --rollback|--uninstall) exec bash "$app/.installer.sh" "$@" ;;
     --connect)
         if [ ! -t 0 ] || [ ! -t 1 ]; then
-            echo "Open LarpCode Echo Connect in an interactive terminal." >&2
+            echo "Open Sable Relay Connect in an interactive terminal." >&2
             exit 1
         fi
-        echo "LarpCode Echo Connect"
+        echo "Sable Relay Connect"
         echo "  1  Pair an Android phone"
         echo "  2  Gmail     3  Calendar     4  Drive"
         echo "  5  All three Google apps (read only)"
@@ -99,13 +99,14 @@ def desktop(connect=False):
     # Freedesktop parses desktop string escapes before its Exec argument syntax.
     command = ''.join(('\\' if c in '\\"$'+chr(96) else '') + c for c in str(BIN))
     command = command.replace('\\', '\\\\').replace('%', '%%')
+    icon = str(CURRENT / 'sable-relay.png').replace('\\', '\\\\')
     return f"""[Desktop Entry]
 Type=Application
-Name=LarpCode Echo{' Connect' if connect else ''}
-Comment={'Pair Android or connect Gmail, Calendar and Drive' if connect else 'Open the LarpCode Echo terminal'}
+Name=Sable Relay{' Connect' if connect else ''}
+Comment={'Pair Android or connect Gmail, Calendar and Drive' if connect else 'Open the Sable Relay terminal'}
 Exec="{command}"{' --connect' if connect else ''}
 Terminal=true
-Icon=utilities-terminal
+Icon={icon}
 Categories=Development;
 """.encode()
 
@@ -261,7 +262,7 @@ def manage(action, bundle):
         MARKER.unlink()
         if not any(ROOT.iterdir()):
             ROOT.rmdir()
-        print('Removed LarpCode Echo. Settings, chats and separate voice data were kept.')
+        print('Removed Sable Relay. Settings, chats and separate voice data were kept.')
         return
     if action == '--rollback':
         require(previous and active and previous != active, 'No earlier release is available.')
@@ -283,10 +284,10 @@ def manage(action, bundle):
     for release in releases:
         if release not in (selected, previous):
             shutil.rmtree(release)
-    print('LarpCode Echo is ready. Open it from the app menu or run:')
+    print('Sable Relay is ready. Open it from the app menu or run:')
     print('  ~/.local/bin/larpcode-community')
     if (selected / '.connect.desktop').is_file():
-        print('Open LarpCode Echo Connect for Android or Google apps, or run the launcher with --connect.')
+        print('Open Sable Relay Connect for Android or Google apps, or run the launcher with --connect.')
     print('For optional voice setup, run ~/.local/bin/larpcode-community --setup-voice')
 
 
@@ -304,7 +305,7 @@ def main():
     directory(HOME)
     bundle = package() if action == 'install' else None
     if action == '--uninstall' and not os.path.lexists(ROOT):
-        print('LarpCode Echo is already uninstalled.')
+        print('Sable Relay is already uninstalled.')
         return
     for path in (LOCAL, LOCAL / 'opt', BIN.parent, LOCAL / 'share', MENU.parent):
         if action == 'install' or os.path.lexists(path):
@@ -316,5 +317,5 @@ def main():
 try:
     main()
 except (ValueError, OSError, TypeError, RecursionError) as error:
-    sys.exit('LarpCode Echo: ' + str(error))
+    sys.exit('Sable Relay: ' + str(error))
 PY

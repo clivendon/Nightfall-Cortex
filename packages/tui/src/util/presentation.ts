@@ -30,10 +30,10 @@ export function epilogue(input: { readonly session?: SessionEpilogue; readonly u
     ...wordmark("  "),
     "",
     ...(input.updatedVersion
-      ? [`  ${dim}Run ${reset}${bold}larpcode${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
+      ? [`  ${dim}Run ${reset}${bold}Sable Relay${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
       : []),
     ...(input.session
-      ? [row("Session", input.session.title), row("Continue", `larpcode -s ${input.session.sessionID}`), ""]
+      ? [row("Session", input.session.title), row("Continue", "Open Sable Relay and type /sessions"), ""]
       : []),
   ].join("\n")
 }

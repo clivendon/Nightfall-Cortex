@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Echo terminal already includes F9. Install only the optional worker.
+# The Sable Relay terminal already includes F9. Install only the optional worker.
 set -eu
 umask 077
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"

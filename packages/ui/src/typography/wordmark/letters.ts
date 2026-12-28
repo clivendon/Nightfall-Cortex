@@ -1,9 +1,4 @@
-// Shared LarpCode wordmark geometry: eight block letters L A R P C O D E on a
-// 234x42 viewBox. Every glyph sits in a 24x30 box (y=6..36) at x = 0, 30, ...
-// 210 on a 3px pixel grid, matching the 78x14 pin board. Each letter records its
-// pivot (`cx`), the counter shadow (`weak`), the main fill (`stem`), and the
-// accent token (`fill`): LARP use --icon-base, CODE uses --icon-strong-base.
-
+// Ten letters on the same three-pixel grid as the animated pin board.
 export type WordmarkLetter = {
   readonly letter: string
   readonly cx: number
@@ -12,63 +7,77 @@ export type WordmarkLetter = {
   readonly fill: string
 }
 
-export const MARK = { width: 234, height: 42, letterWidth: 24, letterHeight: 30, gap: 6 } as const
+export const MARK = { width: 234, height: 42, letterWidth: 18, letterHeight: 30, gap: 6 } as const
 
 export const LETTERS: readonly WordmarkLetter[] = [
   {
-    letter: "L",
-    cx: 12,
-    weak: "M6 24H12V30H6Z",
-    stem: "M0 6H6V36H0ZM6 30H24V36H6Z",
+    letter: "S",
+    cx: 9,
+    weak: "M6 27H12V30H6Z",
+    stem: "M0 6H18V12H0ZM0 12H6V18H0ZM0 18H18V24H0ZM12 24H18V30H12ZM0 30H18V36H0Z",
     fill: "var(--icon-base)",
   },
   {
     letter: "A",
-    cx: 42,
-    weak: "M36 15H48V18H36Z",
-    stem: "M30 6H54V12H30ZM30 12H36V36H30ZM48 12H54V36H48ZM36 18H48V24H36Z",
+    cx: 33,
+    weak: "M30 15H36V18H30Z",
+    stem: "M24 6H42V12H24ZM24 12H30V18H24ZM36 12H42V18H36ZM24 18H42V24H24ZM24 24H30V30H24ZM36 24H42V30H36ZM24 30H30V36H24ZM36 30H42V36H36Z",
+    fill: "var(--icon-base)",
+  },
+  {
+    letter: "B",
+    cx: 57,
+    weak: "M54 15H60V18H54Z",
+    stem: "M48 6H63V12H48ZM48 12H54V18H48ZM60 12H66V18H60ZM48 18H63V24H48ZM48 24H54V30H48ZM60 24H66V30H60ZM48 30H63V36H48Z",
+    fill: "var(--icon-base)",
+  },
+  {
+    letter: "L",
+    cx: 81,
+    weak: "M78 27H84V30H78Z",
+    stem: "M72 6H78V12H72ZM72 12H78V18H72ZM72 18H78V24H72ZM72 24H78V30H72ZM72 30H90V36H72Z",
+    fill: "var(--icon-base)",
+  },
+  {
+    letter: "E",
+    cx: 105,
+    weak: "M102 15H108V18H102Z",
+    stem: "M96 6H114V12H96ZM96 12H102V18H96ZM96 18H111V24H96ZM96 24H102V30H96ZM96 30H114V36H96Z",
     fill: "var(--icon-base)",
   },
   {
     letter: "R",
-    cx: 72,
-    weak: "M66 15H78V18H66Z",
-    stem: "M60 6H84V12H60ZM60 12H66V36H60ZM78 12H84V24H78ZM66 18H78V24H66ZM72 24H78V27H72ZM75 27H81V30H75ZM78 30H84V36H78Z",
-    fill: "var(--icon-base)",
-  },
-  {
-    letter: "P",
-    cx: 102,
-    weak: "M96 15H108V18H96Z",
-    stem: "M90 6H114V12H90ZM90 12H96V36H90ZM108 12H114V24H108ZM96 18H108V24H96Z",
-    fill: "var(--icon-base)",
-  },
-  {
-    letter: "C",
-    cx: 132,
-    weak: "M126 27H138V30H126Z",
-    stem: "M120 6H144V12H120ZM120 12H126V36H120ZM126 30H144V36H126Z",
-    fill: "var(--icon-strong-base)",
-  },
-  {
-    letter: "O",
-    cx: 162,
-    weak: "M156 18H168V30H156Z",
-    stem: "M150 6H174V12H150ZM150 12H156V36H150ZM168 12H174V36H168ZM156 30H168V36H156Z",
-    fill: "var(--icon-strong-base)",
-  },
-  {
-    letter: "D",
-    cx: 192,
-    weak: "M198 30H186V18H198V30Z",
-    stem: "M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z",
+    cx: 129,
+    weak: "M126 15H132V18H126Z",
+    stem: "M120 6H138V12H120ZM120 12H126V18H120ZM132 12H138V18H132ZM120 18H138V24H120ZM120 24H132V30H120ZM120 30H126V36H120ZM132 30H138V36H132Z",
     fill: "var(--icon-strong-base)",
   },
   {
     letter: "E",
-    cx: 222,
-    weak: "M216 15H228V18H216Z",
-    stem: "M210 6H234V12H210ZM210 12H216V36H210ZM216 18H228V24H216ZM216 30H234V36H216Z",
+    cx: 153,
+    weak: "M150 15H156V18H150Z",
+    stem: "M144 6H162V12H144ZM144 12H150V18H144ZM144 18H159V24H144ZM144 24H150V30H144ZM144 30H162V36H144Z",
+    fill: "var(--icon-strong-base)",
+  },
+  {
+    letter: "L",
+    cx: 177,
+    weak: "M174 27H180V30H174Z",
+    stem: "M168 6H174V12H168ZM168 12H174V18H168ZM168 18H174V24H168ZM168 24H174V30H168ZM168 30H186V36H168Z",
+    fill: "var(--icon-strong-base)",
+  },
+  {
+    letter: "A",
+    cx: 201,
+    weak: "M198 15H204V18H198Z",
+    stem: "M192 6H210V12H192ZM192 12H198V18H192ZM204 12H210V18H204ZM192 18H210V24H192ZM192 24H198V30H192ZM204 24H210V30H204ZM192 30H198V36H192ZM204 30H210V36H204Z",
+    fill: "var(--icon-strong-base)",
+  },
+  {
+    letter: "Y",
+    cx: 225,
+    weak: "M222 15H228V18H222Z",
+    stem: "M216 6H222V12H216ZM228 6H234V12H228ZM216 12H222V18H216ZM228 12H234V18H228ZM219 18H231V24H219ZM222 24H228V30H222ZM222 30H228V36H222Z",
     fill: "var(--icon-strong-base)",
   },
 ]

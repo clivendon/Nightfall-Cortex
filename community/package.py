@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the two compiled Echo terminals. No build, install or publish step."""
+"""Package the two compiled Sable Relay terminals. No build, install or publish step."""
 import argparse
 import gzip
 import hashlib
@@ -13,8 +13,8 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-LINUX = 'LarpCode-Echo-Linux-x64.tar.gz'
-WINDOWS = 'LarpCode-Echo-Windows-x64.zip'
+LINUX = 'Sable-Relay-Linux-x64.tar.gz'
+WINDOWS = 'Sable-Relay-Windows-x64.zip'
 SUMS = 'SHA256SUMS'
 
 # Deliberately no directory walks. Credentials, trained profiles, recordings,
@@ -47,34 +47,37 @@ PRIVATE = re.compile(rb'/(?:home|Users)/[\w.-]+/|[a-zA-Z]:\\Users\\[^\\]+\\|'
                      rb'(?i:[\x22\x27](?:password|api[_-]?key|access[_-]?token|secret)[\x22\x27]\s*:\s*'
                      rb'[\x22\x27][^\x22\x27]{5,}[\x22\x27])')
 
-INTRO = """LarpCode Echo - x64 terminal
-
-Extract the complete archive into a new folder. Keep the app folder beside the
-installer and SHA256SUMS.txt. Check the release against a trusted checksum.
-Use your regular account. Close a running copy before updating.
-After installation, open LarpCode Echo Connect from the app menu
-to pair an Android phone or connect Gmail, Calendar and Drive.
-For Google setup see app/community/integrations/README.md.
+INTRO = """Sable Relay - Start here
+Close an older copy before updating. Keep the entire extracted folder together.
 """
+
 GUIDES = {
     'windows': """
-Windows 10 or 11
-Double-click Install.cmd. Choose whether to add a desktop shortcut, then open
-LarpCode Echo from Start. If Windows policy blocks setup, follow your
-device policy. You can run app\\larpcode-community.exe directly.
-Press F9 for voice. No separate terminal plugin installation is needed.
-To remove installed builds, choose Uninstall LarpCode Echo from Start.
+1. Double-click Install.cmd in the extracted folder.
+2. Press Y then Enter for a desktop shortcut, or Enter to skip it.
+3. Open Start and choose Sable Relay. The Connect shortcut is for phone setup.
+If Windows blocks setup, follow your device policy. If permitted, you can
+open the app folder and run larpcode-community.exe directly.
 """,
     'linux': """
-Linux with glibc, Bash and Python 3.8 or newer
-In the extracted folder run bash install.sh. Open LarpCode Echo in the
-application menu or run ~/.local/bin/larpcode-community.
-Optional voice tools have additional requirements and downloads. See
-app/community/voice/docs/install.md and run ~/.local/bin/larpcode-community
-with --setup-voice to prepare them. Press F9 for voice controls.
-The installed launcher also accepts --rollback and --uninstall.
+1. Open a terminal in the extracted folder and run bash install.sh.
+2. Open Sable Relay in your application menu or run ~/.local/bin/larpcode-community.
+For voice setup, see app/community/voice/docs/install.md.
 """,
 }
+FIRST = """
+Use the arrow keys to select Choose a free cloud model. Press Enter.
+Pick a model marked Kilo (no account) if available. Type a message
+and press Enter. A reply means you are ready to go.
+If the chat is already open, type /cloud to see your choices.
+Cloud providers can receive your chat and may set limits or fees.
+
+Optional setup
+Run models on this PC with Ollama. See app/community/MODELS.md.
+To connect your phone, open Sable Relay Connect and choose 1.
+See app/community/android/README.md for pairing and privacy.
+For Gmail, Calendar or Drive, see app/community/integrations/README.md.
+"""
 
 
 def source(name, windows=False):
@@ -88,14 +91,26 @@ def source(name, windows=False):
     return data.replace(b'\n', b'\r\n') if windows else data
 
 
+def icon(windows):
+    name = 'sable-relay.ico' if windows else 'sable-relay.png'
+    path = ROOT / 'community' / 'brand' / name
+    if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > 2**20:
+        raise ValueError(f'Expected a small regular app icon: {name}')
+    data = path.read_bytes()
+    if not data.startswith(b'\0\0\1\0' if windows else b'\x89PNG\r\n\x1a\n') or PRIVATE.search(data):
+        raise ValueError(f'Check app icon format and contents: {name}')
+    return 'app/' + name, data, 0o644
+
+
 def members(platform, executable):
     windows = platform == 'windows'
-    readme = INTRO + GUIDES[platform] + '\nRemoving the app keeps user profiles and chats.\n'
+    readme = INTRO + GUIDES[platform] + FIRST + '\nRemoving the app keeps user profiles and chats.\n'
     yield 'README.txt', readme.replace('\n', '\r\n' if windows else '\n').encode('ascii'), 0o644
     for script in (('Install.cmd', 'setup.ps1') if windows else ('install.sh',)):
         yield script, source(f'community/install/{platform}/{script}', windows), 0o644 if windows else 0o755
-    for name in ('LICENSE','THIRD_PARTY_NOTICES.md','community/PHONE.md','community/ENGINES.md','community/BENCH.md','community/bench_local.py'):
+    for name in ('LICENSE','THIRD_PARTY_NOTICES.md','community/PHONE.md','community/android/README.md','community/MODELS.md','community/ENGINES.md','community/BENCH.md','community/bench_local.py'):
         yield 'app/' + name, source(name, windows), 0o644
+    yield icon(windows)
     for name in PROJECTS:
         path = 'community/projects/' + name
         yield 'app/' + path, source(path, windows), 0o755 if name == 'project.py' else 0o644

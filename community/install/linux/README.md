@@ -1,8 +1,10 @@
 # Linux release installer
 
-Copy `install.sh` into the extracted release root beside `app/` and `SHA256SUMS.txt`. Use a trusted x86-64 Linux archive. The manifest checks files for corruption. Verify the archive against a separately trusted release checksum before running the installer.
+1. [Download Sable Relay for Linux](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.2/Sable-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
+2. Open the folder containing **install.sh**. Right-click in the folder, open a terminal there and run `bash install.sh` as your regular user.
+3. Open **Sable Relay** in your application menu or run `~/.local/bin/larpcode-community`. Follow the [first message guide](https://github.com/clivendon/Sable-Relay#send-your-first-message).
 
-Run `bash install.sh` as your regular user with Bash and Python 3.8 or newer. Open **LarpCode Echo** from the application menu or run `~/.local/bin/larpcode-community`. The launcher forwards normal arguments to the packaged executable.
+You need x86-64 Linux with glibc, Bash and Python 3.8 or later. The optional voice setup has [additional requirements](../../voice/docs/install.md).
 
 | Launcher option | Effect |
 | --- | --- |
@@ -11,9 +13,9 @@ Run `bash install.sh` as your regular user with Bash and Python 3.8 or newer. Op
 | `--rollback` | Switch to the previous verified release. |
 | `--uninstall` | Remove managed package files and launch links. Keep chats, preferences and separate voice data. |
 
-For optional connections, open **LarpCode Echo Connect** in the application menu. Choose **1** for [Android pairing](../../PHONE.md). Finish active work first. You must confirm before the remote tunnel starts. Keep the QR code private. Closing this window leaves the tunnel running.
+For optional connections, open **Sable Relay Connect** in the application menu. Choose **1** for [Android pairing](../../PHONE.md). Finish active work first. You must confirm before the remote tunnel starts. Keep the QR code private. Closing this window leaves the tunnel running.
 
-Choose **2** for Gmail, **3** for Calendar, **4** for Drive or **5** for all three. Follow [Google setup](../../integrations/README.md) to create your own OAuth client. Choose **6** to check local settings. Press Enter at the menu to leave without changes. After setup, open `/mcps` inside Echo to connect and sign in.
+Choose **2** for Gmail, **3** for Calendar, **4** for Drive or **5** for all three. Follow [Google setup](../../integrations/README.md) to create your own OAuth client. Choose **6** to check local settings. Press Enter at the menu to leave without changes. After setup, open `/mcps` inside Sable Relay to connect and sign in.
 
 To upgrade, exit the app and run the new release's installer. Reinstalling the same build restores missing launch links. The installer verifies both supplied and installed files and keeps one previous version in `~/.local/opt/larpcode-community`. If it reports changed files, back them up first. Keep personal files outside the release folders. The extracted installer also accepts `--rollback` and `--uninstall`.
 

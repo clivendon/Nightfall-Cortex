@@ -36,7 +36,7 @@ class Problem(Exception):
 def folder():
     if any(os.environ.get(k) for k in ("OPENCODE_CONFIG", "OPENCODE_CONFIG_CONTENT",
                                        "OPENCODE_CONFIG_DIR", "OPENCODE_TEST_HOME")):
-        raise Problem("Custom OpenCode paths are active. Use a clean terminal for Echo.")
+        raise Problem("Custom OpenCode paths are active. Use a clean terminal for Sable Relay.")
     base = os.environ.get("XDG_CONFIG_HOME")
     if not base and os.name == "nt":
         data = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home() / "AppData/Roaming"
@@ -143,7 +143,7 @@ def read_config(root):
     if root.exists() and os.name != "nt":
         info = root.stat()
         if info.st_uid != os.getuid() or info.st_mode & 0o022:
-            raise Problem("The Echo config folder must be yours and writable only by you.")
+            raise Problem("The Sable Relay config folder must be yours and writable only by you.")
     if os.path.lexists(root / "opencode.jsonc"):
         raise Problem("Found opencode.jsonc. This helper supports one plain opencode.json file.")
     raw = safe_file(root / CONFIG)
@@ -343,7 +343,7 @@ def main(args=None):
         try:
             lock.mkdir(mode=0o700)
         except FileExistsError:
-            raise Problem("Another setup may be running. Check the Echo .google-setup.lock folder.")
+            raise Problem("Another setup may be running. Check the Sable Relay .google-setup.lock folder.")
         try:
             update(root, opts.action, apps, credentials)
         finally:

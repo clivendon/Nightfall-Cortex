@@ -1,7 +1,7 @@
 {
-  "name": "LarpCode Echo",
+  "name": "Sable Relay",
   "description": "Continue your PC chats and review requests from your phone.",
-  "short_name": "LarpCode Echo",
+  "short_name": "Sable Relay",
   "id": "/",
   "start_url": "/",
   "scope": "/",

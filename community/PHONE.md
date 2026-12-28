@@ -1,18 +1,18 @@
-# Use Sable Relay on Android
+# Connect a phone to Sable Relay
 
-For the native Android app, follow the [APK and pairing guide](android/README.md). Scan your one-time pairing QR **inside Sable Relay**. The browser instructions below are an alternative.
+**Using the Android app?** Follow the [Android setup guide](android/README.md). Scan the pairing code inside Sable Relay.
 
-## Browser setup
+## Browser access
 
-Your phone can open the same projects and chats through the web app. Your PC runs the server and needs to stay awake and online. Remote access uses a built-in HTTPS tunnel through OpenTunnel. You can leave this feature off for local work.
+To use a browser instead, finish any active task and open **Sable Relay Connect** on your PC. Select **1** and review the remote access prompt. The HTTPS tunnel restarts the service and makes its sign-in page reachable over the internet. Only enable it if you want remote access.
 
-### Connect once
+Use your phone camera to scan the QR code and open the link in your browser. Each code pairs one device within five minutes. Keep it private. A paired device can run tasks with your PC account’s permissions.
 
-1. Finish any active task. Enabling the tunnel restarts the background service. Keep your terminal off screen shares and streams.
-2. Type `/phone` in Sable Relay. If you see a QR code, skip to step 4. Otherwise use the command for your PC below in a separate terminal.
-3. Review the prompt. Anyone who uses the link first can access your server. Choose **Yes** only if you want the tunnel enabled. Initial setup can take several minutes. The app remembers your choice.
-4. Point the Android camera at the QR code. Open the HTTPS link in **Chrome**. It signs the browser in and redirects to the app. Each code can be used once within five minutes. Leave the link private and avoid opening it on your PC first.
-5. After the app loads, open Chrome’s **⋮** menu and choose **Add to Home screen** or **Install app**, then follow the prompts. Open the new icon. If offered a choice, choose **Install**. You can also keep using Chrome.
+In Chrome, you can optionally choose **⋮ → Add to Home screen**. The browser and the Android APK have separate sign-ins. If the browser asks you to reconnect, generate a new code. Sign-ins last up to 30 days.
+
+## Pair from a terminal
+
+If the Connect shortcut is missing, use the command for your computer. Review the remote access prompt before continuing.
 
 ### Linux
 
@@ -27,12 +27,6 @@ Open the folder containing `larpcode-community.exe`. For an installed copy, open
 ```powershell
 .\larpcode-community.exe pair --remote
 ```
-
-## Reconnect in the browser
-
-The sign-in lasts up to 30 days. An installed app may have a separate sign-in. If **Connect to a server** appears, open `/phone` again on your PC for a **fresh** code. Inside the Android app, select **Use pairing link** if needed and tap **Scan QR code**. Allow the camera while scanning. You can also paste the fresh link into **Pairing link** and tap **Connect**.
-
-If a link expires or a preview uses it first, close and reopen `/phone`. If no QR appears, check that your PC is awake and run the remote pairing command again. Enlarge the terminal if part of the QR is missing. Avoid sending pairing links to yourself through messaging services.
 
 ## Disconnect or revoke access
 

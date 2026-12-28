@@ -253,7 +253,7 @@ test("SIGHUP clears title and disposes scoped resources once", async () => {
   })
   const setTitle = setup.renderer.setTerminalTitle.bind(setup.renderer)
   setup.renderer.setTerminalTitle = (title) => {
-    if (title === "LarpCode") started()
+    if (title === "Sable Relay") started()
     setTitle(title)
   }
   const listeners = new Set(process.listeners("SIGHUP"))
@@ -301,8 +301,8 @@ test("session lifecycle updates the terminal title and prints the epilogue after
   })
   const setTitle = setup.renderer.setTerminalTitle.bind(setup.renderer)
   setup.renderer.setTerminalTitle = (title) => {
-    if (title === "LC | Demo session") initialTitle()
-    if (title === "LC | Renamed session") renamedTitle()
+    if (title === "SR | Demo session") initialTitle()
+    if (title === "SR | Renamed session") renamedTitle()
     setTitle(title)
   }
   const events = createEventStream()
@@ -366,7 +366,7 @@ test("session lifecycle updates the terminal title and prints the epilogue after
     await task
 
     expect(stdout).toContain("Renamed session")
-    expect(stdout).toContain("larpcode -s dummy")
+    expect(stdout).toContain("Open Sable Relay and type /sessions")
     expect(promptRequests).toBe(0)
   } finally {
     process.stdout.write = originalWrite
@@ -384,7 +384,7 @@ test("session title generated while an untitled session is loading remains visib
   const generatedTitle = Promise.withResolvers<void>()
   setup.renderer.setTerminalTitle = (title) => {
     titles.push(title)
-    if (title === "LC | Generated title") generatedTitle.resolve()
+    if (title === "SR | Generated title") generatedTitle.resolve()
     setTitle(title)
   }
   const sessionRequested = Promise.withResolvers<void>()
@@ -452,9 +452,9 @@ test("session title generated while an untitled session is loading remains visib
     ])
     await Bun.sleep(20)
 
-    const generated = titles.lastIndexOf("LC | Generated title")
+    const generated = titles.lastIndexOf("SR | Generated title")
     expect(generated).toBeGreaterThan(-1)
-    expect(titles.slice(generated + 1)).not.toContain("LarpCode")
+    expect(titles.slice(generated + 1)).not.toContain("Sable Relay")
     setup.renderer.destroy()
     await task
   } finally {

@@ -648,23 +648,23 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "LarpCode")
+      setTerminalTitle(renderer, "Sable Relay")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "LarpCode")
+        setTerminalTitle(renderer, "Sable Relay")
         return
       }
 
-      setTerminalTitle(renderer, `LC | ${title.length > 40 ? title.slice(0, 37) + "…" : title}`)
+      setTerminalTitle(renderer, `SR | ${title.length > 40 ? title.slice(0, 37) + "…" : title}`)
       return
     }
 
     if (route.data.type === "plugin") {
-      setTerminalTitle(renderer, `LC | ${route.data.name}`)
+      setTerminalTitle(renderer, `SR | ${route.data.name}`)
     }
   })
 
@@ -732,7 +732,7 @@ function App() {
       .catch(toast.error)
   })
 
-  // Echo uses its own first-run screen and never imports credentials automatically.
+  // Sable Relay uses its own first-run screen and never imports credentials automatically.
   const storage = useStorage()
   const paths = useTuiPaths()
   const [credentialOnboarding, setCredentialOnboarding] = storage.store<{
@@ -1118,7 +1118,7 @@ function App() {
         : []),
       {
         name: "larpcode.settings",
-        title: "LarpCode settings",
+        title: "Sable Relay settings",
         suggested: true,
         slash: { name: "larpcode:settings" },
         run: () => {
@@ -1149,7 +1149,7 @@ function App() {
         ? [
             {
               name: "opencode.update",
-              title: "Update LarpCode",
+              title: "Update Sable Relay",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",

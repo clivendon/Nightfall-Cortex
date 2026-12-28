@@ -46,7 +46,7 @@ test.each([
   { width: 45, mono: false, detail: "/home/研究/長いディレクトリ/画面/設定/界e\u0301🙂", metadata: " vlocal · …/画面/設定/界e\u0301🙂" },
 ])("entry renders metadata with distinct foreground roles (%o)", async (input) => {
   const result = await renderSplash(entrySplash({ ...input, version: "local", theme }), input.width)
-  const label = `${input.mono ? "[L]" : marker} larpcode mini`
+  const label = `${input.mono ? "[S]" : marker} Sable Relay mini`
   expect(result.rows).toEqual(["", label + input.metadata])
   const labelStyle = result.spans.find((span) => span.text === label)
   expect(labelStyle?.width).toBe(stringWidth(label))
@@ -59,14 +59,14 @@ test.each([
 })
 
 test.each([
-  { width: 20, mono: false, version: "local", expected: `${marker} larpcode mini` },
-  { width: 28, mono: false, version: "local", expected: `${marker} larpcode mini · oc-mini-v2` },
-  { width: 35, mono: false, version: "local", expected: `${marker} larpcode mini vlocal · oc-mini-v2` },
-  { width: 42, mono: false, version: "local", expected: `${marker} larpcode mini vlocal · …/wt/oc-mini-v2` },
-  { width: 20, mono: false, version: preview, expected: `${marker} larpcode mini` },
-  { width: 28, mono: false, version: preview, expected: `${marker} larpcode mini · oc-mini-v2` },
-  { width: 30, mono: true, version: preview, expected: "[L] larpcode mini - oc-mini-v2" },
-  { width: 30, mono: false, version: preview, expected: `${marker} larpcode mini · oc-mini-v2` },
+  { width: 20, mono: false, version: "local", expected: `${marker} Sable Relay mini` },
+  { width: 31, mono: false, version: "local", expected: `${marker} Sable Relay mini · oc-mini-v2` },
+  { width: 38, mono: false, version: "local", expected: `${marker} Sable Relay mini vlocal · oc-mini-v2` },
+  { width: 45, mono: false, version: "local", expected: `${marker} Sable Relay mini vlocal · …/wt/oc-mini-v2` },
+  { width: 20, mono: false, version: preview, expected: `${marker} Sable Relay mini` },
+  { width: 31, mono: false, version: preview, expected: `${marker} Sable Relay mini · oc-mini-v2` },
+  { width: 33, mono: true, version: preview, expected: "[S] Sable Relay mini - oc-mini-v2" },
+  { width: 33, mono: false, version: preview, expected: `${marker} Sable Relay mini · oc-mini-v2` },
 ])("entry progressively admits the basename, whole version, and parent directories (%o)", (input) => {
   const layout = entrySplashLayout({ ...input, detail: "~/src/wt/oc-mini-v2" })
   expect(layout.label + layout.metadata).toBe(input.expected)
@@ -111,8 +111,8 @@ test.each([false, true])("entry layout preserves admitted information at every w
         }
         if (layout.version && detail) expect(layout.path).not.toBe("")
         if (layout.path) expect(suffix(detail!)).toEndWith(suffix(layout.path))
-        const marked = `${mono ? "[L]" : marker} larpcode mini`
-        expect(layout.label).toBe(stringWidth(marked) <= width ? marked : "larpcode mini".slice(0, width))
+        const marked = `${mono ? "[S]" : marker} Sable Relay mini`
+        expect(layout.label).toBe(stringWidth(marked) <= width ? marked : "Sable Relay mini".slice(0, width))
         previous = layout
       }
       expect(previous.path).toBe(detail ?? "")
@@ -122,7 +122,7 @@ test.each([false, true])("entry layout preserves admitted information at every w
 })
 
 test.each([false, true])("entry skips abbreviated paths that are longer than the full path (mono=%s)", (mono) => {
-  const label = `${mono ? "[L]" : marker} larpcode mini`
+  const label = `${mono ? "[S]" : marker} Sable Relay mini`
   const metadata = mono ? " vlocal - a/b/c" : " vlocal · a/b/c"
   expect(
     entrySplashLayout({ width: stringWidth(label + metadata), version: "local", detail: "a/b/c", mono }),
@@ -183,7 +183,7 @@ test.each(
     .join("")
   expect(reconstructed).toBe(command)
   if (input.width >= 80) {
-    expect(result.rows[1].startsWith(input.mono ? "[L]" : "█")).toBe(true)
+    expect(result.rows[1].startsWith(input.mono ? "[S]" : "█")).toBe(true)
     expect(result.rows[1].includes("Session  Review mini layout")).toBe(input.showSession)
     expect(result.rows[2]).toContain("Continue " + command)
   } else {

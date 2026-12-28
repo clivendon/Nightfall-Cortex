@@ -84,7 +84,7 @@ def serve(stack, port, tag=None):
 
 
 class Handoff(unittest.TestCase):
-    @unittest.skipUnless(BINARY, "Set LARPCODE_TEST_BINARY to a compiled Echo CLI")
+    @unittest.skipUnless(BINARY, "Set LARPCODE_TEST_BINARY to a compiled Sable Relay CLI")
     def test_switch_and_outage(self):
         bwrap = shutil.which("bwrap")
         self.assertIsNotNone(bwrap, "Bubblewrap is required. No unsandboxed fallback.")

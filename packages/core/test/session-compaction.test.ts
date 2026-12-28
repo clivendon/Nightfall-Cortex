@@ -49,6 +49,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm"
 import { testEffect } from "./lib/effect"
 
 let requests: LLMRequest[] = []
+let finishQueue: ("length" | "content-filter" | "stop")[] = []
 /** Runs before a request's response streams; tests hold it back to keep a background summary in flight. */
 let beforeResponse: Effect.Effect<void> = Effect.void
 let reject: ((request: LLMRequest) => boolean) | undefined
@@ -77,14 +78,16 @@ const client = Layer.mock(LLMClient.Service)({
         }),
       )
     }
+    const finish = finishQueue.shift() ?? "stop"
+    const text = finish === "length" ? "## Objective\n- TRUNCATED" : "## Objective\n- manual summary"
     return Stream.fromEffect(beforeResponse).pipe(
       Stream.drain,
       Stream.concat(
         Stream.make(
-          LLMEvent.textDelta({ id: "summary", text: "## Objective\n- manual summary" }),
+          LLMEvent.textDelta({ id: "summary", text }),
           LLMEvent.stepFinish({
             index: 0,
-            reason: { normalized: "stop" },
+            reason: { normalized: finish },
             usage: {
               inputTokens: 15,
               outputTokens: 6,
@@ -95,7 +98,7 @@ const client = Layer.mock(LLMClient.Service)({
             },
           }),
           LLMEvent.finish({
-            reason: { normalized: "stop" },
+            reason: { normalized: finish },
           }),
         ),
       ),
@@ -1521,5 +1524,80 @@ it.effect("a background summary waits for a response whose prompt is still cache
     expect(yield* summarizedAfterBreak("ses_precompute_cold")).toContain("Third question")
     // A model that keeps its cache for an hour summarizes the older response right away.
     expect(yield* summarizedAfterBreak("ses_precompute_hour", "1h")).not.toContain("Third question")
+  }),
+)
+
+const smallSummary = Effect.fnUntraced(function* (finishes: typeof finishQueue, provider = "ollama", context = 12_288) {
+  const session = yield* insertSession(Session.ID.create())
+  const messages = [textUser("Preserve the task and its constraints"), textUser("Continue the work")]
+  yield* storeMessages(session.id, messages)
+  const local = SessionRunnerModel.resolved(
+    LanguageModel.make({ id: "compact-test", provider, route: OpenAIChat.route }),
+    {
+      capabilities: resolved.capabilities,
+      cost,
+      limit: { context, output: 8192 },
+    },
+  )
+  const service = yield* SessionCompaction.Service
+  yield* service.transform((editor) => editor.configure({ buffer: "20%", precompute: false }))
+  requests = []
+  finishQueue = [...finishes]
+  const outcome = yield* service
+    .compact({
+      reason: "auto",
+      context: { ...loaded(session, messages), model: local },
+      estimate: { measured: context - 1, estimated: 0 },
+    })
+    .pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          finishQueue = []
+        }),
+      ),
+    )
+  const store = yield* SessionStore.Service
+  return { outcome, history: yield* store.context(session.id) }
+})
+
+it.effect("small local compaction retries a truncated checkpoint once without accepting partial text", () =>
+  Effect.gen(function* () {
+    const { outcome, history } = yield* smallSummary(["length", "stop"])
+    expect(outcome).toEqual({ status: "completed" })
+    expect(requests).toHaveLength(2)
+    expect(requests[0].maxTokens).toBe(2458)
+    expect(requests[1].maxTokens ?? Infinity).toBeLessThanOrEqual(2458)
+    expect(requests[1].messages.slice(0, -1)).toEqual([...requests[0].messages])
+    expect(JSON.stringify(requests[1].messages.at(-1))).toContain("150 words")
+    expect(JSON.stringify(requests[1])).not.toContain("TRUNCATED")
+    expect(history).toMatchObject([
+      {
+        type: "compaction",
+        status: "completed",
+        summary: "## Objective\n- manual summary",
+        tokens: { input: 20, output: 8, reasoning: 4, cache: { read: 6, write: 4 } },
+      },
+    ])
+  }),
+)
+
+it.effect("small local compaction preserves the transcript after the retry also hits its limit", () =>
+  Effect.gen(function* () {
+    const { outcome, history } = yield* smallSummary(["length", "length"], "ollama-side")
+    expect(outcome).toMatchObject({ status: "failed", error: { type: "compaction.failed" } })
+    expect(requests).toHaveLength(2)
+    expect(history.filter((m) => m.type === "user")).toHaveLength(2)
+    expect(history.some((m) => m.type === "compaction" && m.status === "completed")).toBe(false)
+  }),
+)
+
+it.effect("small local compaction never retries content filters or nonlocal model length errors", () =>
+  Effect.gen(function* () {
+    expect((yield* smallSummary(["content-filter"])).outcome.status).toBe("failed")
+    expect(requests).toHaveLength(1)
+    expect((yield* smallSummary(["length"], "cloud-test")).outcome.status).toBe("failed")
+    expect(requests).toHaveLength(1)
+    expect((yield* smallSummary(["length"], "ollama", 65_536)).outcome.status).toBe("failed")
+    expect(requests).toHaveLength(1)
   }),
 )

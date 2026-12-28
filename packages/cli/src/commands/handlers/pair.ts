@@ -36,8 +36,8 @@ export default Runtime.handler(
     process.stdout.write(
       [
         "",
-        phone ? "  Scan with your phone camera and open the link in Chrome." : "  Open a link to connect.",
-        ...(phone ? ["  On Android, choose Add to Home screen in Chrome to install the app."] : []),
+        phone ? "  On Android, open Sable Relay and tap Scan pairing QR." : "  Open a link to connect.",
+        ...(phone ? ["  To use a browser instead, scan with your camera. Each code works once."] : []),
         `  Keep it private. The first use pairs a device. The code expires in ${minutes} minutes.`,
         "",
         ...(links.length ? links.map((link) => `  ${link}`) : ["  (no server URLs)"]),
@@ -79,7 +79,7 @@ export default Runtime.handler(
 )
 
 export const remoteWarning = [
-  "The HTTPS tunnel exposes your LarpCode Echo server to the internet.",
+  "The HTTPS tunnel exposes your Sable Relay server to the internet.",
   "Anyone with the unused link can pair and control the server. Keep the QR code private.",
   "Enabling the tunnel restarts the service. It stays enabled until you turn it off.",
   `To disconnect, run ${command} service unset remote`,

@@ -1,6 +1,8 @@
-# Voice in LarpCode Echo
+# Voice in Sable Relay
 
-The [Echo release](https://github.com/clivendon/LarpCode/releases) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
+Sable is the assistant. On Linux, use the wake phrase shown under **F9**. Renaming the assistant does not change your wake phrase or reset your voice profile.
+
+The [Sable Relay release](https://github.com/clivendon/Sable-Relay/releases) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
 
 | | Windows 10 and 11 (64-bit) | Linux with PipeWire |
 | --- | --- | --- |
@@ -11,7 +13,7 @@ The [Echo release](https://github.com/clivendon/LarpCode/releases) includes voic
 
 ## First session on Windows
 
-1. Open **LarpCode Echo** from Start.
+1. Open **Sable Relay** from Start.
 2. Type **/voice** and test your default headphones and microphone. The tests stay out of your chat.
 3. Send a typed message to the model you want. Once it answers, press **F9**, wait for **Listening**, and speak. Check the saved agent and provider, then press **Enter** to send or **Esc** to discard.
 
@@ -21,7 +23,7 @@ The Windows plugin uses installed Windows speech components. Real Windows microp
 
 | What you have | Start here |
 | --- | --- |
-| A computer for speech and an existing LarpCode chat | [Install Voice](docs/install.md). Speech runs on CPU. |
+| A computer for speech and an existing Sable Relay chat | [Install Voice](docs/install.md). Speech runs on CPU. |
 | One NVIDIA GPU | [Run a single local assistant](docs/gpu-setup.md#one-gpu). Use it for chat and code. |
 | Two NVIDIA GPUs | [Set up Auto](docs/gpu-setup.md#two-gpus). Keep the assistant on one card and use the other for coding when available. |
 
@@ -30,10 +32,10 @@ See the [release checklist](docs/release-plan.md) for hardware testing.
 ## First session on Linux
 
 1. [Prepare the runtime](docs/install.md) on a PipeWire desktop. Activation leaves the mic off.
-2. In LarpCode press **F9 → Train my voice**. Press **Enter**, wait for **Listening**, then read the line. **S** saves progress after the first three lines and starts the mic.
+2. In Sable Relay press **F9 → Train my voice**. Press **Enter**, wait for **Listening**, then read the line. **S** saves progress after the first three lines and starts the mic.
 3. Say **“Hey Computer”**, wait for the chime and ask **“What time is it?”** This checks the local speech path without a language model.
 4. Finish the 30 lines and open **F9 → My training results**. The last ten prompts compare your original and trained profiles on speech excluded from training.
-5. For tasks, open a saved, idle LarpCode chat and type `/linkvoice`. Say **“My game just closed. Can you check what happened?”** Listen to the destination and text before confirming. The assistant speaks a short overview when the linked chat finishes, including when you typed the request. The complete answer stays in the terminal.
+5. For tasks, open a saved, idle Sable Relay chat and type `/linkvoice`. Say **“My game just closed. Can you check what happened?”** Listen to the destination and text before confirming. The assistant speaks a short overview when the linked chat finishes, including when you typed the request. The complete answer stays in the terminal.
 6. For hands-free replies, choose **F9 → Follow-up time → 15 seconds** or say the wake phrase again. Check the action and four digits above the prompt. Say the digits separately to approve once or say **“Reject number”** followed by the digits to deny. A code lasts five minutes. If you start a denial and pause, the code can only be used to reject. **“Cancel”** discards a draft or leaves a tool request undecided.
 
 **To stop listening, use F9 → Pause microphone.** Closing the terminal alone can leave the worker running.
@@ -61,12 +63,12 @@ The speed display is built in. Automatic GPU routing is optional.
 
 ## Feedback
 
-[Report a reproducible problem](https://github.com/clivendon/LarpCode/issues) with your operating system, LarpCode version and steps using dummy text. Keep recordings, transcripts, profiles, credentials and full logs private. See [security guidance](SECURITY.md) for sensitive reports.
+[Report a reproducible problem](https://github.com/clivendon/Sable-Relay/issues) with your operating system, Sable Relay version and steps using dummy text. Keep recordings, transcripts, profiles, credentials and full logs private. See [security guidance](SECURITY.md) for sensitive reports.
 
 ## What runs locally on Linux
 
 The wake detector, voice activity detector, speaker check, English speech recognition and voice synthesis run on CPU. Clock and supported CPU readings work offline. After enrollment you can also ask which app is using the most RAM, CPU or NVIDIA video memory.
 
-By default you hear a readback and confirm before an open-ended request goes to a linked chat. The optional `quick_diagnostics` setting can skip that step for some requests in the dedicated local Voice chat. A linked LarpCode chat uses its own model, tools and permissions. **Confirming a message to a cloud chat can send its text online.** When unlinked, an optional loopback Ollama server handles conversation directly.
+By default you hear a readback and confirm before an open-ended request goes to a linked chat. The optional `quick_diagnostics` setting can skip that step for some requests in the dedicated local Voice chat. A linked Sable Relay chat uses its own model, tools and permissions. **Confirming a message to a cloud chat can send its text online.** When unlinked, an optional loopback Ollama server handles conversation directly.
 
 Preserve upstream notices. Both wake options use pretrained components under CC BY-NC-SA 4.0. Review the [asset-specific terms](docs/audio-assets.md#model-provenance-and-licenses) before distributing or using models.

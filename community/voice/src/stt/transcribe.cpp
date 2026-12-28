@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
     // A static vocabulary hint only. Never prime the decoder with a pending code.
     p.initial_prompt = confirming
         ? "Confirm number, reject number, cancel, repeat. One, two, three, four, five, six, seven, eight, nine."
-        : "Hey Computer, tell LarpCode to check Discord, Steam, RAM, VRAM, GPU, CPU, FPS and storage. Jarvis. LarpCode status. Check permissions. Read the last answer.";
+        : "Hey Computer, tell Sable to check Discord, Steam, RAM, VRAM, GPU, CPU, FPS and storage. Jarvis. Sable Relay status. Check permissions. Read the last answer.";
     p.print_progress = p.print_realtime = p.print_special = p.print_timestamps = false;
     p.no_context = p.no_timestamps = p.single_segment = true;
     p.suppress_blank = p.suppress_nst = true;

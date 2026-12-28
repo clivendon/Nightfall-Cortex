@@ -22,11 +22,11 @@ import "./wordmark.css"
 // Lodger geometry, in the logo's 234×42 viewBox units. The lodger is drawn from its bottom centre.
 export const LODGER_GEOMETRY = {
   viewBox: { width: 234, height: 42 },
-  hole: { x: 162, y: 15 },
-  rest: { x: 162, y: 21 },
-  pinSlot: { x: 166.5, y: 10.5 },
-  notch: { x: 164.6, y: 8.6, size: 3.8 },
-  grip: { x: 153, y: 8, w: 18, h: 14 },
+  hole: { x: 129, y: 15 },
+  rest: { x: 129, y: 21 },
+  pinSlot: { x: 133.5, y: 10.5 },
+  notch: { x: 131.6, y: 8.6, size: 3.8 },
+  grip: { x: 120, y: 8, w: 18, h: 14 },
   letterIndex: 5,
   ground: 36,
   home: 246,
@@ -112,7 +112,7 @@ type Parts = {
 
 /**
  * Reserves the wordmark's space. With `pins`, `NewSessionPinBoard` draws the logo into it. Otherwise it shows
- * the flat logo, and something lives in the top counter of the "O".
+ * the flat logo, and something lives in the top counter of the "R".
  */
 export function NewSessionWordmark(props: {
   ref: (element: HTMLDivElement) => void
@@ -155,9 +155,9 @@ export function NewSessionWordmark(props: {
 }
 
 /**
- * Eyes peek out of the "O" when the pointer comes near. Dragging them pulls the lodger and a single corner pin
+ * Eyes peek out of the "R" when the pointer comes near. Dragging them pulls the lodger and a single corner pin
  * out on a stretchy neck; pull far enough and that pin triggers an elastic 3D pull-wave across the wordmark.
- * Dragging the lodger back into the "O" counter reels all the pins back into the flat wordmark.
+ * Dragging the lodger back into the "R" counter reels all the pins back into the flat wordmark.
  */
 function WordmarkLodger(props: {
   box: HTMLDivElement
@@ -398,7 +398,7 @@ function mountLodger(
     measure()
   }
 
-  // Moves the interactive hit box between the "O" counter (when hidden) and HOME (when perched beside the board).
+  // Moves the interactive hit box between the "R" counter (when hidden) and HOME (when perched beside the board).
   const placeGrip = (where: string) => {
     if (where === "none") {
       parts.grip.style.display = "none"
@@ -569,7 +569,7 @@ function mountLodger(
     { at: 1.95, run: () => blinkOnce() },
   ]
 
-  // Pulling one single pin out of the "O" triggers an elastic 3D pull-wave that pops every pin out toward
+  // Pulling one single pin out of the "R" triggers an elastic 3D pull-wave that pops every pin out toward
   // the viewer from right to left, then the lodger hops up to slot its starter pin back in.
   const show = (t: number, cue: number) => {
     const reached = runCues(showCues, cue, t)
@@ -660,7 +660,7 @@ function mountLodger(
     scheduleBlink()
   }
 
-  // Carrying the lodger from HOME: dangles under the pointer and looks toward the "O" counter.
+  // Carrying the lodger from HOME: dangles under the pointer and looks toward the "R" counter.
   const dragCarry = (dt: number, wasOver: boolean) => {
     const dx = pointer.x - pointer.downX
     const dy = pointer.y - pointer.downY
@@ -780,8 +780,8 @@ function mountLodger(
     { at: 1.14, run: () => blinkOnce() },
   ]
 
-  // Reverse sequence: the lodger hops into the "O" counter, grabs the corner pin, and reels all 800 pins
-  // from left ("L") back into the "O" before tucking itself back inside.
+  // Reverse sequence: the lodger hops into the "R" counter, grabs the corner pin, and reels all 800 pins
+  // from left ("L") back into the "R" before tucking itself back inside.
   const pack = (t: number, cue: number) => {
     const reached = runCues(packCues, cue, t)
 
@@ -801,7 +801,7 @@ function mountLodger(
       p.y = 0
     })
 
-    // Hops from the cursor into the "O" counter and grabs the corner starter pin while any loose pins fly home.
+    // Hops from the cursor into the "R" counter and grabs the corner starter pin while any loose pins fly home.
     if (t < 0.3) {
       const u = t / 0.3
       c.x = lerp(c.fromX, REST.x, easeOut(u))
@@ -822,7 +822,7 @@ function mountLodger(
       return
     }
 
-    // Reels the wave in from "L" -> "O" while holding the corner pin.
+    // Reels the wave in from "L" -> "R" while holding the corner pin.
     if (t < 0.9) {
       const u = seg(t, 0.3, 0.9)
       const tug = Math.sin(u * Math.PI * 3)
@@ -844,7 +844,7 @@ function mountLodger(
       return
     }
 
-    // Slots the corner pin flush and sinks back into the "O" counter.
+    // Slots the corner pin flush and sinks back into the "R" counter.
     const u = seg(t, 0.9, 1.14)
     c.x = REST.x
     c.y = lerp(REST.y - 1, REST.y, easeOut(u))
@@ -1023,7 +1023,7 @@ function mountLodger(
     pointer.inside = true
   }
 
-  // Pointer moves only schedule a frame when the lodger visibly changes; far from the "O" they do nothing.
+  // Pointer moves only schedule a frame when the lodger visibly changes; far from the "R" they do nothing.
   const onMove = (event: PointerEvent) => {
     toUnits(event)
     c.near = clamp01((24 - Math.hypot(pointer.x - HOLE.x, pointer.y - HOLE.y)) / 14)

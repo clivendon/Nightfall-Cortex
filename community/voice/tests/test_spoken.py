@@ -29,7 +29,7 @@ class SpokenReplies(unittest.TestCase):
         self.assertEqual(spoken_text("I will check where it is."), "I'll check where it is.")
         self.assertEqual(spoken_text("It’s 1:03 PM."), "It’s 1 oh 3 pee em.")
         self.assertEqual(spoken_text("Here's the code.\n```echo example```"),
-                         "Here's the code. See Larp Code for the code.")
+                         "Here's the code. See Sable Relay for the code.")
 
     def test_readback_stays_literal(self):
         for prompt in [

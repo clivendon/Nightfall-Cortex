@@ -75,14 +75,14 @@ export function DialogPair() {
                   {command} pair --remote
                 </text>
                 <text fg={theme.text.muted} wrapMode="word">
-                  Review the prompt, then scan the QR code there with your phone camera.
+                  Review the prompt. On Android, open Sable Relay and tap Scan pairing QR.
                 </text>
               </box>
             }
           >
             <text fg={theme.text.base} wrapMode="word">
               {fits()
-                ? "Scan with your phone camera. Open in Chrome and select Add to Home screen on Android."
+                ? "Open Sable Relay on Android and tap Scan pairing QR. For browser access instead, use your camera."
                 : "Enlarge this terminal to see the full QR code."}
             </text>
           </Show>

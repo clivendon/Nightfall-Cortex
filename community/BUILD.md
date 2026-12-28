@@ -1,4 +1,4 @@
-# Build LarpCode Echo
+# Build Sable Relay
 
 Build from a clean checkout on Linux using Bash, Python 3.10 or newer, and the
 Bun version pinned in the root `package.json`. Use a clean build account and
@@ -22,7 +22,7 @@ bun install --filter '@opencode/cli' --filter '@opencode/tui' --filter '@opencod
 for os in linux windows; do
   (
     cd packages/cli
-    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.1 LARPCODE_RELEASE=1 \
+    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.2 LARPCODE_RELEASE=1 \
       OPENCODE_TARGET="$os-x64-baseline" \
       bun run script/build.ts --skip-install --outdir="$work/$os"
   )
@@ -51,8 +51,8 @@ python3 community/package.py --linux "$linux" --windows "$windows" --out "$work/
 (
   cd "$work/release"
   sha256sum -c SHA256SUMS
-  tar -tzf LarpCode-Echo-Linux-x64.tar.gz
-  python3 -m zipfile -t LarpCode-Echo-Windows-x64.zip
+  tar -tzf Sable-Relay-Linux-x64.tar.gz
+  python3 -m zipfile -t Sable-Relay-Windows-x64.zip
 )
 ```
 
