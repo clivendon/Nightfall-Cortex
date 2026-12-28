@@ -63,13 +63,13 @@ public final class BriefTest {
                 + "Call me at 555-0101\n`echo test`\n~~~py\nThis should not be spoken.";
         check(Brief.detail(privateText).equals("The tests passed."));
         check(!Brief.longReply(privateText));
-        for (String s:new String[]{"No, thanks!", "I'm all set.", "Thank you", "That’s all I needed.", "We're good.",
+        for (String s:new String[]{"No more details, thanks.", "No more detail", "No more details, please.", "No, thanks!", "I'm all set.", "Thank you", "That’s all I needed.", "We're good.",
                 "No thanks, man!", "Thanks, Sable.", "That's it for now.", "I'm all set, thanks.",
                 "All set.", "We're done.", "No, I'm good, thank you.", "That's all for now."})
             check(Brief.follow(s)==-1);
         for (String s:new String[]{"Tell me more", "Yeah, go ahead.", "Can you explain that?", "More details please", "Yes!", "Yes, please.", "Sure, tell me more."})
             check(Brief.follow(s)==1);
-        for (String s:new String[]{"approve", "yes run that", "thanks but send it", "stop the PC", "tell me more about cars",
+        for (String s:new String[]{"No more details, send it", "No more details about the project", "approve", "yes run that", "thanks but send it", "stop the PC", "tell me more about cars",
                 "Thanks Sable, check my memory", "We're done when the tests pass", "No thanks, keep looking",
                 "That's it for now, send it", "Thanks for the update on my GPU", "All set for tomorrow?"})
             check(Brief.follow(s)==0);

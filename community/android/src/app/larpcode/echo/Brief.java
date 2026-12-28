@@ -22,7 +22,7 @@ final class Brief {
         + "\\b(?:[a-zA-Z]+-?\\d+){2,}\\b|\\b\\d{4}\\b(?!\\s*(?:[Ff][Pp][Ss]|[Hh][Zz]|[Mm][Hh][Zz]))|"
         + "(?i)\\b(?:sudo|curl|chmod|wget|powershell|python3?|npm|echo -n|systemctl|rm -rf|git (?:add|push|commit))\\b");
     private static final Pattern STOP = Pattern.compile(
-        "(?:no|nope|nah|(?:no )?(?:thanks|thank you)(?: man| sable| very much)?|"
+        "(?:no|nope|nah|no more details?(?: thanks| thank you)?|(?:no )?(?:thanks|thank you)(?: man| sable| very much)?|"
         + "thats (?:it|all)(?: for now)?|thats all i needed|all good|we re good|were good|were done|"
         + "(?:(?:no )?im good|(?:im )?all set)(?: thanks| thank you)?|"
         + "appreciate it|thatll do|stop|stop talking|stop reading|never mind|nevermind|cancel|got it)");

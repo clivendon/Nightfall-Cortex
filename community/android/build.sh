@@ -104,4 +104,7 @@ done
 "$tools/apksigner" verify --verbose --min-sdk-version 26 "$work/signed.apk"
 "$tools/zipalign" -c -P 16 4 "$work/signed.apk"
 mv -T -- "$work/signed.apk" "$apk"
-sha256sum "$apk"
+# Keep the release checksum beside the APK and portable across downloads.
+(cd "$out" && sha256sum Sable-Relay.apk > "$work/SHA256SUMS")
+mv -T -- "$work/SHA256SUMS" "$out/SHA256SUMS"
+cat "$out/SHA256SUMS"

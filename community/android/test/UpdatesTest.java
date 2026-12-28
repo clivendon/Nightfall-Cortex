@@ -9,6 +9,8 @@ public final class UpdatesTest {
         if(!Updates.newer("0.10.0","0.9.99") || !Updates.newer("1.0.0","0.10.0")
                 || !Updates.newer("1.0.1","1.0.0") || Updates.newer("1.0.1","1.0.1")
                 || Updates.newer("0.2.4","0.2.6"))throw new AssertionError("Version ordering");
+        if(!Updates.newer("0.2.11","0.2.10") || Updates.newer("0.2.10","0.2.11"))
+            throw new AssertionError("Experimental upgrade ordering");
         for(String bad:new String[]{null,"1","2.3","2.3.4.5","1.2.3/other","1.02.0","1.2.3-beta","2147483648.0.0"})
             if(Updates.version(bad))throw new AssertionError("Bad tag");
         String host="release-assets.githubusercontent.com";
