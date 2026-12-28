@@ -58,7 +58,10 @@ public final class MainActivity extends Activity {
     private boolean following=true, polling, creating;
     private Desktop pc;
     private List<EchoClient.Chat> choices=Collections.emptyList();
-    private TextView usage, stats;
+    private TextView usage, stats, historySpeed;
+    private final Runnable expireRates=()->{
+        if(pc!=null && pc.generating){ pc=null; updateStats(); }
+    };
     private AlertDialog panel;
     private long used=-1, capacity=-1;
     private String contextLine="";
@@ -98,6 +101,7 @@ public final class MainActivity extends Activity {
         polling=true;
         final int token=screen;
         final EchoClient.Chat target=current;
+        final long requested=SystemClock.elapsedRealtime();
         side.execute(()->{
             Desktop result=null;
             try { result=new Desktop(api.desktop()); } catch(IOException | IllegalArgumentException ignored) {}
@@ -112,11 +116,14 @@ public final class MainActivity extends Activity {
                 polling=false;
                 if(!visible || !api.paired() || isDestroyed())return;
                 if(token!=screen){pcSoon(0);return;}
-                pc=received;
+                main.removeCallbacks(expireRates);
+                long remaining=5000-(SystemClock.elapsedRealtime()-requested);
+                pc=received!=null && received.generating && remaining<=0?null:received;
+                if(pc!=null && pc.generating)main.postDelayed(expireRates,remaining);
                 voice.preferHeart=pc!=null && pc.heart && getPreferences(0).getBoolean("heart",true);
                 if(contextMax>0)capacity=contextMax;
                 updateStats(); followPC();
-                pcSoon(pc==null?45000:panel!=null?2300:4200);
+                pcSoon(pc==null?(received==null?45000:1500):pc.generating?1500:panel!=null?2300:4200);
             });
         });
     }
@@ -135,19 +142,23 @@ public final class MainActivity extends Activity {
         contextLine=total>0 && count>=0?Math.round(count*100.0/total)+"% context  ·  "+count+" / "+total:
             count>=0?count+" context tokens":"";
         if(current!=null && usage!=null){
-            String gpu=pc==null?"":pc.summary;
-            String line=(total>0 && count>=0?Math.round(count*100.0/total)+"% ctx    ":"")+gpu;
-            if(line.isEmpty() && count>=0)line=count+" tokens";
-            if(selected && pc.rate>0 && total>0 && count>=0)
-                line=String.format(Locale.US,"%d%% ctx   %.1f t/s last    › PC",Math.round(100.0*count/total),pc.rate);
-            if(pc!=null && !pc.swarm.isEmpty())line+=(line.isEmpty()?"":"\n")+pc.swarm;
+            String context=total>0 && count>=0?Math.round(count*100.0/total)+"% ctx":count>=0?count+" tokens":"";
+            String line=pc==null?context:pc.local;
+            if(pc!=null){
+                String detail=pc.generating?pc.summary:selected && pc.rate>0?
+                    String.format(Locale.US,"Last reply %.1f tok/s",pc.rate):pc.summary;
+                line+="\n"+context+(context.isEmpty()?"":"  ·  ")+detail;
+                if(!pc.swarm.isEmpty())line+="\n"+pc.swarm;
+            }
             usage.setText(line);usage.setVisibility(line.isEmpty()?View.GONE:View.VISIBLE);
         }
+        if(historySpeed!=null)historySpeed.setText(pc==null?"Live speed unavailable":pc.local);
         if(stats!=null) {
             String msg=pc==null?"Desktop metrics unavailable. Chat still works.":pc.details;
             if(selected && pc.rate>0)msg=String.format(Locale.US,"Last reply   %.1f tokens/s\n\n",pc.rate)+msg;
             if(current!=null)msg=current.destination()+"\n"+EchoClient.visible(current.directory)+"\n"+
                 (contextLine.isEmpty()?"":contextLine+"\n")+"\n"+msg;
+            if(pc!=null)msg="## "+pc.local+"\n\n"+msg;
             stats.setText(Markdown.render(msg));
         }
     }
@@ -169,7 +180,7 @@ public final class MainActivity extends Activity {
             }).create();
         panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         History history=new History(panel,pane,tabs);
-        panel.setOnDismissListener(d->{panel=null;stats=null;});
+        panel.setOnDismissListener(d->{panel=null;stats=null;historySpeed=null;});
         history.select(showStats?1:0);
         updateStats();panel.show();
         Window win=panel.getWindow();
@@ -238,6 +249,9 @@ public final class MainActivity extends Activity {
             refresh.setEnabled(!loading);
             head.addView(refresh);
             list.addView(head,-1,-2);
+            historySpeed=text(pc==null?"Live speed unavailable":pc.local,14,MINT,true);
+            pad(historySpeed,0,6);
+            list.addView(historySpeed,-1,-2);
             if(failed)list.addView(text(snapshot==null?
                 "History unavailable. Check the connection and the PC's Stats extension.":
                 "Refresh failed. Showing the last snapshot.",13,AMBER,false));
@@ -357,7 +371,7 @@ public final class MainActivity extends Activity {
         super.onResume(); visible=true; if(api.paired()){schedule(0);pcSoon(0);}
     }
     @Override protected void onPause() {
-        visible=false;main.removeCallbacks(refresh);main.removeCallbacks(pollPC);silence();
+        visible=false;main.removeCallbacks(expireRates);expireRates.run();main.removeCallbacks(refresh);main.removeCallbacks(pollPC);silence();
         if(scanner!=null){ scanner.close();scanner=null; }
         waitingFor=null;
         super.onPause();
@@ -520,7 +534,7 @@ public final class MainActivity extends Activity {
         reset();current=c;header();state("Loading conversation…",SOFT);
         TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
         detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
-        usage=text("",11,MINT,false);usage.setMaxLines(2);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
+        usage=text("",11,MINT,false);usage.setMaxLines(3);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
         updateStats();pcSoon(0);
         content();
         review=button("Review permission",AMBER,this::review);review.setVisibility(View.GONE);root.addView(review,-1,-2);

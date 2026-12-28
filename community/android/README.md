@@ -1,6 +1,6 @@
-# Sable Relay for Android
+# Sable Relay for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.5/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.5)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.6/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.6)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
@@ -55,6 +55,8 @@ Android 12 and later can use on-device speech recognition when available. Otherw
 The standard setup uses an offline English voice installed on Android. With the optional PC speech extension, **Speaking · Heart** means your PC generated the voice and the audio plays on your phone. Select **Use Android voice** in the menu to switch back.
 
 ## Stats preview
+
+**Local total** in the chat header, **PC → Live** and **Stats** estimates the sum of active local GPU generation speeds. It excludes cloud requests and the last chat reply. If only one of two active GPUs has a speed sample, you’ll see **1/2 reporting**. When idle, **Last** identifies the latest measured GPU run. Tap **PC** to see individual cards.
 
 The private desktop bridge that supplies these measurements is currently installed only on the maintainer’s PC. The public desktop installer does not include it. If you see **History unavailable**, your pairing can still be fine. Return to **Live** or close the panel to keep chatting.
 

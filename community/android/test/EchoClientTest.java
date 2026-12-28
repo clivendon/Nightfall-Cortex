@@ -17,6 +17,21 @@ public final class EchoClientTest {
     }
 
     public static void main(String[] args) throws Exception {
+        Desktop.LocalRates live=new Desktop.LocalRates();
+        live.add("5080","reviewing",153.4);
+        live.add("4060","reviewing",42.2);
+        live.add("5080","reviewing",153.4);
+        live.add("cloud","reviewing",90);
+        if(!live.line("prior").equals("Local total ≈ 195.6 tok/s")) throw new AssertionError("Wrong combined speed");
+        Desktop.LocalRates partial=new Desktop.LocalRates();
+        partial.add("4060","reviewing",Double.NaN);
+        if(!partial.line("prior").contains("waiting for tokens")) throw new AssertionError("Replayed stale speed");
+        partial.add("5080","reviewing",130);
+        if(!partial.line("").contains("1/2 reporting")) throw new AssertionError("Missing partial label");
+        Desktop.LocalRates idle=new Desktop.LocalRates();
+        idle.add("4060","loaded",42.2);
+        if(!idle.line("5080 130.0 tok/s").equals("Local total · idle  ·  Last 5080 130.0 tok/s"))
+            throw new AssertionError("Idle GPU counted as active");
         if (!"Model picker cancellation".equals(EchoClient.Stat.title(75,"private"))
                 || !"Other".equals(EchoClient.Stat.title(0, "private"))
                 || !"MiMo".equals(EchoClient.Stat.title(0, "MiMo"))
