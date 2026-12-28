@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { Commands } from "../commands"
+import { OPENCODE_CHANNEL } from "../../version"
 import { Runtime } from "../../framework/runtime"
 import { ServerConnection } from "../../services/server-connection"
 import { RetainedImage } from "../../services/retained-image"
@@ -89,6 +90,14 @@ function scheduleStandaloneRemoval(install: StandaloneInstall) {
 export default Runtime.handler(
   Commands.commands.uninstall,
   Effect.fn("cli.uninstall")(function* (input) {
+    if (OPENCODE_CHANNEL === "community") {
+      log.info(
+        process.platform === "win32"
+          ? "Use Uninstall LarpCode Community in Start."
+          : "Run ~/.local/bin/larpcode-community --uninstall",
+      )
+      return
+    }
     intro("Uninstall LarpCode")
     const fs = yield* FileSystem.FileSystem
     const global = yield* Global.Service

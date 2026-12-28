@@ -1,0 +1,81 @@
+"""On-demand voice telemetry, no actual process, driver or microphone access."""
+from collections import Counter
+from io import BytesIO
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+import app_usage as app
+
+
+class UsageTests(unittest.TestCase):
+    def test_pss_by_program(self):
+        with patch.object(app.psutil, 'pids', return_value=[1, 2, 3, 4, 5]), \
+             patch.object(app, '_name', side_effect=['Browser', 'Browser', 'Game', None, OSError()]), \
+             patch('builtins.open', side_effect=[BytesIO(f'Rss: 999999 kB\nPss: {n} kB\n'.encode())
+                                                 for n in [4096, 4096, 7168]]):
+            self.assertEqual(app._ram(), {'Browser': 8, 'Game': 7})
+
+    def test_spoken_questions_and_followups(self):
+        top = Counter(Alpha=2760, Beta=1024, Gamma=992, Delta=700)
+        with patch.object(app, '_ram', return_value=top):
+            for q in ['What program is using most memory?', "What's using all my RAM?",
+                      'What is eating up the most memory?', 'Which process is taking up my RAM?']:
+                self.assertIn('Alpha is using 2.7 GiB of RAM', app.answer(q, []))
+            self.assertIn('Beta is using', app.answer('How much memory is Beta using?', []))
+            self.assertIsNone(app.answer('How much memory is Missing using?', []))
+            history = [{'role': 'user', 'content': 'What program uses the most memory?'}]
+            self.assertIn('Beta', app.answer('What else?', history))
+            answer = app.answer('Show me the top three.', history)
+            self.assertTrue(all(x in answer for x in ['Alpha', 'Beta', 'Gamma']))
+            self.assertNotIn('Delta', answer)
+        with patch.object(app, '_cpu', return_value=Counter(Editor=42.4)):
+            self.assertIn('Editor is using 42% of CPU', app.answer('What’s hogging my CPU?', []))
+
+    def test_three_turn_ranking_and_spoken_app_name(self):
+        with patch.object(app, '_ram', return_value=Counter(RuneLite=3000, Browser=2000, Chat=1000)):
+            history = [{'role':'user','content':"What's using the most RAM?"},
+                       {'role':'assistant','content':'RuneLite is using 2.9 GiB of RAM.'},
+                       {'role':'user','content':'What else?'},
+                       {'role':'assistant','content':'Browser is using 2.0 GiB of RAM.'}]
+            answer = app.answer('Show me the top three.', history)
+            self.assertTrue(all(name in answer for name in ['RuneLite', 'Browser', 'Chat']))
+            self.assertIn('RuneLite is using', app.answer('How much RAM is Rune Light using?', []))
+
+    def test_device_totals_and_pmon(self):
+        def read(*args):
+            if args[0] == 'pmon':
+                return ['# gpu pid type fb', '0 1 G 1024 0 private-arguments',
+                        '0 2 G 1536 0 private-arguments', '1 3 C 4096 0 private-arguments',
+                        '1 - - - -', '0 4 G 9000 0 inaccessible']
+            return ['0, NVIDIA RTX 5080, 3500, 16303, 12288, 38, 58.20',
+                    '1, NVIDIA RTX 4060, 6346, 8188, 1536, 0, 48.70']
+        with patch.object(app, '_smi', side_effect=read), \
+             patch.object(app, '_name', side_effect=lambda pid: {1:'Game', 2:'Game', 3:'Chat'}.get(pid)):
+            self.assertIn('58°C', app.answer('How hot is my 5080?', []))
+            self.assertIn('1.5 GiB', app.answer('How much VRAM do I have left on the 4060?', []))
+            q = 'Which app uses the most video memory?'
+            text = app.answer(q, [])
+            self.assertIn('Game is using 2.5 GiB of VRAM', text)
+            self.assertIn('Chat is using 4.0 GiB of VRAM', text)
+            self.assertNotIn('private', text)
+            result = app.answer('What about the 4060?', [{'role':'user','content':q}])
+            self.assertIn('Chat', result)
+            self.assertNotIn('Game', result)
+        with patch.object(app.psutil, 'virtual_memory', return_value=SimpleNamespace(total=8*2**30, available=3*2**30)):
+            self.assertIn('3.0 GiB of RAM available', app.answer('How much RAM is free?', []))
+
+    def test_defer_unavailable_or_compound(self):
+        with patch.object(app, '_smi', side_effect=FileNotFoundError()), \
+             patch.object(app, '_ram', return_value=Counter()):
+            self.assertIsNone(app.answer('How much VRAM is free?', []))
+            self.assertIsNone(app.answer('Which app uses the most RAM?', []))
+        for q in ['Why is my GPU usage so high?', 'How do I check memory usage?',
+                  'Close the program using the most RAM', 'Do I have enough memory?',
+                  'What’s the top speed of my CPU?', 'How much memory is my game using?',
+                  'What does VRAM usage mean?', 'What time is it?', 'Tell me the top three']:
+            with self.subTest(q=q):
+                self.assertIsNone(app.answer(q, []))

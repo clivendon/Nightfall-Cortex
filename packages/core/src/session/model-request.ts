@@ -32,6 +32,7 @@ import type { Model } from "@opencode/schema/model"
 import type { Content } from "@opencode/schema/tool"
 import { Cause, Context, Effect, Layer, Result, Stream } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
+import { stickyLocalChoice } from "@opencode/util/local-profiles"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { App } from "../app.js"
 import { Instructions } from "../instructions/index.js"
@@ -123,14 +124,21 @@ export const baseTranscript = (input: {
         ...SystemPart.make(Instructions.join(input.initial)),
         metadata: { experimental: { instructions: input.initial } },
       },
+      // Small local models can emit the correct function name with empty arguments.
+      // Reinforce the schema at request time. Do not fabricate arguments or retry actions.
+      ...(input.tools.definitions.length && stickyLocalChoice(input.model.ref.providerID)
+        ? [
+            SystemPart.make(
+              "Always include every required tool argument with its correct JSON type. Check required fields against the tool schema before calling. Never invent a missing value.",
+            ),
+          ]
+        : []),
     ].filter((part) => part.text.length > 0),
     // Hooks read each stored message's metadata on the messages built from it; `prepare` strips it before the request.
     messages: input.messages.flatMap((message) =>
       toLLMMessages([message], input.model.ref, providerMetadataKey).map(
         (item): SessionRequestMessage =>
-          message.metadata === undefined || item.id !== message.id
-            ? item
-            : { ...item, metadata: message.metadata },
+          message.metadata === undefined || item.id !== message.id ? item : { ...item, metadata: message.metadata },
       ),
     ),
   }

@@ -1,4 +1,5 @@
 import { NodeFileSystem } from "@effect/platform-node"
+import { communityCommand, pairingLinks } from "@opencode/util/pairing"
 import { Global } from "@opencode/util/global"
 import { afterEach, beforeEach, expect, test } from "bun:test"
 import { Effect, FileSystem } from "effect"
@@ -110,9 +111,11 @@ test("pair --remote without a terminal fails before enabling anything, and help 
   expect(pair.exitCode).toBe(1)
   expect(pair.output).toBe(
     [
-      "This will expose your OpenCode server to the internet.",
-      "Traffic is end-to-end encrypted, and access requires your server password.",
-      "To pair locally instead, run `larpcode pair` without the --remote flag.",
+      "The HTTPS tunnel exposes your LarpCode Community server to the internet.",
+      "Anyone with the unused link can pair and control the server. Keep the QR code private.",
+      "Enabling the tunnel restarts the service. It stays enabled until you turn it off.",
+      `To disconnect, run ${communityCommand(process.platform === "win32")} service unset remote`,
+      `To pair on this computer, run ${communityCommand(process.platform === "win32")} pair`,
       "Run interactively or pass --yes to continue.",
       "",
     ].join(os.EOL),
@@ -120,4 +123,33 @@ test("pair --remote without a terminal fails before enabling anything, and help 
   expect(await Array.fromAsync(new Bun.Glob("**/service*.json").scan({ cwd: root, dot: true }))).toEqual([])
   expect(help.exitCode).toBe(0)
   expect(help.output).toContain("--yes")
+})
+
+test("the tunnel QR is the one-time browser link even when local addresses are first", () => {
+  const urls = ["http://127.0.0.1:4096", "http://192.0.2.8:4096", "https://route.example.test"]
+  const result = pairingLinks(urls, "demo_code-1")
+  expect(result.qr).toBe("https://route.example.test/auth/connect/demo_code-1")
+  expect(result.phone).toBe(result.qr)
+  expect(result.links).toContain(result.qr!)
+  expect(result.local).toBe("http://localhost:4096/auth/connect/demo_code-1")
+})
+
+test("local-only addresses provide no unusable QR or unsafe link", () => {
+  const urls = [
+    "https://localhost", "https://127.0.0.1", "http://[::1]", "http://0.0.0.0", "http://[::]",
+    "https://internal.localhost.", "https://user:example@example.test", "unsupported:foo", "invalid",
+  ]
+  const result = pairingLinks(urls, "sample")
+  expect(result.qr).toBeUndefined()
+  expect(result.phone).toBeUndefined()
+  expect(result.links).toHaveLength(4)
+  expect(communityCommand(true)).toBe(".\\larpcode-community.exe")
+  expect(communityCommand(false)).toBe("~/.local/bin/larpcode-community")
+})
+
+test("the existing LAN app can still scan multiple HTTP addresses", () => {
+  const urls = ["http://192.0.2.1:4096", "http://192.0.2.2:4096"]
+  const result = pairingLinks(["http://localhost", ...urls], "sample")
+  expect(result.phone).toBeUndefined()
+  expect(JSON.parse(result.qr!)).toEqual({ code: "sample", urls })
 })

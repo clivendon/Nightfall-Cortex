@@ -1,0 +1,14 @@
+[Unit]
+Description=LarpCode local speech worker
+After=pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/larpcode-voice
+ExecStart=%h/.local/share/larpcode-voice/.venv/bin/python -IB %h/.local/share/larpcode-voice/service.py
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=-1
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=yes
+Nice=5
+TimeoutStopSec=4

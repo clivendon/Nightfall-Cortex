@@ -87,7 +87,7 @@ export const channel = (() => {
 
   if (raw === "local" || raw === "dev" || raw === "beta" || raw === "prod") return raw
 
-  if (process.env.OPENCODE_CHANNEL === "latest") return "prod"
+  if (raw === "latest" || raw === "community") return "prod"
 
   return "dev"
 })()

@@ -1,6 +1,7 @@
 import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { communityCommand, pairingLinks } from "@opencode/util/pairing"
 import { renderUnicodeCompact } from "@opencode/util/qr"
 import { useClient } from "../context/client"
 import { useTheme } from "../context/theme"
@@ -14,72 +15,101 @@ export function DialogPair() {
   const dimensions = useTerminalDimensions()
   const theme = useTheme().surface("dialog")
   const [loadError, setLoadError] = createSignal<unknown>()
+  const windows = process.platform === "win32"
+  const command = communityCommand(windows)
 
   dialog.setSize("large")
   dialog.setCentered(true)
 
   const [info] = createResource(() =>
     Promise.all([client.api.server.info(), client.api.server.pair()])
-      .then(([server, pairing]) => {
-        const link = (url: string) => new URL(`/auth/connect/${pairing.code}`, url).href
-        const local = server.urls[0] ? new URL(server.urls[0]) : undefined
-        if (local) local.hostname = "localhost"
-        return {
-          links: server.urls.map(link),
-          localhost: local ? link(local.href) : undefined,
-          minutes: Math.round(pairing.expires_in / 60),
-          loopback: server.urls.some((url) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname)),
-        }
-      })
+      .then(([server, pairing]) => ({
+        ...pairingLinks(server.urls, pairing.code),
+        minutes: Math.round(pairing.expires_in / 60),
+      }))
       .catch((error) => {
         setLoadError(error)
         return undefined
       }),
   )
-  const horizontal = createMemo(() => dimensions().width >= 96)
+  const qr = createMemo(() => {
+    const phone = info()?.phone
+    if (!phone) return
+    const text = renderUnicodeCompact(phone, { border: 2 })
+    const rows = text.split("\n")
+    return { text, width: rows[0].length, height: rows.length }
+  })
+  const horizontal = createMemo(() => dimensions().width >= 90 && (qr()?.width ?? 0) <= 48)
+  const fits = createMemo(() => {
+    const code = qr()
+    return code && code.width <= Math.min(dimensions().width - 8, 82) && code.height <= dimensions().height - 5
+  })
   const content = () => {
     const value = info()
     if (!value) return
     return (
       <box flexDirection={horizontal() ? "row" : "column"} alignItems={horizontal() ? "flex-start" : "center"} gap={2}>
-        <box width={horizontal() ? 29 : "100%"} flexShrink={0} gap={1}>
-          <text fg={theme.text.muted} wrapMode="word">
-            Open a link to connect. Links work once and expire in {value.minutes} minutes.
-          </text>
-          <Show when={value.localhost}>
-            {(url) => (
-              <box>
-                <text fg={theme.text.muted}>This device</text>
-                <Link href={url()} fg={theme.text.base}>
-                  {url()}
-                </Link>
+        <Show when={fits() && qr()}>
+          {(code) => (
+            <box alignItems="center" flexShrink={0}>
+              <text fg="#ffffff" bg="#000000" wrapMode="none">
+                {code().text}
+              </text>
+            </box>
+          )}
+        </Show>
+        <box width={horizontal() && fits() ? 32 : "100%"} flexShrink={0} gap={1}>
+          <Show
+            when={value.phone}
+            fallback={
+              <box gap={1}>
+                <text fg={theme.text.base} wrapMode="word">
+                  To pair a phone, finish any active task first. Enabling the HTTPS tunnel restarts the service.
+                </text>
+                <text fg={theme.text.muted} wrapMode="word">
+                  {windows
+                    ? "Open PowerShell in the folder containing larpcode-community.exe and run"
+                    : "Open another terminal on this computer and run"}
+                </text>
+                <text fg={theme.text.base} wrapMode="word">
+                  {command} pair --remote
+                </text>
+                <text fg={theme.text.muted} wrapMode="word">
+                  Review the prompt, then scan the QR code there with your phone camera.
+                </text>
               </box>
-            )}
-          </Show>
-          <box>
-            <text fg={theme.text.muted}>Links</text>
-            <For each={value.links}>
-              {(url) => (
-                <Link href={url} fg={theme.text.base}>
-                  {url}
-                </Link>
-              )}
-            </For>
-          </box>
-          <Show when={value.loopback}>
-            <text fg={theme.text.muted} wrapMode="word">
-              Run `larpcode service set hostname 0.0.0.0` to access the service remotely.
+            }
+          >
+            <text fg={theme.text.base} wrapMode="word">
+              {fits()
+                ? "Scan with your phone camera. Open in Chrome and select Add to Home screen on Android."
+                : "Enlarge this terminal to see the full QR code."}
             </text>
           </Show>
-        </box>
-        <box
-          width={horizontal() ? undefined : "100%"}
-          flexGrow={horizontal() ? 1 : 0}
-          flexShrink={0}
-          alignItems={horizontal() ? "flex-end" : "center"}
-        >
-          <Show when={value.links[0]}>
-            {(url) => <text fg={theme.text.base}>{renderUnicodeCompact(url(), { border: 1 })}</text>}
+          <text fg={theme.text.muted} wrapMode="word">
+            Keep links private. One device can pair within {value.minutes} minutes.
+          </text>
+          <Show when={value.local}>
+            {(url) => (
+              <Link href={url()} fg={theme.text.base}>
+                {url()}
+              </Link>
+            )}
+          </Show>
+          <For each={value.links}>
+            {(url) => (
+              <Link href={url} fg={theme.text.base}>
+                {url}
+              </Link>
+            )}
+          </For>
+          <Show when={value.phone}>
+            <text fg={theme.text.muted} wrapMode="word">
+              Turn off the tunnel from a terminal with
+            </text>
+            <text fg={theme.text.base} wrapMode="word">
+              {command} service unset remote
+            </text>
           </Show>
         </box>
       </box>
@@ -87,16 +117,16 @@ export function DialogPair() {
   }
 
   return (
-    <DialogLayout header={<DialogHeader title="Pair" />}>
+    <DialogLayout header={<DialogHeader title="Pair a phone or browser" />}>
       <Show
         when={loadError()}
         fallback={
           <Show when={info()} fallback={<text fg={theme.text.muted}>Loading server information…</text>}>
             <Show
-              when={dimensions().height >= 36}
+              when={dimensions().height >= (horizontal() ? 36 : 55)}
               fallback={
                 <scrollbox
-                  height={Math.max(8, dimensions().height - Math.floor(dimensions().height / 4) - 6)}
+                  height={Math.max(8, dimensions().height - 5)}
                   scrollbarOptions={{ visible: false }}
                 >
                   {content()}

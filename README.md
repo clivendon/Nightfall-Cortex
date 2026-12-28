@@ -1,455 +1,50 @@
-<div align="center">
+# LarpCode Community
 
-<img src="packages/desktop/icons/prod/icon.png" alt="LarpCode icon" width="128" height="128">
+A terminal AI assistant for Windows and Linux. Start a chat with a free cloud model, continue it on your GPU, and check the result from your Android phone. The terminal, tabs, model picker, voice controls and phone interface come in one download.
 
-# LarpCode
+**[Windows x64](https://github.com/clivendon/LarpCode/releases/download/community-v1.1.1.1/LarpCode-Community-Windows-x64.zip)** · **[Linux x64](https://github.com/clivendon/LarpCode/releases/download/community-v1.1.1.1/LarpCode-Community-Linux-x64.tar.gz)** · [Pocket guide (PDF)](https://github.com/clivendon/LarpCode/releases/download/community-v1.1.1.1/LarpCode-Community-Guide.pdf) · [Release notes and checksums](https://github.com/clivendon/LarpCode/releases/tag/community-v1.1.1.1)
 
-**Unlimited free AI coding, on your own machine.**
-Desktop app for Windows. CLI for Windows and Linux, including native Arch Linux.
+## Install the preview
 
-[![Latest release](https://img.shields.io/github/v/release/Tazmyan/LarpCode?style=flat-square&color=0078D4&label=release)](https://github.com/Tazmyan/LarpCode/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1F2328?style=flat-square)](#-download)
-[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-native%20package-1793D1?style=flat-square&logo=archlinux&logoColor=white)](#-cli-only-linux-including-arch)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/CXXxz68BR5)
-[![GitHub stars](https://img.shields.io/github/stars/Tazmyan/LarpCode?style=flat-square&color=F5A623)](https://github.com/Tazmyan/LarpCode/stargazers)
+| Computer | What to do |
+| --- | --- |
+| Windows 10 or 11, x64 | Extract the entire ZIP, double-click **Install.cmd**, then open **LarpCode Community** in Start. You can also launch the executable in the extracted app folder. |
+| Linux x64 with glibc | Extract the archive. In the folder containing the installer, run `bash install.sh`. Open **LarpCode Community** from the application menu or run `~/.local/bin/larpcode-community`. Requires Bash and Python 3.8+. |
 
-[📥 Download](#-download) · [🧰 Features](#-features) · [💻 Command line](#-command-line) · [🔨 Build from source](#-build-from-source) · [💬 Community](#-community)
+Choose the download for your computer above. GitHub’s automatically generated source archives are for developers. No separate LarpCode installation or administrator access is required. These preview builds are unsigned. Native Windows microphone and Start menu testing is pending. Follow your device’s software policy.
 
-</div>
+## Your first chat
 
-LarpCode is an open-source AI coding app and a community fork of
-[OpenCode](https://github.com/anomalyco/opencode), with a redesigned interface
-and extra tools for working with AI models. No paid edition, no activation
-key, no app-side message cap: connect **OpenCode Console** or **OpenCode**,
-connect your own provider, or use a local model and start coding.
+1. Open **LarpCode Community**. The first screen selects a free cloud model from the built-in catalog when available. Choose **Continue** to start. Cloud requests go online and availability depends on the provider.
+2. Try **“Explain what’s in this project. Ask before making changes.”** Use **Plan** for investigation or **Build** to make changes. Review tool permissions in the terminal.
+3. Want your own GPU? Start [Ollama](https://ollama.com/download), type `/local` and choose an installed model or **Download a local model**. Start with a small model that supports tools. The download asks first and can take several GB.
+4. Wait for the turn and any outstanding approvals to finish. Type `/cloud` to switch back, or `/quick` to use the first local favorite from `/models`. Continue in the same chat. Use `/sessions` to return to an earlier one.
 
-> [!NOTE]
-> 🔒 **Local by default.** LarpCode runs on your own machine. Your files and
-> prompts stay local, except for the requests you choose to send to an AI
-> provider.
+**Privacy matters when switching.** Switching to cloud can send earlier messages and tool results to that provider on the next request. The Community cloud switch asks before moving a saved local chat online. For sensitive work, start a separate local chat and check the selected provider before sending. The local picker checks loopback Ollama and excludes known cloud tags. An unavailable local selection stays selected. Tools, plugins and connected services can still use the network.
 
-## 📥 Download
+## Keep working without leaving the chat
 
-LarpCode comes in two shapes. Choose one:
+| Goal | Where to start |
+| --- | --- |
+| Reopen setup | `/setup` brings back the model, voice, phone and connections menu. |
+| Dictate on Windows | Send a first message, then press **F9**, speak and review the draft before pressing Enter. [Windows controls](community/voice/addons/windows/README.md) |
+| Talk hands-free on Linux | Run `~/.local/bin/larpcode-community --setup-voice`, then **F9 → Train my voice**. Open an idle chat and type `/linkvoice`. [Linux setup and requirements](community/voice/docs/install.md) |
+| Improve recognition | Use **F9 → Practice my voice** on Linux or **Practice dictation** on Windows. [Training and corrections](community/voice/docs/training.md) |
+| Watch progress | Open the sidebar to see tokens per second. The Linux worker can give short spoken updates for long tasks and read a summary on completion. [Voice controls](community/voice/docs/controls.md) |
+| Use an Android phone | Open **LarpCode Community Connect** on the PC, choose **1**, confirm remote access, then scan the one-time QR privately. Install from Chrome. [Pair, reconnect or revoke access](community/PHONE.md) |
+| Check Gmail, Calendar or Drive | [Create your Google client](community/integrations/README.md), then use **Connect** options **2–5**. Open `/mcps` to authorize the services you chose. The preview requests read-only access. |
+| Use a second GPU | [Manual device selection](community/ENGINES.md) or [optional gaming-aware routing on Linux](community/voice/docs/gpu-setup.md). The cards run independent models. |
+| Carry a summary to a new chat | Optional [project checkpoints](community/projects/README.md) on Linux. Normal model switches keep your existing chat without a checkpoint. |
+| Check local model behavior | The [local benchmark](community/BENCH.md) tests tool arguments, use of a tool result and a small code-review example. |
 
-| Platform             | Desktop app | CLI | How to install                                          |
-| -------------------- | :---------: | :-: | ------------------------------------------------------- |
-| 🪟 Windows           |     ✅      | ✅  | `LarpCode-Setup.exe`, or the PowerShell CLI installer   |
-| 🐧 Linux x64 / ARM64 |      —      | ✅  | One-line `install-cli.sh` (picks your architecture)     |
-| 🏹 Arch Linux / ARM  |      —      | ✅  | `install-cli.sh`, or a native pacman package (PKGBUILD) |
+The phone app uses your PC’s server. Keep the PC awake and online. Pairing enables an internet tunnel. A paired device can run tasks with your PC account’s access. Protect the phone and keep the link off streams and screenshots. Remote access, microphone capture and Google connections start off.
 
-- **Desktop app (Windows, recommended)**: the full graphical app plus the
-  `larpcode` terminal command.
-- **CLI only (Windows and Linux)**: the terminal UI and `larpcode` command,
-  without the desktop app.
+## Updates and data
 
-Both use the same LarpCode sessions, settings, and providers.
+Install an updated Community release over the previous one after finishing your work. The installers keep Community chats and preferences separate from stock LarpCode. They do not migrate existing profiles, accounts or recordings. A project’s own configuration can still apply when you open it. See [Linux upgrade and rollback](community/install/linux/README.md) or [Windows setup](community/install/windows/README.md).
 
-### 🪟 Desktop app (Windows)
+Model weights, personal profiles, API credentials and private model collections are excluded. Voice downloads are separate and have their own [licenses](community/voice/docs/audio-assets.md), including noncommercial wake models. Read [voice privacy](community/voice/SECURITY.md) before enabling hands-free actions.
 
-1. Open the [Releases page](https://github.com/Tazmyan/LarpCode/releases).
-2. Download the latest `LarpCode-Setup.exe`.
-3. Run the installer and launch **LarpCode** from the Start Menu or desktop.
+## Development
 
-The installer also adds the bundled `larpcode` command to your user `PATH`, so
-you can open a terminal and start the TUI in any folder.
-
-The current build is for **Windows 10 and 11 (64-bit)**.
-
-> [!WARNING]
-> The installer is not code-signed, so Windows SmartScreen may show a warning.
-> Only continue if you downloaded the file from the official Releases page
-> above (`More info` → `Run anyway`). Release files also include a
-> `SHA256SUMS` file if you want to verify your download.
-
-### 🐧 CLI only (Linux, including Arch)
-
-Run:
-
-```bash
-curl -fsSL https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.sh | sh
-```
-
-The script detects your architecture (`x86_64` or `aarch64`), downloads the
-matching `larpcode-linux-x64` or `larpcode-linux-arm64` from the official
-Releases page, verifies its SHA-256 checksum against `cli.json`, and installs
-it to `~/.local/bin/larpcode`. Make sure `~/.local/bin` is on your `PATH`, then
-run `larpcode --help` or just `larpcode` to start the TUI in the current
-folder. The published binaries are glibc builds for x86_64 and aarch64, which
-cover Arch Linux, Arch Linux ARM, and most other distributions; musl-based
-systems and 32-bit ARM are not supported yet.
-
-On Arch you can instead build a native pacman package from a checkout:
-
-```bash
-git clone https://github.com/Tazmyan/LarpCode.git
-cd LarpCode/packaging/arch
-makepkg -si
-```
-
-> [!TIP]
-> 🏹 **Arch users:** the PKGBUILD installs `/usr/bin/larpcode` as a native
-> pacman package, so updates come from pacman/`makepkg`, not
-> `larpcode upgrade`. Tor and curl-impersonate are bundled inside the
-> package (like the Windows desktop build); the WARP helpers (`wireproxy` and
-> `wgcf`) are downloaded and SHA-256-verified into your LarpCode user data on
-> first use, or you can point at existing binaries with
-> `LARPCODE_WIREPROXY_BIN` and `LARPCODE_WGCF_BIN`. The standalone
-> `install-cli.sh` binary does not bundle them and uses managed or system
-> copies instead.
-
-Install a specific CLI version on Linux:
-
-```bash
-curl -fsSL https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.sh | sh -s -- --version 1.1.0
-```
-
-### 💻 CLI only (Windows)
-
-Open PowerShell and run:
-
-```powershell
-irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1 | iex
-```
-
-Or paste this into Command Prompt:
-
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1 | iex"
-```
-
-The script:
-
-1. Downloads the latest `larpcode.exe` from the official Releases page.
-2. Verifies its SHA-256 checksum against `cli.json`.
-3. Installs it to `%LOCALAPPDATA%\Programs\LarpCode CLI\bin`.
-4. Adds that folder to your user `PATH`.
-
-Open a new terminal afterward, then run `larpcode --help` or just `larpcode` to
-start the TUI in the current folder. You can also download `larpcode.exe`
-manually from the Releases page and put it in any folder that is already on
-your `PATH`.
-
-The CLI-only install does not create Start Menu shortcuts, install the desktop
-app, or share OpenCode's data.
-
-<details>
-<summary>Install a specific CLI version</summary>
-
-```powershell
-$install = irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1
-& ([scriptblock]::Create($install)) -Version 1.1.0
-```
-
-</details>
-
-## 🔄 Updates
-
-- **Desktop app** — checks the public LarpCode release feed and offers updates
-  inside the app. Your sessions and settings are kept.
-- **CLI only** — `larpcode upgrade` checks the same release feed, downloads the
-  matching binary for your platform (`larpcode.exe` on Windows,
-  `larpcode-linux-x64` / `larpcode-linux-arm64` on Linux), verifies its
-  checksum, and replaces the CLI.
-  Open a new terminal afterward. A CLI installed from the Arch package is
-  updated with pacman instead.
-- **CLI installed by the desktop app** — update through the desktop app. The
-  bundled CLI does not replace itself.
-
-The first update check happens automatically. Open `/update` in the TUI or run
-`larpcode upgrade` to check manually.
-
-## 🚀 First launch
-
-LarpCode is built for unlimited OpenCode. Open **Settings** and connect:
-
-- **OpenCode Console** — sign in with your OpenCode Console account.
-- **OpenCode** — use the built-in OpenCode provider and its models.
-- **Another provider** — OpenAI, Anthropic, Google, or a local model; your API
-  keys stay local.
-
-You can also try the **LarpCode** provider's **Kilo Free** model (no account
-needed). Prompts sent there may be logged by Kilo and used to improve their
-services, so avoid production or sensitive data work
-([Kilo's terms](https://kilo.ai/terms),
-[privacy policy](https://kilo.ai/privacy)).
-
-## 🌐 Network routes
-
-LarpCode can route its own HTTP(S) requests through an app-scoped tunnel. The
-tunnel belongs to LarpCode, not your system: it never changes system network
-settings or routes, and other apps (browsers, games, shells) keep using your
-normal connection. Choose the route in **Settings → Network** or with
-`larpcode egress mode direct|warp|tor`.
-
-| Route      | What LarpCode sends through it                                                                                       |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Direct** | Nothing. Uses your normal connection. This is the default.                                                           |
-| **WARP**   | All LarpCode requests use WARP, except loopback, private/LAN hosts, and `NO_PROXY` entries. Other apps are unaffected. |
-| **Tor**    | Only `opencode.ai` and `*.opencode.ai` requests use Tor. Other LarpCode traffic is direct.                           |
-
-- **WARP** runs an app-owned userspace WireGuard tunnel using `wireproxy` and
-  `wgcf`. If the helpers are missing, LarpCode downloads the pinned releases,
-  verifies their SHA-256 checksums, and installs them under its user data
-  directory without admin rights. LarpCode proves the tunnel with wireproxy's
-  `/readyz` endpoint and a Cloudflare trace that reports `warp=on` and an exit
-  IP before requests use it. If the tunnel is not ready, requests fail closed
-  instead of silently falling back to your normal connection. The tunnel stops
-  when LarpCode closes.
-- **Tor** runs an app-owned Tor process with random loopback ports and cookie
-  authentication, and proves readiness with `IsTor: true`. Only `opencode.ai`
-  requests use it, and it stops when LarpCode closes.
-- **Rotation:** with WARP or Tor selected, **Reset & rotate** in the titlebar or
-  `larpcode egress rotate` rotates the exit identity and reports the IP before
-  and after, including honest `same_ip` or failure results. Resetting usage
-  from the TUI also rotates the selected tunnel without clearing sessions.
-  When `opencode.ai`
-  refuses a request for hitting its limit, auto-rotate can burn that exit IP,
-  rotate the tunnel, and optionally retry the request after a successful
-  rotation (`resumeAfterRotation`, on by default). Rotations share a persisted
-  cap of 30 per hour across restarts. **Settings → Network** shows rotation
-  history, burned IPs, per-IP usage, and a per-request log; the server runs a
-  15-second tunnel health watchdog and fails closed if the tunnel stops
-  answering. **Rotate request identity** is an experimental opt-in that rewrites
-  session/cache identifiers per exit IP; verify it against the live gateway
-  before relying on it. Direct mode keeps the rotation controls visible with a
-  note that there is no tunnel to rotate.
-- **Resilience and diagnostics:** WARP registration rotates through an endpoint
-  pool with rate-limit backoff and a last-good profile cache, and stalled or
-  reset HTTPS connections can retry once with classical TLS curves. **Settings →
-  Network** includes a readiness checklist, a route preview for any URL, and a
-  target probe that goes through the selected route.
-- **Status:** the titlebar indicator shows the active route and exit IP; click
-  it to open **Settings → Network**. In the TUI, use the network status item or
-  `larpcode egress status` / `larpcode doctor`.
-
-See [docs/network.md](./docs/network.md) for the architecture, state
-directories, dependency manifest, CLI commands, and troubleshooting.
-
-## 💻 Command line
-
-Every install puts `larpcode` on your `PATH` (the Arch package installs it to
-`/usr/bin`), so the command works in any terminal. Open a new terminal after
-installing, then pass a folder to start there or use any CLI flag:
-
-```bash
-larpcode ~/path/to/project
-larpcode --help
-```
-
-`larpcode` with no arguments opens the TUI in the current directory. In the TUI,
-open the `larpcode` control at the top right or run `/larpcode:settings` to
-toggle Auto JB, auto-rotate, and the network route (Direct, WARP, or Tor),
-reset usage, and see missing helpers.
-
-Useful commands:
-
-| Command             | What it does                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `larpcode`          | Open the TUI in the current folder                                                                |
-| `larpcode usage`    | Limits, reset times, and local activity graphs                                                    |
-| `larpcode reset`    | Clear local usage counters (`--deep` also clears sessions)                                        |
-| `larpcode settings` | LarpCode switches, Auto JB, dependencies, and paths                                               |
-| `larpcode doctor`   | Check server, database, egress helpers, proxy env, tunnel state, and curl-impersonate             |
-| `larpcode egress`   | Inspect or control the app-scoped tunnel (`status`, `mode`, `setup`, `test`, `rotate`, `stop`)     |
-| `larpcode backup`   | Export or restore an encrypted backup of settings, Auto JB sets, and local drop-ins (`export`, `restore`) |
-| `larpcode upgrade`  | Update the standalone CLI from the release feed                                                   |
-
-Free models from opencode.ai use its shared anonymous pool. When that pool
-refuses a request, the refusal is the shared pool's limit, not a limit on your
-local usage. LarpCode does not silently fall back to another provider; choose a
-different model yourself. The **LarpCode** provider's **Kilo Free** model is a
-separate built-in option backed by Kilo and is only used when you select it.
-
-`larpcode doctor` and `larpcode settings` report optional helpers that are not
-installed, including the WARP helpers (`wireproxy`, `wgcf`), Tor, and
-curl-impersonate. Missing WARP/Tor helpers are downloaded automatically when
-you select a tunnel; the warnings are not fatal errors. When setup, rotation, or
-a restore fails because a required helper is missing, both the CLI and the
-desktop app show a dependency notice with the fix (`larpcode egress setup`, or
-switch to Direct).
-
-**Auto JB catalog:** model-specific Auto JB sets are fetched from
-[`auto-jb/catalog.json`](https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json)
-on this repository's `main` branch. The server forces a refresh every time it
-starts, revalidates stale copies in the background with a TTL and failure
-backoff, keeps the last-known-good copy for offline use, and supports manual
-**Refresh catalog** from the TUI/desktop. You can change the catalog URL and
-TTL in **Settings → General → Auto JB** (or `autoJbCatalogUrl` /
-`autoJbCatalogTtlHours`), or drop your own `.json`/`.md`/`.txt` sets into
-`<data>/auto-jb/local/` — see [`auto-jb/README.md`](./auto-jb/README.md). Under
-**Automatic**, a model-specific profile matching the current model (for
-example `opencode/deepseek-v4.1-flash-free`) wins; if none matches, a universal
-set from the remote catalog, local drop-ins, or custom sets is used when
-available, otherwise Auto JB sends no instructions. Explicit selections are
-always honored. LarpCode ships no bundled jailbreak sets: by default only the
-remote catalog is used, and local drop-ins or custom sets appear only when you
-add them.
-
-**Backup and restore:** `larpcode backup export [file] --passphrase ...` (or
-**Settings → Backup**) writes an AES-256-GCM encrypted `.lcbak` file containing
-LarpCode settings, Auto JB sets, and local drop-in files; `larpcode backup
-restore <file>` restores it and keeps `.before-restore-*` copies of the replaced
-files. Tunnel identities, proxy credentials, egress history, and logs are never
-included.
-
-- Desktop install: the launcher is
-  `%LOCALAPPDATA%\Programs\LarpCode\shortcuts\larpcode.cmd`, and the **LarpCode
-  CLI** Start Menu shortcut runs the same thing.
-- CLI-only install: the executable is
-  `%LOCALAPPDATA%\Programs\LarpCode CLI\bin\larpcode.exe` on Windows,
-  `~/.local/bin/larpcode` on Linux, and `/usr/bin/larpcode` for the Arch
-  package.
-
-The desktop app, the Start Menu shortcut, and the CLI-only install share
-LarpCode's own config, sessions, and cache. They do not read or overwrite the
-data of an OpenCode installation on the same machine.
-
-## 🧰 Features
-
-|     | Feature                      | What you get                                                                                                                                       |
-| :-: | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ♾️  | **Unlimited free AI coding** | No paid edition, activation key, or app-side message cap. Connect OpenCode Console or OpenCode, use the LarpCode provider's Kilo Free model without an account, or connect your own provider. |
-| 🔓  | **Auto JB**                  | Model-aware instruction profiles, remote catalog refresh on every server start, local drop-in sets, and your own custom sets, applied to every model request instead of the workspace `AGENTS.md`. |
-| 💾  | **Encrypted backup**         | Export and restore LarpCode settings, Auto JB sets, and local drop-ins as an encrypted `.lcbak` file, with pre-restore copies. |
-| 🧩  | **Full OpenCode experience** | Sessions, tools, plugins, projects, and the local agent runtime, with a LarpCode interface.                                                        |
-| 🪟  | **Windows desktop app**      | A normal installer, Start Menu shortcuts, and an in-app updater.                                                                                   |
-| 🐧  | **Native Linux / Arch CLI**  | Standalone glibc binary, checksum-verified installer, and a pacman package for Arch.                                                               |
-| 🔄  | **Fresh reset**              | Backs up local sessions, clears local usage data, rotates the local client identity, and can rotate your network egress when WARP or Tor is selected. |
-| 🧅  | **Network options**          | App-scoped WARP (all LarpCode traffic) or Tor (only opencode.ai), with Direct as the default. Other apps are unaffected.                               |
-| 📊  | **Usage dashboard**          | Local token and cost estimates, plus counter resets when you want a clean slate.                                                                   |
-
-## 🔨 Build from source
-
-You need [Bun](https://bun.sh) and, for the installer, Inno Setup 6.
-
-```bash
-bun install
-bun run --cwd packages/cli build
-bun run --cwd packages/desktop build
-bun run script/fetch-installer-deps.ts
-bun run script/fetch-electron.ts
-bun run script/stage-installer.ts
-```
-
-The desktop build bundles the CLI. `script/stage-installer.ts` stages the app
-and builds `installer/dist/LarpCode-Setup.exe`. The fetch steps download the
-third-party Tor, curl-impersonate, and Electron binaries used by the installer,
-plus the pinned wireproxy and wgcf WARP helpers with their license files.
-Electron is pinned to `packages/desktop/package.json` and verified against the
-official `SHASUMS256.txt`; every other download is verified against its pinned
-SHA-256. The Windows installer bundles those dependencies under `{app}\deps`.
-For a Linux or macOS desktop package, stage the matching target first with
-`bun run script/fetch-installer-deps.ts --target=<target>` (for example
-`linux-x64` or `darwin-arm64`); electron-builder bundles the same `deps`
-layout, signs and notarizes the macOS binaries when signing credentials are
-configured, and marks Linux binaries executable. Standalone CLI build outputs
-copy the staged `impersonate` binary and `LICENSE` into `deps/impersonate`
-beside `bin/opencode`; distribution builds (`LARPCODE_CLI_DISTRIBUTION=1`)
-require the matching target to be staged first. Missing pinned binaries are
-still downloaded and SHA-256-verified into LarpCode's user data directory at
-runtime (for example on Windows arm64, which has no wireproxy release, or when
-a package is built without them), unless you point at existing binaries with
-`LARPCODE_WIREPROXY_BIN` / `LARPCODE_WGCF_BIN` / `LARPCODE_TOR_BIN` /
-`LARPCODE_CURL_IMPERSONATE`.
-
-The version comes from the `VERSION` file at the repository root, which is the
-single display source of truth for `larpcode --version`, the TUI footer, the
-desktop About view, and release artifacts. Preview build metadata (`0.0.0-*`)
-is never shown as a version; release builds fail if `VERSION` is missing or
-invalid. A release tag must be `v` plus that version (for example `VERSION` =
-`1.1.0` and tag `v1.1.0`). Do not bump the internal `package.json` versions
-(`2.3.0`) for a display release.
-
-On Linux, build only the CLI for your own machine with:
-
-```bash
-bun install --frozen-lockfile
-bun run script/fetch-installer-deps.ts --target=linux-x64 # linux-arm64 on aarch64
-OPENCODE_VERSION="$(cat VERSION)" LARPCODE_CLI_DISTRIBUTION=1 \
-  bun run packages/cli/script/build.ts --single --skip-install --outdir=dist-cli-linux
-./packages/cli/dist-cli-linux/cli-linux-*/bin/opencode --version
-```
-
-Arch users can package that build natively with `packaging/arch/PKGBUILD`
-(see the CLI section above).
-
-Upstream tracking lives in `.upstream-sync.json` and `VENDOR.md`; see
-[`VENDOR.md`](./VENDOR.md). Use `bun script/upstream-sync.ts status` or
-`bun script/upstream-sync.ts check` (also `bun run upstream:status` /
-`bun run upstream:check`) to see how far the tree has moved from
-`anomalyco/opencode` `dev`, and `bun script/upstream-sync.ts record <sha>` after
-merging an upstream sync.
-
-## 💬 Community
-
-Questions, bug reports and feature requests are welcome.
-
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/CXXxz68BR5)
-[![Issues](https://img.shields.io/github/issues/Tazmyan/LarpCode?style=for-the-badge&color=2EA44F&label=issues)](https://github.com/Tazmyan/LarpCode/issues)
-
-## ⚖️ Legal notice and disclaimer
-
-LarpCode is an independent community project. It is **not affiliated with,
-endorsed by, or sponsored by** OpenCode, Anomaly, GitHub, or any AI
-model provider. All product names, logos, and trademarks belong to their
-respective owners.
-
-LarpCode is provided **"as is"**, without warranty of any kind, express or
-implied, including merchantability, fitness for a particular purpose, and
-non-infringement. You use LarpCode at your own risk. To the maximum extent
-permitted by applicable law, the maintainers and contributors are not liable
-for any direct, indirect, incidental, special, consequential, or punitive
-damages, including data loss, lost profits, account suspension, service
-termination, or any other harm arising from the use of or inability to use
-LarpCode.
-
-By downloading or using LarpCode, you agree to this notice. If you do not
-agree, do not use LarpCode.
-
-You are responsible for how you use LarpCode. That includes following the terms
-of service of any AI provider or other service you connect, respecting
-copyright and other rights, and complying with the laws that apply to you.
-LarpCode does not include or grant access to any AI account, API key, or paid
-service. The **LarpCode** provider's **Kilo Free** model sends prompts to Kilo's
-public free gateway under Kilo's terms of service and privacy policy;
-availability and limits are controlled by Kilo, not LarpCode. Third-party
-software and service notices are listed in
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-
-Nothing in this notice excludes or limits liability that cannot be excluded or
-limited under applicable law. If you are a consumer in the EU/EEA, your
-mandatory statutory rights are not affected.
-
-The source code in this repository is available under the MIT License; see
-[LICENSE](./LICENSE).
-
-### Takedown and removal policy
-
-We respect the rights of other projects and rights holders. If the OpenCode
-maintainers, a rights holder, or GitHub ask us to remove material, or to remove
-or disable a feature, we will do so promptly. If you believe something in this
-repository infringes your rights, please contact us through the repository's
-issue tracker or Discord so we can resolve it.
-
-## 🙏 Credits
-
-LarpCode is based on **olliEcode**, which is itself built on OpenCode. Credit
-for the original custom features and ideas goes to the olliEcode authors.
-
-- OpenCode: <https://github.com/anomalyco/opencode>
-- olliEcode: credit to the olliEcode project and its contributors
-
-Third-party components and service notices are listed in
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-
----
-
-<div align="center">
-
-**LarpCode** · Windows desktop 🪟 · Linux & Arch CLI 🐧🏹 · MIT licensed
-
-[📥 Download](#-download) · [💬 Discord](https://discord.gg/CXXxz68BR5) · [🐛 Issues](https://github.com/Tazmyan/LarpCode/issues)
-
-</div>
+This is an independent fork of [Tazmyan/LarpCode v1.1.1](https://github.com/Tazmyan/LarpCode/tree/v1.1.1), built on OpenCode. The [build guide](community/BUILD.md) covers source builds and packaging. Upstream packaging scripts target upstream distributions. Use the Community instructions above for this fork. See [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

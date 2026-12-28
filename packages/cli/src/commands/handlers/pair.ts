@@ -3,11 +3,14 @@ import { EOL } from "os"
 import { Effect, Option, Schedule } from "effect"
 import { Service } from "@opencode/client/effect/service"
 import { OpenCode } from "@opencode/client/promise"
+import { communityCommand, pairingLinks } from "@opencode/util/pairing"
 import { renderUnicodeCompact } from "@opencode/util/qr"
 import { Commands } from "../commands"
 import { Runtime } from "../../framework/runtime"
 import { RemoteTunnel } from "../../services/remote-tunnel"
 import { ServiceConfig } from "../../services/service-config"
+
+const command = communityCommand(process.platform === "win32")
 
 export default Runtime.handler(
   Commands.commands.pair,
@@ -15,7 +18,7 @@ export default Runtime.handler(
     const config = yield* ServiceConfig.read()
     if (config.disabled === true)
       return yield* Effect.fail(
-        new Error("Pairing requires the background service; run `larpcode service unset disabled` first"),
+        new Error(`Pairing needs the background service. Run ${command} service unset disabled first.`),
       )
     if (input.remote && Option.isSome(input.url))
       return yield* Effect.fail(new Error("--remote cannot be combined with --url"))
@@ -28,32 +31,38 @@ export default Runtime.handler(
     const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
     const urls = yield* pairingURLs(client, input)
     const pairing = yield* Effect.tryPromise(() => client.server.pair())
-    const links = urls.map((url) => new URL(`/auth/connect/${pairing.code}`, url).href)
-    // Loopback URLs are useless to the scanning device, so the QR code only carries reachable addresses.
-    const remote = urls.filter((url) => !isLoopback(new URL(url).hostname))
+    const { links, phone, qr } = pairingLinks(urls, pairing.code)
+    const minutes = Math.round(pairing.expires_in / 60)
     process.stdout.write(
       [
         "",
-        `  Open a link to connect. Links work once and expire in ${Math.round(pairing.expires_in / 60)} minutes.`,
+        phone ? "  Scan with your phone camera and open the link in Chrome." : "  Open a link to connect.",
+        ...(phone ? ["  On Android, choose Add to Home screen in Chrome to install the app."] : []),
+        `  Keep it private. The first use pairs a device. The code expires in ${minutes} minutes.`,
         "",
         ...(links.length ? links.map((link) => `  ${link}`) : ["  (no server URLs)"]),
-        ...(remote.length
+        ...(qr
           ? [
               "",
               // renderUnicodeCompact separates rows with "\n" on every platform, so splitting on EOL ("\r\n" on Windows) indents only the first row.
-              renderUnicodeCompact(JSON.stringify({ code: pairing.code, urls: remote }), {
-                border: 2,
-              })
+              renderUnicodeCompact(qr, { border: 2 })
                 .split("\n")
                 .map((line) => "  " + line)
                 .join(EOL),
+            ]
+          : []),
+        ...(input.remote || (config.remote && phone && Option.isNone(input.url))
+          ? [
+              "",
+              `  Turn off the tunnel with ${command} service unset remote`,
+              `  Revoke all paired sessions with ${command} service unset password`,
             ]
           : []),
         "",
       ].join(EOL) + EOL,
     )
 
-    if (input.remote || Option.isSome(input.url)) return
+    if (input.remote || phone || Option.isSome(input.url)) return
     const url = new URL(endpoint.url)
     if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return
     process.stderr.write(
@@ -62,7 +71,7 @@ export default Runtime.handler(
         `  ssh -L ${url.port}:${url.hostname}:${url.port} <host>`,
         `  If port ${url.port} is busy locally, forward another port and use it in the link.`,
         "",
-        "  To connect from other devices, run `larpcode service set hostname 0.0.0.0`.",
+        `  For a phone, run ${command} pair --remote to set up an HTTPS tunnel.`,
         "",
       ].join(EOL) + EOL,
     )
@@ -70,9 +79,11 @@ export default Runtime.handler(
 )
 
 export const remoteWarning = [
-  "This will expose your OpenCode server to the internet.",
-  "Traffic is end-to-end encrypted, and access requires your server password.",
-  "To pair locally instead, run `larpcode pair` without the --remote flag.",
+  "The HTTPS tunnel exposes your LarpCode Community server to the internet.",
+  "Anyone with the unused link can pair and control the server. Keep the QR code private.",
+  "Enabling the tunnel restarts the service. It stays enabled until you turn it off.",
+  `To disconnect, run ${command} service unset remote`,
+  `To pair on this computer, run ${command} pair`,
 ].join(EOL)
 
 export interface RemoteConsentPrompt {
@@ -82,7 +93,7 @@ export interface RemoteConsentPrompt {
 
 const terminalPrompt: RemoteConsentPrompt = {
   interactive: () => Boolean(process.stdin.isTTY && process.stdout.isTTY),
-  confirm: () => confirm({ message: "Expose your server to the internet?", initialValue: true }),
+  confirm: () => confirm({ message: "Enable remote access?", initialValue: false }),
 }
 
 // Remote access is only explained and accepted the first time it is turned on; once accepted, pairing goes straight
@@ -102,12 +113,12 @@ export const remoteConsent = Effect.fn("cli.pair.remote-consent")(function* (
   if (!input.yes) {
     const accepted = yield* Effect.promise(terminal.confirm)
     if (isCancel(accepted)) {
-      cancel("Remote access was not enabled. To pair locally, run `larpcode pair`.")
+      cancel(`Remote access was not enabled. To pair locally, run ${command} pair`)
       process.exitCode = 130
       return false
     }
     if (accepted !== true) {
-      log.info("Remote access was not enabled. To pair locally, run `larpcode pair`.")
+      log.info(`Remote access was not enabled. To pair locally, run ${command} pair`)
       return false
     }
   }
@@ -130,7 +141,10 @@ const remoteURL = Effect.fnUntraced(function* (client: ReturnType<typeof OpenCod
     const route = (yield* ServiceConfig.read()).remote?.route
     const hostname = route === undefined ? undefined : yield* RemoteTunnel.hostname(route)
     const info = yield* Effect.tryPromise(() => client.server.info())
-    const url = info.urls.find((candidate) => hostname !== undefined && new URL(candidate).hostname === hostname)
+    const url = info.urls.find((candidate) => {
+      const address = URL.parse(candidate)
+      return address?.protocol === "https:" && address.hostname === hostname && !address.username && !address.password
+    })
     if (url === undefined) return yield* Effect.fail(new Error("Remote tunnel is not ready"))
     return url
   })
@@ -142,18 +156,13 @@ const remoteURL = Effect.fnUntraced(function* (client: ReturnType<typeof OpenCod
         Effect.fail(
           new Error(
             [
-              "Timed out waiting for the remote tunnel; run `larpcode pair --remote` again to retry.",
+              `Timed out waiting for the remote tunnel. Run ${command} pair --remote again to retry.`,
+              `To turn it off, run ${command} service unset remote`,
               // The service may not inherit the shell's environment, and Bun ignores the Windows system (WinINET) proxy.
-              "Behind an HTTP proxy, give the background service its address with `larpcode service set env HTTPS_PROXY <url>` (and `NO_PROXY` for hosts to reach directly).",
+              `Behind an HTTP proxy? Set it with ${command} service set env HTTPS_PROXY <url> and use NO_PROXY for direct hosts.`,
             ].join(EOL),
           ),
         ),
     }),
   )
 })
-
-function isLoopback(hostname: string) {
-  return (
-    hostname === "localhost" || hostname.endsWith(".localhost") || hostname.startsWith("127.") || hostname === "[::1]"
-  )
-}

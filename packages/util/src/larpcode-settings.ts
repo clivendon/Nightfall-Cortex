@@ -43,14 +43,14 @@ export type Resolved = {
 export type Patch = Partial<Resolved>
 
 export const Defaults: Resolved = {
-  autoRotate: true,
+  autoRotate: false,
   autoRotateMaxPerHour: 30,
   forceTor: false,
   egress: "direct",
   warpProtocol: "masque",
   resumeAfterRotation: true,
   egressIdentity: false,
-  autoJbCatalogUrl: DEFAULT_AUTO_JB_CATALOG_URL,
+  autoJbCatalogUrl: "",
   autoJbCatalogTtlHours: 6,
 }
 

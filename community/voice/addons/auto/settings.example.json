@@ -1,0 +1,8 @@
+{
+  "provider": "local-auto",
+  "side": {"port": 11434, "model": "qwen3:4b", "aliases": []},
+  "coder": {"port": 11435, "model": "qwen2.5-coder:7b", "aliases": []},
+  "cold_free_mib": 8192,
+  "warm_free_mib": 1536,
+  "game_processes": []
+}

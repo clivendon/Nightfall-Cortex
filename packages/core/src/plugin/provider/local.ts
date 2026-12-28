@@ -35,6 +35,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   readonly providerID: string
   readonly name: string
   readonly origin: string
+  readonly refreshMs?: number
   readonly stripPathSuffix?: RegExp
   readonly discover: (client: LocalDiscoveryClient) => Effect.Effect<readonly Discovered[], unknown>
   readonly model: (item: NoInfer<Discovered>) => LocalModel
@@ -44,7 +45,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   const discoveryLocks = new Map<string, Semaphore.Semaphore>()
   const suffix = input.stripPathSuffix ?? /\/v1$/
 
-  return function make(origin?: string, interval: Duration.Input = "30 seconds") {
+  return function make(origin?: string, interval: Duration.Input = input.refreshMs ?? "30 seconds") {
     return define({
       id: input.id,
       effect: Effect.fn(function* (ctx) {

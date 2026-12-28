@@ -1,0 +1,85 @@
+"""Keep one-use decisions bound to the visible request across refreshes."""
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+import handsfree as h
+import larp_link as link
+import voice_result as result
+
+
+class Monitor(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.enterContext(patch.object(link,'LINK',Path(tmp.name)/'test-link'))
+        self.v=h.Voice(threading.Event())
+        self.v.verified=True
+        self.addCleanup(self.v.stop.set)
+        t=self.t=Mock()
+        t.sid='ses_sample'
+        t.record={'id':t.sid,'mode':3}
+        link.write(link.LINK,t.record)
+        t.label='Test'
+        t.verify.return_value=t.info={'outcome':'succeeded','time':{'updated':1}}
+        t.busy.return_value=False
+        t.last.return_value='The check passed.'
+        self.enterContext(patch.object(link,'Target',return_value=t))
+        self.req=dict(id='per_sample',sessionID=t.sid,action='shell',resources=['ps -eo pid,rss,comm --sort=-rss','head -15'],
+                      source={'messageID':'msg_sample','id':'sample_call'})
+        t.pending.return_value=[self.req]
+        self.command='ps -eo pid,rss,comm --sort=-rss | head -15'
+        self.tool={'type':'tool','name':'shell','id':'sample_call',
+                   'state':{'status':'running','input':{'command':self.command}}}
+        t.get.return_value=[{'type':'assistant','id':'msg_sample','content':[self.tool]}]
+
+    def wait_for_voice(self):
+        deadline=time.monotonic()+3.5
+        while time.monotonic()<deadline:
+            msg=self.v.notice()
+            if msg:return msg
+            time.sleep(.04)
+        self.fail('No spoken prompt arrived')
+
+    def test_manual_decision_and_next_approval(self):
+        self.v.watch(self.t)
+        self.assertIn('top 15 processes', self.wait_for_voice())
+        first=self.v.pending.code
+        self.t.pending.return_value=[dict(self.req,id='per_second',action='read',resources=['demo.md'])]
+        self.assertIn('demo.md',self.wait_for_voice())
+        self.assertEqual(self.v.pending.payload['id'],'per_second')
+        self.t.pending.return_value=[]
+        self.assertEqual(self.wait_for_voice(),'The check passed.')
+        self.assertIsNone(self.v.pending)
+        self.assertIn('no current',self.v.handle('Confirm number '+first))
+        self.t.decide.assert_not_called()
+
+    def test_reject_mutated_tool_payload(self):
+        self.v.watch=Mock()
+        self.v.permissions(self.t)
+        code=self.v.pending.code
+        self.tool['state']['input']['command']='different command'
+        self.assertIn('changed',self.v.handle('Confirm number '+code))
+        self.t.decide.assert_not_called()
+
+    def test_private_on_screen_decision_still_requires_one_time_code(self):
+        self.v.watch=Mock()
+        self.tool['state']['input']['command']='a long private command | other things'
+        message=self.v.permissions(self.t)
+        self.assertIn('on screen',message)
+        self.assertNotIn('private command',message)
+        self.assertIn('four digits',self.v.handle('yes'))
+        self.t.decide.assert_not_called()
+        self.assertIn('Denied',self.v.handle('Reject number '+self.v.pending.code))
+        self.t.decide.assert_called_once_with(self.req,'reject')
+
+    def test_constrained_description(self):
+        command="ps aux | grep -iE 'demo|app' | grep -v grep | awk '{print $11, $12}' | head -30"
+        self.assertIn('private arguments',result.process_review(command))
+        self.assertIsNone(result.process_review(command+'; echo extra'))
+        self.assertIsNone(result.process_review(command.replace('$12','something_else')))

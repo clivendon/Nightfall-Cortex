@@ -1,5 +1,6 @@
 {
-  "name": "LarpCode",
+  "name": "LarpCode Community",
+  "description": "Continue your PC chats and review requests from your phone.",
   "short_name": "LarpCode",
   "id": "/",
   "start_url": "/",

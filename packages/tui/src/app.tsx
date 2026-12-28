@@ -66,6 +66,7 @@ import { SessionTabsProvider, useSessionTabs } from "./context/session-tabs"
 import { LocationProvider, useLocation } from "./context/location"
 import { LocalProvider, useLocal } from "./context/local"
 import { PermissionProvider } from "./context/permission"
+import { useCommunity } from "./component/community"
 import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
@@ -731,7 +732,7 @@ function App() {
       .catch(toast.error)
   })
 
-  // Offers to import OpenCode sign-ins on the first idle startup, before any other startup dialog.
+  // Community uses its own first-run screen and never imports credentials automatically.
   const storage = useStorage()
   const paths = useTuiPaths()
   const [credentialOnboarding, setCredentialOnboarding] = storage.store<{
@@ -741,7 +742,7 @@ function App() {
   }>("opencode-credential-import", { initial: {} })
   let credentialChecked = false
   // Test fixtures opt out of first-run onboarding so their request sequences stay deterministic.
-  const credentialPending = () => app.channel !== "test" && !credentialOnboarding.decided
+  const credentialPending = () => app.channel !== "community" && app.channel !== "test" && !credentialOnboarding.decided
   const decideCredentials = (result: string) =>
     setCredentialOnboarding((draft) => {
       draft.decided = true
@@ -807,6 +808,7 @@ function App() {
   })
 
   const connected = useConnected()
+  const community = useCommunity(plugins.ready)
   const appCommands = createMemo(() =>
     [
       {
@@ -957,6 +959,22 @@ function App() {
         enabled: sessionTabs.enabled,
         run: () => sessionTabs.selectIndex(i),
       })),
+      {
+        name: "community.setup", title: "Cloud, local and voice setup", category: "Agent",
+        slash: { name: "setup" }, run: community.open,
+      },
+      {
+        name: "community.local", title: "Use a local model", category: "Agent",
+        slash: { name: "local" }, run: community.local,
+      },
+      {
+        name: "community.quick", title: "Use favorite local model", category: "Agent",
+        slash: { name: "quick" }, run: community.quick,
+      },
+      {
+        name: "community.cloud", title: "Use a free cloud model", category: "Agent",
+        slash: { name: "cloud" }, run: community.cloud,
+      },
       {
         name: "model.list",
         title: "Switch model",
@@ -1141,7 +1159,7 @@ function App() {
       {
         name: "server.pair",
         title: "Pair device",
-        slash: { name: "pair", aliases: ["web"] },
+        slash: { name: "pair", aliases: ["web", "phone"] },
         run: () => {
           dialog.replace(() => <DialogPair />)
         },

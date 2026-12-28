@@ -38,6 +38,7 @@
   "workspaces": {
     "packages": [
       "packages/*",
+      "community/voice",
       "packages/plugins/*",
       "services/*",
       "packages/data/*"

@@ -15,7 +15,13 @@ import Stats from "../feature-plugins/system/stats"
 import Latex from "@opencode/latex/plugin"
 import Merman from "@opencode/merman/plugin"
 
+import LinuxVoice from "../../../../community/voice/plugin/tui"
+import WindowsVoice from "../../../../community/voice/addons/windows/tui"
+import TokenSpeed from "../../../../community/voice/addons/speed/tui"
+
 export const builtins = [
+  ...(process.platform === "win32" ? [WindowsVoice] : process.platform === "linux" ? [LinuxVoice] : []),
+  TokenSpeed,
   HomeFooter,
   PromptFooter,
   PromptBtw,

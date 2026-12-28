@@ -1,0 +1,16 @@
+{
+  "microphone": "",
+  "headphones": "",
+  "ollama_port": 11434,
+  "ollama_model": "",
+  "context": 4096,
+  "keep_alive": "60s",
+  "larpcode_binary": "~/.local/bin/larpcode",
+  "service_config": "~/.config/opencode/service-prod.json",
+  "workspace": "~/Documents/LarpCode",
+  "local_provider": "",
+  "local_model": "",
+  "quick_diagnostics": false,
+  "rgb": {"enabled": false, "devices": []},
+  "game_diagnostics": {"enabled": false, "aliases": [], "log_pattern": ""}
+}

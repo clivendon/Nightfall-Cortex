@@ -17,6 +17,8 @@ import { installGlobalEgressFetch, seedEgressSnapshot } from "./larpcode-egress-
 // restores the upstream Code Mode-only default; a server can still opt in
 // with `codemode: true`.
 process.env.LARPCODE_MCP_DIRECT ??= "1"
+// This distribution has its own release channel and rollback installer.
+process.env.OPENCODE_DISABLE_AUTOUPDATE = "1"
 
 const seeded = LarpcodeSettings.resolved()
 seedEgressSnapshot(seeded.egress)

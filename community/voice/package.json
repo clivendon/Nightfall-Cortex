@@ -1,0 +1,10 @@
+{
+  "name": "@larpcode/community-voice",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@opencode/plugin": "workspace:*",
+    "@opentui/solid": "catalog:",
+    "solid-js": "catalog:"
+  }
+}

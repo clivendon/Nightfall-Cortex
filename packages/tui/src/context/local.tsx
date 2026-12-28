@@ -25,6 +25,8 @@ import { useRoute } from "./route"
 import { useData } from "./data"
 import { usePermission } from "./permission"
 import { useLocation } from "./location"
+import { stickyLocalChoice } from "@opencode/util/local-profiles"
+import { chooseDefault } from "../community-flow"
 import { parse } from "../util/model"
 
 export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
@@ -51,7 +53,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     function getFirstValidModel(...modelFns: (() => ModelPreferenceModel | undefined)[]) {
       for (const modelFn of modelFns) {
         const model = modelFn()
-        if (model && isModelValid(model)) return model
+        if (model && (stickyLocalChoice(model.providerID) || isModelValid(model))) return model
       }
     }
 
@@ -184,7 +186,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       const fallbackModel = createMemo(() => {
         if (args.model) {
           const { providerID, modelID } = parse(args.model)
-          if (isModelValid({ providerID, modelID })) {
+          if (stickyLocalChoice(providerID) || isModelValid({ providerID, modelID })) {
             return {
               providerID,
               modelID,
@@ -193,20 +195,9 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
         }
 
         const configured = configuredModel()
-        if (configured && isModelValid(configured)) return configured
+        if (configured && (stickyLocalChoice(configured.providerID) || isModelValid(configured))) return configured
 
-        for (const item of preferences.recent) {
-          if (isModelValid(item)) {
-            return item
-          }
-        }
-
-        const model = models()?.[0]
-        if (!model) return undefined
-        return {
-          providerID: model.providerID,
-          modelID: model.id,
-        }
+        return chooseDefault(models() ?? [], preferences.recent)
       })
 
       const newSessionModel = createMemo(() => {
