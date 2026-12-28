@@ -10,7 +10,24 @@ public final class SpokenAudioTest {
         try { SpokenAudio.validate(data); throw new AssertionError("Bad WAV accepted"); }
         catch (IOException expected) {}
     }
+    private static void expectParts(String input, String... expected) {
+        if (!SpokenAudio.parts(input).equals(List.of(expected))) throw new AssertionError("Unexpected speech split");
+    }
+
     public static void main(String[] args) throws Exception {
+        String sentence = "a".repeat(83) + ".";
+        String shortPair = sentence + " " + "b".repeat(37);
+        expectParts(shortPair, shortPair);
+        expectParts(shortPair + "b", sentence, "b".repeat(38));
+        expectParts(sentence + " " + sentence, sentence, sentence);
+        String prefix = "x".repeat(500);
+        expectParts(prefix, prefix);
+        expectParts(prefix + "x", prefix, "x");
+        // Java counts UTF-16 units. Keep both halves of a supplementary character together.
+        expectParts("x".repeat(499) + "😀", "x".repeat(499), "😀");
+        expectParts("x".repeat(498) + "😀b", "x".repeat(498) + "😀", "b");
+        expectParts("   ");
+        expectParts("  Wait...  Really?!  ", "Wait...  Really?!");
         String two = "Your build finished successfully. Want me to walk you through what changed?";
         if (SpokenAudio.parts(two).size()!=1) throw new AssertionError();
         for (String s : new String[]{two, two+" "+two+" "+two, new String(new char[1050]).replace('\0','a')}) {

@@ -10,8 +10,11 @@ const other = { providerID: "ollama-side", id: "other" }
 const free = { providerID: "opencode", id: "free" }
 const question = "Continue this chat in the cloud?"
 
-async function fixture(next = free, root?: string) {
+async function fixture(next = free, root?: string, related?: "peer" | "child") {
   const info = session("ses_" + crypto.randomUUID(), desktop)
+  const second = session("ses_" + crypto.randomUUID(), other)
+  if (related === "child") second.parentID = info.id
+  let verification: (() => Promise<Response>) | undefined
   const location = { directory, project: { id: "project", directory, canonical: directory } }
   const writes: string[] = []
   const state = { busy: false, pending: "", info }
@@ -20,6 +23,8 @@ async function fixture(next = free, root?: string) {
     args: { sessionID: info.id },
     config: {
       animations: false,
+      // Event-driven session changes do not need background tab-layout writes.
+      tabs: { mode: related ? "off" : "auto" },
       keybinds: { "agent.cycle": "f6", "model.list": "f7", "session.compact": "f8", "model.cycle_favorite": "f4" },
     },
     fetch: async (url, request) => {
@@ -37,17 +42,24 @@ async function fixture(next = free, root?: string) {
             cost: ref === free ? [{ input: 0, output: 0 }] : [],
           })),
         })
-      if (path === "/api/session/active") return json({ data: state.busy ? { [info.id]: { type: "running" } } : {} })
-      if (path === "/api/session/" + info.id) return json({ data: info })
-      const action = path.split("/").at(-1)!
-      if (!path.startsWith("/api/session/" + info.id + "/")) return
-      if (["message", "permission", "form", "inbox"].includes(action))
+      if (path === "/api/session/active") {
+        if (verification) return verification()
+        return json({ data: state.busy ? { [info.id]: { type: "running" } } : {} })
+      }
+      if (second.parentID && path === "/api/session" && url.searchParams.get("parentID") === info.id)
+        return json({ data: [second], cursor: {} })
+      if (!path.startsWith("/api/session/")) return
+      const [, , , id, action] = path.split("/")
+      const target = [info, second].find((item) => item.id === id)
+      if (!target) return
+      if (!action) return json({ data: target })
+      if (request.method === "GET" && ["message", "permission", "form", "inbox"].includes(action))
         return json({ data: action === state.pending ? [{ id: "pending", type: "user" }] : [], cursor: {} })
       if (request.method !== "POST") return
       writes.push(action)
       const body = await request.json()
-      if (action === "model") info.model = body.model
-      if (action === "agent") info.agent = body.agent
+      if (action === "model") target.model = body.model
+      if (action === "agent") target.agent = body.agent
       if (action === "prompt") return json({ data: { id: body.id } })
       return new Response(null, { status: 204 })
     },
@@ -56,6 +68,23 @@ async function fixture(next = free, root?: string) {
     ...setup,
     writes,
     state,
+    second,
+    async confirmAndHold() {
+      const reply = Promise.withResolvers<Response>()
+      verification = () => {
+        verification = undefined
+        return reply.promise
+      }
+      setup.mockInput.pressEnter()
+      await setup.waitFor(() => !verification)
+      return (busy?: string) => reply.resolve(json({ data: busy ? { [busy]: { type: "running" } } : {} }))
+    },
+    async expectRestored(warning: string) {
+      await setup.waitForFrame((frame) => frame.includes(warning) && frame.includes("keep my draft"))
+      const input = setup.renderer.currentFocusedRenderable
+      expect(input instanceof TextareaRenderable && input.plainText).toBe("keep my draft")
+      expect(writes).toEqual([])
+    },
     async start() {
       await setup.ready
       await setup.waitForFrame((frame) => frame.includes("Build · desktop"))
@@ -89,6 +118,44 @@ test("a cloud agent asks before mutating the session, restores the draft on Esca
   await setup.waitFor(() => setup.writes.includes("prompt"))
   expect(setup.writes).toEqual(["model", "agent", "prompt"])
   expect(setup.state.info.model).toEqual(free)
+})
+
+test("visiting another chat and returning during cloud verification keeps the original draft", async () => {
+  await using setup = await fixture(free, undefined, "peer")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  const release = await setup.confirmAndHold()
+  function select(sessionID: string) {
+    setup.events.emit({
+      id: "evt_select_" + sessionID,
+      created: Date.now(),
+      type: "tui.session.select",
+      location: { directory },
+      data: { sessionID },
+    })
+  }
+  try {
+    select(setup.second.id)
+    const away = await setup.waitForFrame((frame) => frame.includes("Build · other"))
+    expect(away).not.toContain("keep my draft")
+    select(setup.state.info.id)
+    await setup.waitForFrame((frame) => frame.includes("Plan · free") || frame.includes("Build · desktop"))
+    expect(setup.writes).toEqual([])
+  } finally {
+    release()
+  }
+  await setup.expectRestored("chat or model changed")
+})
+
+test("a child starting work during cloud verification blocks the switch and restores the draft", async () => {
+  await using setup = await fixture(free, undefined, "child")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  const release = await setup.confirmAndHold()
+  release(setup.second.id)
+  await setup.expectRestored("queued work")
 })
 
 test("local to local agent switch stays on the same chat without a cloud dialog", async () => {
