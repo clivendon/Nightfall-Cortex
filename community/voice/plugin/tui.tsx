@@ -40,7 +40,7 @@ export default Plugin.define({
     const installed=()=>{
       try{return resolve("settings").larpcode_binary?.endsWith("/larpcode-community")}catch{return false}
     }
-    const setupHelp=()=>dialog.alert({title:"Enable Linux Voice",message:"In a terminal, run ~/.local/bin/larpcode-community --setup-voice to choose your microphone and headphones. Then press F9 here to train your voice."})
+    const setupHelp=()=>dialog.alert({title:"Voice controls · Setup needed",message:"Run this command in a terminal to choose your microphone and headphones.\n\n~/.local/bin/larpcode-community --setup-voice\n\nSetup leaves the mic off. Return here and choose F9 → Train my voice."})
     let stopped=false, running=false
     async function refresh(){
       if(running || stopped || (!existsSync(socket) && !state()) || !installed())return
@@ -56,10 +56,18 @@ export default Plugin.define({
       await refresh()
       if(on&&!existsSync(socket))throw new Error("Microphone unavailable")
     }
-    async function toggle(){
+    async function toggle(expected?:boolean){
       if(!installed()){await setupHelp();return}
       if(training())return
-      try{await power(!await query())}catch{notice("Couldn’t start voice. Check your built-in microphone.")}
+      try{
+        const current=await query()
+        if(stopped||training())return
+        if((!current&&existsSync(socket))||(expected!==undefined&&expected!==!!current)){
+          notice("Mic status changed or unavailable. Check F9 again.")
+          return
+        }
+        await power(!current)
+      }catch{notice("Couldn’t change microphone status. Check your voice setup.")}
     }
     async function train(practiceMode=false){
       if(!installed()){await setupHelp();return}
@@ -187,22 +195,24 @@ export default Plugin.define({
       if(!installed()){await setupHelp();return}
       if(training())return
       const d=await query("detail")
+      if(stopped||training())return
       let mode="Voice"
       try{mode=resolve("linked-session").mode===3?"local":"external"}catch{}
+      const needsMic="Choose Start microphone first"
       const options=[
-        {title:d?"Pause microphone":"Start microphone",value:"toggle",description:d?.status||"Listen for Hey Computer"},
+        {title:"Ask now",value:"ask",description:d?"Skip the wake phrase":needsMic},
         {title:"Train my voice",value:"train",description:"30 lines with a voice match test"},
         {title:"Practice my voice",value:"voice-practice",description:"6 new lines and 6 fresh checks. Compare before saving."},
         {title:"My training results",value:"results",description:d?.updates!=null?d.updates+" automatic updates on this PC":"Voice match scores and progress"},
-        {title:"Voice words",value:"words",description:"Teach or forget a name or phrase"},
+        {title:"Voice words",value:"words",description:d?"Teach or forget a name or phrase":needsMic},
+        {title:"Test speaking voice",value:"test",description:!d?needsMic:d.sound?"Selected headphones":"Choose Speak replies first"},
+        {title:d?"Pause microphone":"Start microphone",value:"toggle",description:d?.status||"Listen for the wake phrase"},
         {title:"Open voice chat",value:"open",description:"Linked to "+mode},
         {title:"Use this chat for voice",value:"link",description:"Keep its current model"},
         {title:"Use local Voice chat",value:"home",description:"Uses the local model in settings"},
       ]
       if(d)options.push(
-        {title:"Ask now",value:"ask",description:"Skip the wake phrase"},
         {title:"Last voice response",value:"detail",description:"Available briefly on this PC"},
-        {title:"Test speaking voice",value:"test",description:"Selected headphones"},
         {title:d.sound?"Silence replies":"Speak replies",value:"sound",description:"Headphones only"},
         {title:"Follow-up time",value:"follow",description:d.follow+" seconds"},
         {title:d.cue?"Silence wake chime":"Enable wake chime",value:"cue",description:""},
@@ -211,10 +221,12 @@ export default Plugin.define({
       )
       if(existsSync(root+"/identity/profile.json"))options.push({title:"Forget my voice",value:"forget",description:"Delete the local profile"})
       if(d?.approval)options.unshift({title:"Pending voice decision",value:"pending",description:"See the live code in the linked chat"})
-      const action=await dialog.select({title:"Voice controls   ·   "+(d?"Mic on":"Mic off"),options})
-      if(!action)return
+      const action=await dialog.select({title:"Voice controls · "+(d?"Mic on":"Mic off"),options})
+      if(!action||stopped||training())return
       try{
-        if(action==="toggle")await toggle()
+        if(!d&&["ask","words","test"].includes(action))notice("Mic off. Choose F9 → Start microphone first.")
+        else if(action==="test"&&!d?.sound)notice("Replies are muted. Choose F9 → Speak replies first.")
+        else if(action==="toggle")await toggle(!!d)
         else if(action==="words")await vocabulary()
         else if(action==="results")await dialog.alert({title:"Training results",message:await run(root+"/.venv/bin/python",["-IB",root+"/training_result.py"])})
         else if(action==="open"||action==="pending")await voiceChat()
@@ -232,7 +244,11 @@ export default Plugin.define({
           const choices=action==="voice"?[["Heart","voice-af_heart"],["Bella","voice-af_bella"],["Michael","voice-am_michael"],["Fenrir","voice-am_fenrir"],["Onyx","voice-am_onyx"]]:action==="wake"?[["Hey Computer","computer"],["Hey Jarvis","jarvis"]]:[["Wake word only","follow0"],["6 seconds","follow6"],["15 seconds","follow15"]]
           const choice=await dialog.select({title:"Voice settings",options:choices.map(([title,value])=>({title,value}))})
           if(choice)set(await query(choice))
-        }else set(await query(action))
+        }else{
+          const result=await query(action)
+          if(!result||result.error)notice(result?.error||"Voice isn’t responding. Check F9 again.")
+          else set(result)
+        }
       }catch{notice("Voice command could not finish. Try F9 again.")}
     }
     const active=()=>state()?.approval
@@ -261,7 +277,7 @@ export default Plugin.define({
     ctx.ui.slot({append:"prompt.footer.status",render:props=><Show when={props.sessionID}><Badge id={props.sessionID}/></Show>})
     ctx.keymap.layer(()=>({mode:"global",commands:[
       {id:"larpvoice.settings",title:"Voice controls",group:"Voice",palette:true,slash:{name:"voice"},bind:"f9",run:menu},
-      {id:"larpvoice.mic",title:"Toggle microphone",group:"Voice",palette:true,slash:{name:"mic"},run:toggle},
+      {id:"larpvoice.mic",title:"Toggle microphone",group:"Voice",palette:true,slash:{name:"mic"},run:()=>toggle()},
       {id:"larpvoice.train",title:"Train my voice",group:"Voice",palette:true,slash:{name:"trainvoice"},run:()=>train()},
       {id:"larpvoice.open",title:"Open voice chat",group:"Voice",palette:true,slash:{name:"voicechat"},run:voiceChat},
       {id:"larpvoice.link",title:"Link voice to this chat",group:"Voice",palette:true,slash:{name:"linkvoice"},run:()=>link(false)}

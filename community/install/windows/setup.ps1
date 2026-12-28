@@ -57,6 +57,10 @@ function Build-Id($Base) {
 
 function Install-Build($Source, $Root) {
     $files = Payload $Source
+    # Check new shortcut targets here. Older, pre-tray builds must still uninstall.
+    if (!$files.ContainsKey('app/sable-tray.ps1') -or !$files.ContainsKey('app/sable-relay.ico')) {
+        throw 'Missing tray or icon. Extract a complete Windows release.'
+    }
     $id = Build-Id $Source
     $dst = Join-Path $Root $id
     if (Test-Path -LiteralPath $dst) {
@@ -166,10 +170,16 @@ function Connect-Menu {
     exit $result
 }
 
-function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPath, $expected = $Marker) {
+function Tray-Arguments($build) {
+    return '-NoProfile -NonInteractive -STA -WindowStyle Hidden -File "' + $build + '\app\sable-tray.ps1"'
+}
+
+function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPath, $expected = $Marker, $trayPath = $null) {
     $owned = $false
     foreach ($build in $builds) {
-        if ($path -eq $connectPath) {
+        if ($trayPath -and $path -eq $trayPath) {
+            $owned = $link.TargetPath -eq $powershell -and $link.Arguments -eq (Tray-Arguments $build)
+        } elseif ($path -eq $connectPath) {
             $owned = $link.TargetPath -eq $powershell -and $link.Arguments -eq ('-NoProfile -File "' + $build + '\setup.ps1" -Connect')
         } elseif ($path -eq $remove) {
             $owned = $link.TargetPath -eq $powershell -and $link.Arguments -eq ('-NoProfile -File "' + $build + '\setup.ps1" -Uninstall')
@@ -182,12 +192,14 @@ function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPa
 }
 
 function Shortcut-Paths($programs, $desktop, $title) {
-    return @{
+    $paths = @{
         Start = Join-Path $programs "$title.lnk"
         Connect = Join-Path $programs "$title Connect.lnk"
         Remove = Join-Path $programs "Uninstall $title.lnk"
         Icon = Join-Path $desktop "$title.lnk"
     }
+    if ($title -eq $Name) { $paths.Tray = Join-Path $programs "$title Tray.lnk" }
+    return $paths
 }
 
 function Owned-Links($shell, $paths, $powershell, $builds, [switch]$Legacy) {
@@ -203,7 +215,7 @@ function Owned-Links($shell, $paths, $powershell, $builds, [switch]$Legacy) {
             $expected = if (!$Legacy) { $Marker }
                 elseif ([IO.Path]::GetFileNameWithoutExtension($paths.Start) -eq $PreviousName) { "$PreviousName per-user installer v1" }
                 else { $LegacyMarker }
-            Assert-Shortcut $link $path $paths.Remove $powershell $builds $paths.Connect $expected
+            Assert-Shortcut $link $path $paths.Remove $powershell $builds $paths.Connect $expected $paths.Tray
             $path
         } catch {
             # An unrelated old shortcut is outside Sable Relay's namespace. A conflict
@@ -217,13 +229,16 @@ function Write-Links($shell, $current, $legacy, $links, $powershell, $builds, $o
     foreach ($path in $links) {
         if (Test-Path -LiteralPath $path) {
             Assert-Plain $path
-            Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell $builds $current.Connect
+            Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell $builds $current.Connect $Marker $current.Tray
         }
         $link = $shell.CreateShortcut($path)
         $link.Description = $Marker
         $link.WorkingDirectory = $working
         $link.IconLocation = (Join-Path $build 'app\sable-relay.ico') + ',0'
-        if ($path -eq $current.Connect) {
+        if ($path -eq $current.Tray) {
+            $link.TargetPath = $powershell
+            $link.Arguments = Tray-Arguments $build
+        } elseif ($path -eq $current.Connect) {
             $link.TargetPath = $powershell
             $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Connect'
         } elseif ($path -eq $current.Remove) {
@@ -235,7 +250,7 @@ function Write-Links($shell, $current, $legacy, $links, $powershell, $builds, $o
         }
         $link.Save()
         Assert-Plain $path
-        Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell @($build) $current.Connect
+        Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell @($build) $current.Connect $Marker $current.Tray
     }
     # Keep every old shortcut until its replacement is installed and verified.
     foreach ($path in (Owned-Links $shell $legacy $powershell $builds -Legacy)) {
@@ -275,7 +290,7 @@ function Setup {
         Write-Host 'Sable Relay removed. Your profile and chats are unchanged.'
         return
     }
-    $links = @($current.Start, $current.Remove, $current.Connect)
+    $links = @($current.Start, $current.Remove, $current.Connect, $current.Tray)
     if ($owned -contains $current.Icon -or @($legacy | Where-Object { $old -contains $_.Icon }).Count -gt 0 -or
         (Read-Host 'Add a desktop shortcut too? [y/N]') -eq 'y') {
         $links += $current.Icon
@@ -284,6 +299,7 @@ function Setup {
     $build = Install-Build $PSScriptRoot $root
     Write-Links $shell $current $legacy $links $powershell $builds $old $build ([Environment]::GetFolderPath('UserProfile'))
     Write-Host 'Installed. Open Sable Relay from the Start menu.'
+    Write-Host 'For server controls, open Sable Relay Tray.'
     Write-Host 'For Android or Google apps, open Sable Relay Connect.'
 }
 

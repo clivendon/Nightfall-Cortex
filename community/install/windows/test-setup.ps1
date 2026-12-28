@@ -15,10 +15,20 @@ try {
     $bin = "$src/app/$Exe"
     $asset = "$src/app/assets/test file.txt"
     [IO.File]::WriteAllText($asset, 'hello')
+    [IO.File]::Copy("$PSScriptRoot/sable-tray.ps1","$src/app/sable-tray.ps1")
+    [IO.File]::WriteAllText("$src/app/sable-relay.ico", 'fixture icon')
     function Release($version) {
         [IO.File]::WriteAllText($bin, $version)
-        [IO.File]::WriteAllLines("$src/$Manifest", [string[]]@("$(Digest $bin)  app/$Exe","$(Digest $asset)  app/assets/test file.txt"))
+        $lines = @("$(Digest $bin)  app/$Exe","$(Digest $asset)  app/assets/test file.txt")
+        foreach ($name in @('sable-tray.ps1','sable-relay.ico')) {
+            $lines += "$(Digest (Join-Path $src "app/$name"))  app/$name"
+        }
+        [IO.File]::WriteAllLines("$src/$Manifest", [string[]]$lines)
     }
+    [IO.File]::WriteAllText($bin, 'legacy')
+    [IO.File]::WriteAllText("$src/$Manifest", "$(Digest $bin)  app/$Exe")
+    Assert ((Payload $src).Count -eq 1)
+    Rejected { Install-Build $src $root }
     Release 'first'
     [IO.File]::WriteAllText($bin,'tampered')
     Rejected { Install-Build $src $root }
@@ -77,6 +87,8 @@ try {
     Assert ($current.Connect -eq (Join-Path $programs 'Sable Relay Connect.lnk'))
     Assert ($current.Remove -eq (Join-Path $programs 'Uninstall Sable Relay.lnk'))
     Assert ($current.Icon -eq (Join-Path $desktop 'Sable Relay.lnk'))
+    Assert ($current.Tray -eq (Join-Path $programs 'Sable Relay Tray.lnk'))
+    Assert (!$legacy.Tray)
     Assert ($LegacyName -eq 'LarpCode Community')
     Assert ($Exe -eq 'larpcode-community.exe')
     $shell = [pscustomobject]@{ Items = @{} }
@@ -121,9 +133,16 @@ try {
     [IO.File]::Delete($current.Start)
     # The user edits a legacy shortcut after preflight. It must survive.
     $shell.CreateShortcut($legacy.Connect).Arguments = '-NoProfile -File "other.ps1" -Connect'
-    $newPaths = @($current.Start, $current.Connect, $current.Remove, $current.Icon)
+    $newPaths = @($current.Start, $current.Connect, $current.Remove, $current.Icon, $current.Tray)
     Write-Links $shell $current $groups $newPaths 'powershell.exe' $builds $old $second $work
-    Assert (@(Owned-Links $shell $current 'powershell.exe' @($second)).Count -eq 4)
+    Assert (@(Owned-Links $shell $current 'powershell.exe' @($second)).Count -eq 5)
+    $tray = $shell.CreateShortcut($current.Tray)
+    Assert ($tray.TargetPath -eq 'powershell.exe')
+    Assert ($tray.Arguments -ceq ('-NoProfile -NonInteractive -STA -WindowStyle Hidden -File "' + $second + '\app\sable-tray.ps1"'))
+    Assert ($tray.Arguments -notmatch 'ExecutionPolicy|RunAs')
+    $tray.Arguments += ' other'
+    Rejected { Owned-Links $shell $current 'powershell.exe' @($second) }
+    $tray.Arguments = Tray-Arguments $second
     Assert (![IO.File]::Exists($previous.Icon))
     Assert ($shell.CreateShortcut($current.Start).IconLocation -eq ((Join-Path $second 'app\sable-relay.ico') + ',0'))
     Assert ([IO.File]::Exists($legacy.Connect))
@@ -133,7 +152,7 @@ try {
     }
     # Reinstall without leaving duplicate shortcuts.
     Write-Links $shell $current $groups $newPaths 'powershell.exe' $builds @() $second $work
-    Assert ([IO.Directory]::GetFiles($programs).Length -eq 4)
+    Assert ([IO.Directory]::GetFiles($programs).Length -eq 5)
     Assert ([IO.Directory]::GetFiles($desktop).Length -eq 1)
     Remove-Builds $builds
     Assert (![IO.File]::Exists("$first/app/$Exe"))

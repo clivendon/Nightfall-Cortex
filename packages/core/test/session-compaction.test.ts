@@ -1527,12 +1527,12 @@ it.effect("a background summary waits for a response whose prompt is still cache
   }),
 )
 
-const smallSummary = Effect.fnUntraced(function* (finishes: typeof finishQueue, provider = "ollama", context = 12_288) {
+const smallSummary = Effect.fnUntraced(function* (finishes: typeof finishQueue, provider = "ollama", context = 12_288, id = "compact-test") {
   const session = yield* insertSession(Session.ID.create())
   const messages = [textUser("Preserve the task and its constraints"), textUser("Continue the work")]
   yield* storeMessages(session.id, messages)
   const local = SessionRunnerModel.resolved(
-    LanguageModel.make({ id: "compact-test", provider, route: OpenAIChat.route }),
+    LanguageModel.make({ id, provider, route: OpenAIChat.route }),
     {
       capabilities: resolved.capabilities,
       cost,
@@ -1575,6 +1575,7 @@ it.effect("small local compaction retries a truncated checkpoint once without ac
         type: "compaction",
         status: "completed",
         summary: "## Objective\n- manual summary",
+        metadata: { recent: "[User]: Continue the work" },
         tokens: { input: 20, output: 8, reasoning: 4, cache: { read: 6, write: 4 } },
       },
     ])
@@ -1599,5 +1600,80 @@ it.effect("small local compaction never retries content filters or nonlocal mode
     expect(requests).toHaveLength(1)
     expect((yield* smallSummary(["length"], "ollama", 65_536)).outcome.status).toBe("failed")
     expect(requests).toHaveLength(1)
+  }),
+)
+
+for (const firstTurn of [false, true]) {
+  it.effect(`small local checkpoint bounds an oversized tool chain after a retry (first turn=${firstTurn})`, () =>
+    Effect.gen(function* () {
+      const session = yield* insertSession(Session.ID.create())
+      const model = SessionRunnerModel.resolved(
+        LanguageModel.make({ id: "compact-test", provider: "ollama", route: OpenAIChat.route }),
+        { capabilities: resolved.capabilities, cost, limit: { context: 12_288, output: 8192 } },
+      )
+      const request = textUser("Check every module before shipping")
+      const chain = Array.from({ length: 40 }, (_, index) =>
+        Schema.decodeUnknownSync(SessionMessage.Assistant)({
+          id: SessionMessage.ID.create(),
+          type: "assistant",
+          agent: Agent.defaultID,
+          model: { id: "compact-test", providerID: "ollama" },
+          content: [
+            {
+              type: "tool",
+              id: "call_" + index,
+              name: "read",
+              state: {
+                status: "completed",
+                input: { file: "module-" + index },
+                content: [{ type: "text", text: "result-" + index + " " + "x".repeat(1200) }],
+              },
+              time: { created: 0 },
+            },
+          ],
+          time: { created: 0, completed: 0 },
+        }),
+      )
+      const messages = firstTurn ? [request, ...chain] : [textUser("Earlier question"), request, ...chain]
+      yield* storeMessages(session.id, messages)
+      const service = yield* SessionCompaction.Service
+      yield* service.transform((editor) => editor.configure({ buffer: "20%", keep: 15_000, precompute: false }))
+      requests = []
+      finishQueue = ["length", "stop"]
+      const result = yield* service
+        .compact({ reason: "auto", context: { ...loaded(session, messages), model } })
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              finishQueue = []
+            }),
+          ),
+        )
+      expect(result).toEqual({ status: "completed" })
+      expect(requests).toHaveLength(2)
+      const store = yield* SessionStore.Service
+      const history = yield* store.context(session.id)
+      const checkpoint = history[0]
+      if (checkpoint?.type !== "compaction" || checkpoint.status !== "completed") throw Error("No checkpoint")
+      const recent = String(checkpoint.metadata?.recent ?? "")
+      const next = SessionCompaction.estimatePrompt({ ...loaded(session, history), model })
+      expect(next.estimated).toBeLessThan(Math.floor(model.limit.context * 0.8))
+      expect(recent).toContain("module-39")
+      expect(recent).toContain("result-39")
+      expect(recent).not.toContain("result-0 ")
+      expect(JSON.stringify(requests[1].messages)).toContain(request.text)
+      expect(checkpoint.summary).not.toContain("TRUNCATED")
+    }),
+  )
+}
+
+it.effect("small local Gemma summaries reserve output for the checkpoint only", () =>
+  Effect.gen(function* () {
+    for (const provider of ["ollama", "ollama-side", "remote"]) {
+      yield* smallSummary(["stop"], provider, 12_288, "gemma4:26b")
+      expect(requests[0].providerOptions?.reasoningEffort).toBe(provider === "remote" ? undefined : "none")
+    }
+    yield* smallSummary(["stop"], "ollama", 12_288, "other:3b")
+    expect(requests[0].providerOptions?.reasoningEffort).toBeUndefined()
   }),
 )

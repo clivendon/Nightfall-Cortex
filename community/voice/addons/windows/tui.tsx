@@ -74,6 +74,119 @@ function replyFor(messages:readonly any[], expected?:string) {
   return {text:brief(text)}
 }
 
+// Match Linux's line order and three rotating practice sets. These are
+// local reading exercises, never commands to a chat or a permission handler.
+const trainingLines = [
+  "Hey computer, check how my game is running today.",
+  "I use my headphones to talk with my friends.",
+  "Tell me what happened in the last few minutes.",
+  "Please check my permissions and tell me what needs approval.",
+  "Hey computer, can you hear me now?",
+  "Confirm number eight four two six.",
+  "Hey computer, what time is it?",
+  "Tell Sable to check my game logs and explain what happened.",
+  "How hot is my graphics card?",
+  "Reject number five three nine seven.",
+  "I had a good day and now I just want to play for a while.",
+  "Confirm number six three five nine.",
+  "Could you say that again a little more slowly this time?",
+  "What time is it?",
+  "Hey computer, see why my audio keeps cutting out during the game.",
+  "Confirm number four six one nine.",
+  "Read the last answer.",
+  "I am sitting at my desk and speaking in my usual voice.",
+  "Reject number two eight five seven.",
+  "Check my permissions.",
+  "Can you hear me?",
+  "How much memory do both graphics cards have left?",
+  "Confirm number seven two four nine.",
+  "Check my game logs.",
+  "Set the lights on my computer to blue, please.",
+  "Reject number one five eight six.",
+  "What day is it?",
+  "Tell me which program is using the most memory.",
+  "Confirm number nine four seven two.",
+  "Hey computer, could you look into why my game closed?",
+]
+const practiceSets = [
+  [
+    "Can you look through those logs and tell me what went wrong?",
+    "How's it running?",
+    "Two five zero eight.",
+    "I want to hear the game in my headphones while I'm on a call.",
+    "Check my audio.",
+    "Seven nine three one.",
+    "Let me know when the tests are done so I can try it.",
+    "Is it ready?",
+    "Four six nine zero.",
+    "Which app is using the most memory right now?",
+    "Check my headset.",
+    "One eight five three.",
+  ],
+  [
+    "Keep this running while I switch over to my other screen.",
+    "Read that again.",
+    "Six zero four three.",
+    "Take a look at the latest changes before you run the tests.",
+    "What's the temperature?",
+    "Nine two eight five.",
+    "Check the settings I used the last time this worked.",
+    "Are we recording?",
+    "Seven three two four.",
+    "How do I get back to the chat I was working on?",
+    "How much space is left?",
+    "Zero five six one.",
+  ],
+  [
+    "Can you check if my clip has any sound this time?",
+    "Can you pause?",
+    "Three four one seven.",
+    "Tell me which program is keeping my graphics card busy.",
+    "Any updates?",
+    "Five eight six two.",
+    "Give me a short version of what you found in the logs.",
+    "What's my next step?",
+    "Eight one two nine.",
+    "Could you tell me if the microphone is picking up the video?",
+    "Say it again.",
+    "Six four three eight.",
+  ]
+]
+
+type RoundScore = {
+  rounds:number
+  baseline:number
+  last:number
+  check:number
+  corrected:number
+  retries:number
+  recovered:number
+}
+type VoicePrefs = {
+  words:string[][]
+  training?:RoundScore
+  practice?:RoundScore
+  // Older releases saved an incomparable four-line practice score.
+  rounds?:number
+  last?:number
+}
+
+function compareLine(text:string) {
+  const digits=["zero","one","two","three","four","five","six","seven","eight","nine"]
+  return text.toLowerCase().replace(/['’]/g,"").replace(/[0-9]/g,n=>" "+digits[Number(n)]+" ")
+    .replace(/[^a-z]+/g," ").trim()
+}
+
+function scoreText(score:RoundScore, total:number, previous?:RoundScore) {
+  const label=total===30?"Training":"Practice"
+  const change=score.last-score.baseline
+  const delta=change>0?"+"+change:String(change)
+  const first=label+" "+score.rounds+" · First try "+score.last+"/"+total
+  const prior=previous?" · Previous "+previous.last+"/"+total:""
+  return first+prior+"\nBaseline "+score.baseline+"/"+total+" ("+delta+") · Final checks "+score.check+"/"+(total===30?10:6)+
+    "\nWith Voice words "+score.corrected+"/"+total+" · Retries "+score.retries+" · Recovered "+score.recovered
+}
+
 export default Plugin.define({
   id:"larpcode-voice-windows",
   setup(ctx) {
@@ -102,7 +215,7 @@ export default Plugin.define({
     createEffect(()=>{const id=here(); if(bound && id!==bound) stop()})
     onCleanup(()=>{closed=true; stop()})
 
-    function audio(out?:string) {
+    function audio(out?:string, line?:string) {
       const listening=out===undefined
       setStatus(listening?"Starting mic…":"Speaking")
       return new Promise<string>((resolve,reject)=>{
@@ -115,7 +228,7 @@ export default Plugin.define({
         proc.stdout.on("data",part=>{
           data+=part
           if(data.length>16384) proc.kill()
-          if(child===proc && listening && /^READY\r?\n/.test(data)) setStatus("Listening…")
+          if(child===proc && listening && /^READY\r?\n/.test(data)) setStatus(line?"Listening · "+line:"Listening…")
         })
         proc.stdin.on("error",()=>{})
         proc.on("error",()=>reject(Error("Couldn’t start Windows PowerShell.")))
@@ -164,7 +277,7 @@ export default Plugin.define({
     }
     // Terminal storage contains only deliberate corrections and aggregate scores.
     const [prefs,save]=ctx.storage.store("windows-voice-v1",{
-      initial:{words:[] as string[][],rounds:0,last:0}
+      initial:{words:[]} as VoicePrefs
     })
     function term(s:string) {
       const blocked=/\b(yes|no|not|never|dont|stop|cancel|deny|allow|approve|confirm|permission|reject|delete|remove|run|install|publish|upload|send|password|secret|token|pin|cloud|offline|online|local|zero|one|two|three|four|five|six|seven|eight|nine)\b/i
@@ -197,40 +310,95 @@ export default Plugin.define({
       if(!closed && await dialog.confirm({title:"Save this correction on this PC?",message:a+" → "+b}))
         await save(d=>{d.words=[...d.words.filter(([key])=>key!==a),[a,b]]})
     }
-    async function practice(ticket:number) {
-      const prompts=["Can you hear me now","Show me the last answer","How much memory is free","Tell me when the tests finish"]
-      const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z]+/g," ").trim()
+    async function practice(ticket:number, mode:"train"|"practice") {
+      const key=mode==="train"?"training":"practice"
+      const previous=prefs[key]
+      const rounds=previous?.rounds??0
+      const lines=mode==="train"?trainingLines:practiceSets[rounds%practiceSets.length]!
+      const phase=mode==="train"?20:6
+      const label=mode==="train"?"Train my voice":"Practice my voice"
       const dialog=ctx.ui.dialog
-      let score=0
-      for(const [i,phrase] of prompts.entries()) {
-        if(ticket!==generation) return
-        setStatus("Practice")
-        if(!await dialog.confirm({title:"Practice "+(i+1)+" of 4 · Enter, then wait for Listening",message:phrase})) return
+      const current=()=>!closed && ticket===generation
+      const score:RoundScore={rounds:rounds+1,baseline:0,last:0,check:0,corrected:0,retries:0,recovered:0}
+      if(!await dialog.confirm({title:label+" · "+lines.length+" lines",
+        message:"Windows checks dictation locally. This does not identify your voice. Even approval phrases are only practice. Nothing goes to chat. You can save scores at the end or press Esc to discard.",
+        label:{confirm:"Start",cancel:"Cancel"}})) return
+      for(const [i,phrase] of lines.entries()) {
+        const progress=(i<phase?"Practice ":"Check ")+(i+1)+" of "+lines.length
         let first=true
-        while(ticket===generation) {
-          const text=await audio()
-          if(ticket!==generation) return
-          setStatus("Practice")
-          const ok=normalize(phrase)===normalize(text)
-          if(ok && first) score++
-          first=false
-          const next=await dialog.select({title:(ok?"Matched":"Heard")+" · "+text,
-            options:[{title:"Continue",value:"next",description:phrase},{title:"Try again",value:"retry",description:phrase}]})
-          if(!next) return
+        while(current()) {
+          setStatus(progress)
+          if(!await dialog.confirm({title:progress+" · Read after Listening",message:phrase,
+            label:{confirm:"Record",cancel:"Discard round"}}) || !current()) return
+          let heard=""
+          try { heard=await audio(undefined,phrase) }
+          catch(e) {
+            if(!current()) return
+            if(!(e instanceof Error) || e.message!==speechError(true,13)) throw e
+          }
+          if(!current()) return
+          setStatus(progress)
+          const expected=compareLine(phrase)
+          const matched=compareLine(heard)===expected
+          const revised=compareLine(correct(heard))===expected
+          if(first) {
+            if(matched) { score.last++; if(i>=phase) score.check++ }
+            if(revised) score.corrected++
+          } else if(matched) score.recovered++
+          if(matched) break
+          const preview=heard.replace(/[\u0080-\u009f\u202a-\u202e\u2066-\u2069]/g," ").slice(0,110)
+          const next=await dialog.select({title:preview?"Heard · "+preview:"No speech detected",
+            options:[
+              {title:"Try again",value:"retry",description:phrase},
+              {title:"Continue",value:"next",description:revised?"Voice words matched the line":"Keep the first-try miss"},
+              {title:"Discard round",value:"cancel"},
+            ]})
+          if(!current()) return
           if(next==="next") break
+          if(next!=="retry") return
+          first=false
+          score.retries++
         }
+        if(!current()) return
       }
-      if(ticket!==generation) return
-      const last=prefs.rounds?" Previous round "+prefs.last+"/4.":""
-      await save(d=>{d.rounds++; d.last=score})
-      await dialog.alert({title:"Practice dictation",message:"First try "+score+"/4."+last+" Only the score is saved. Use Voice words to teach a name."})
+      score.baseline=previous?.baseline??score.last
+      if(!current() || !await dialog.confirm({title:"Save scores on this PC?",message:scoreText(score,lines.length,previous)+
+        "\nOnly scores are saved. No recordings or transcripts.",label:{confirm:"Save scores",cancel:"Discard"}}) || !current()) return
+      await save(d=>{d[key]=score})
+      if(!current()) return
+      notice("Scores saved. Open My training results to review them.")
+      if(score.last<lines.length && await dialog.confirm({title:"Did Windows miss a name?",
+        message:"Voice words lets you type a correction for future drafts. Nothing is added automatically.",
+        label:{confirm:"Voice words",cancel:"Done"}}) && current()) await words()
+    }
+    async function results() {
+      const text=[]
+      if(prefs.training) text.push(scoreText(prefs.training,30))
+      if(prefs.practice) text.push(scoreText(prefs.practice,12))
+      if(!text.length) text.push("No saved scores yet. Choose Train my voice or Practice my voice.")
+      else text.push("The baseline is your first saved round. These are Windows dictation scores, not voice identification.")
+      await ctx.ui.dialog.alert({title:"My training results",message:text.join("\n\n")})
+    }
+    async function forget(ticket:number) {
+      if(!await ctx.ui.dialog.confirm({title:"Forget training scores?",
+        message:"Delete training and practice scores on this PC. Keep Voice words and all chats.",
+        label:{confirm:"Delete scores",cancel:"Cancel"}}) || closed || ticket!==generation) return
+      await save(d=>{
+        delete d.training
+        delete d.practice
+        delete d.rounds
+        delete d.last
+      })
+      notice("Training scores removed. Voice words kept.")
     }
     async function act(mode="dictate") {
       if(busy) {stop();notice("Voice stopped. Any submitted task stays in the chat.");return}
       busy=true
       const ticket=++generation
       try {
-        if(mode==="practice") {await practice(ticket);return}
+        if(mode==="train" || mode==="practice") {await practice(ticket,mode);return}
+        if(mode==="results") {await results();return}
+        if(mode==="forget") {await forget(ticket);return}
         if(mode==="words") {await words();return}
         if(mode==="test") {await audio("Your voice output is working.");return}
         if(mode==="mic") {
@@ -261,8 +429,8 @@ export default Plugin.define({
         if(target(id)!==key) {notice("Chat changed. Nothing sent.");return}
         setStatus("Review")
         const text=(await ctx.ui.dialog.prompt({
-          title:"Send with "+saved.agent+"? · Enter to send · Esc to discard", value:draft,
-          description:(draft===heard?"":"Voice words applied · ")+model.providerID+" / "+model.id+(model.variant?" / "+model.variant:"")+" · May send text online. "+(mode==="quiet"?"Text reply only.":"Speaks on your default output.")
+          title:"Voice draft · "+saved.agent+" · Enter to send · Esc to discard", value:draft,
+          description:(draft===heard?"":"Voice words applied · ")+model.providerID+" / "+model.id+(model.variant?" / "+model.variant:"")+" · Sending may share this text online. "+(mode==="quiet"?"Text reply only.":"Windows will read the reply aloud.")
         }))?.trim()
         if(ticket!==generation || !text) return
         const current=await ctx.client.session.get({sessionID:id})
@@ -280,14 +448,17 @@ export default Plugin.define({
     }
     async function menu() {
       if(busy) return act()
-      const choice=await ctx.ui.dialog.select({title:"Windows Voice",options:[
-        {title:"Dictate and hear the reply",value:"dictate",description:"F9 · Review before sending"},
+      const choice=await ctx.ui.dialog.select({title:"Voice controls · Mic off",options:[
+        {title:"Ask now",value:"dictate",description:"Dictate and hear the reply · /dictate"},
+        {title:"Train my voice",value:"train",description:"30 lines to check Windows dictation"},
+        {title:"Practice my voice",value:"practice",description:"6 practice lines and 6 checks · Compare before saving"},
+        {title:"My training results",value:"results",description:"Dictation scores and progress"},
+        {title:"Voice words",value:"words",description:"Teach or forget a name or phrase"},
+        {title:"Test speaking voice",value:"test",description:"Uses Windows default output"},
+        {title:"Test microphone",value:"mic",description:"Check one line without sending it"},
         {title:"Dictate with a text reply",value:"quiet"},
         {title:"Read the last reply",value:"read"},
-        {title:"Practice dictation",value:"practice",description:prefs.rounds?"Last score "+prefs.last+"/4 · No chat messages":"Four lines for a local speech check"},
-        {title:"Voice words",value:"words",description:"Teach or remove name corrections"},
-        {title:"Test microphone",value:"mic",description:"Shows one line without sending it"},
-        {title:"Test speaking voice",value:"test",description:"Uses Windows default output"}
+        {title:"Forget my voice",value:"forget",description:"Remove training scores from this PC · Keep saved words"}
       ]})
       if(choice && !closed && !busy) await act(choice)
     }
@@ -295,8 +466,9 @@ export default Plugin.define({
     ctx.ui.slot({append:"home.footer.status",render:badge})
     ctx.ui.slot({append:"prompt.footer.status",render:props=>props.sessionID?badge():null})
     ctx.keymap.layer(()=>({mode:"global",commands:[
-      {id:"voice.windows.dictate",title:"Dictate or stop speech",group:"Voice",palette:true,bind:"f9",run:()=>act()},
-      {id:"voice.windows.menu",title:"Windows Voice",group:"Voice",palette:true,slash:{name:"voice"},run:menu},
+      {id:"voice.windows.dictate",title:"Dictate or stop speech",group:"Voice",palette:true,slash:{name:"dictate"},run:()=>act()},
+      {id:"voice.windows.menu",title:"Voice controls",group:"Voice",palette:true,bind:"f9",slash:{name:"voice"},run:menu},
+      {id:"voice.windows.train",title:"Train my voice",group:"Voice",palette:true,slash:{name:"trainvoice"},run:()=>act("train")},
       {id:"voice.windows.read",title:"Read last reply",group:"Voice",palette:true,slash:{name:"readreply"},run:()=>act("read")}
     ]}))
   }

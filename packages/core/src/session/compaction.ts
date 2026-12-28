@@ -482,14 +482,14 @@ export const layer = Layer.effect(
     ): Effect.fn.Return<Result, Failure> {
       const context = trigger.context
       const messages = background?.messages ?? context.messages
-      const split = splitConversation(messages, keep)
+      const window = inputWindow(context.model.limit)
+      const smallLocal = localID(context.model.ref.providerID) && window > 0 && window <= 32_768
+      const split = splitConversation(messages, keep, smallLocal && !background ? tailLimit(budget) : undefined)
       if (split === undefined) return yield* Effect.fail(NOTHING_TO_COMPACT)
       // A background summary covers all of its messages; what follows them is kept when it is swapped in.
       const keepID = background ? undefined : split.keepID
 
       const previous = previousCompaction(messages)
-      const window = inputWindow(context.model.limit)
-      const smallLocal = localID(context.model.ref.providerID) && window > 0 && window <= 32_768
       const template = buildPrompt(previous !== undefined, previous?.summary.includes(LEGACY_HEADING) ?? false)
       const prompt = smallLocal
         ? template + "\n\nKeep the entire checkpoint under 350 words. Prioritize unfinished work."
@@ -1026,17 +1026,25 @@ const transcript = (context: SessionContext.Loaded, messages: ReadonlyArray<Sess
  * The newest messages within `keep` tokens, from `keepID` on, are kept verbatim beside the summary.
  * Undefined when there is nothing to compact.
  */
-const splitConversation = (messages: ReadonlyArray<SessionMessage.Info>, keep: number) => {
+const splitConversation = (messages: ReadonlyArray<SessionMessage.Info>, keep: number, cap?: number) => {
   const entries = messages.flatMap((message) => {
     const text = SessionRecentText.messageToText(message)
     return text ? [{ message, text }] : []
   })
   if (entries.length === 0) return undefined
 
-  const first = entries[recentStart(entries, keep, previousCompaction(messages))]
-  return {
-    keepID: first?.message.id,
-  }
+  const start = recentStart(entries, keep, previousCompaction(messages))
+  if (cap === undefined) return { keepID: entries[start]?.message.id }
+
+  // A single tool chain can exceed a local window. Keep whole user exchanges when possible,
+  // otherwise split between stored assistant messages (each call and its result stay together).
+  // The displaced prefix still goes into the summary. Allow one token for separators and rounding.
+  const boundary = oldestToDrop(entries, (entry) => Token.estimate(entry.text) + 1, cap)
+  // A lone exchange normally has no retained text. If oversized, preserve its newest tool
+  // results too, since shortening the summary input can discard all tool output.
+  if (boundary === 0 || (start < entries.length && boundary <= start)) return { keepID: entries[start]?.message.id }
+  const user = entries.findIndex((entry, index) => index >= boundary && entry.message.type === "user")
+  return { keepID: entries[user < 0 ? boundary : user]?.message.id }
 }
 
 /** The request without the retained tail, which starts at the message with ID `from`. */

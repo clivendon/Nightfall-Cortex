@@ -56,6 +56,8 @@ GUIDES = {
 1. Double-click Install.cmd in the extracted folder.
 2. Press Y then Enter for a desktop shortcut, or Enter to skip it.
 3. Open Start and choose Sable Relay. The Connect shortcut is for phone setup.
+Optional: open Sable Relay Tray from Start and right-click the icon by the clock.
+The tray and installer need permission to run unsigned PowerShell scripts.
 If Windows blocks setup, follow your device policy. If permitted, you can
 open the app folder and run larpcode-community.exe directly.
 """,
@@ -63,6 +65,8 @@ open the app folder and run larpcode-community.exe directly.
 1. Open a terminal in the extracted folder and run bash install.sh.
 2. Open Sable Relay in your application menu or run ~/.local/bin/larpcode-community.
 For voice setup, see app/community/voice/docs/install.md.
+Optional: open Sable Relay Tray in the application menu for server controls.
+For requirements, see app/community/install/linux/README.md.
 """,
 }
 FIRST = """
@@ -71,6 +75,9 @@ Pick a model marked Kilo (no account) if available. Type a message
 and press Enter. A reply means you are ready to go.
 If the chat is already open, type /cloud to see your choices.
 Cloud providers can receive your chat and may set limits or fees.
+
+Quit tray only hides the icon. Stop server disconnects phones and may interrupt
+work. Finish tasks and close the app and tray before installing an update.
 
 Optional setup
 Run models on this PC with Ollama. See app/community/MODELS.md.
@@ -111,13 +118,22 @@ def members(platform, executable):
     for name in ('LICENSE','THIRD_PARTY_NOTICES.md','community/PHONE.md','community/android/README.md','community/MODELS.md','community/ENGINES.md','community/BENCH.md','community/bench_local.py'):
         yield 'app/' + name, source(name, windows), 0o644
     yield icon(windows)
-    for name in PROJECTS:
-        path = 'community/projects/' + name
-        yield 'app/' + path, source(path, windows), 0o755 if name == 'project.py' else 0o644
+    if windows:
+        yield 'app/sable-tray.ps1', source('community/install/windows/sable-tray.ps1', windows=True), 0o644
+    else:
+        for name in ('tray.py', 'control.py', 'konsole.py'):
+            path = 'community/install/linux/tray/' + name
+            yield 'app/' + path, source(path), 0o644
+    guide = f'community/install/{platform}/README.md'
+    yield 'app/' + guide, source(guide, windows), 0o644
     for name in INTEGRATIONS:
         path = 'community/integrations/' + name
         yield 'app/' + path, source(path, windows), 0o755 if name == 'google.py' else 0o644
     if not windows:
+        # The optional checkpoint helper relies on Linux directory descriptors.
+        for name in PROJECTS:
+            path = 'community/projects/' + name
+            yield 'app/' + path, source(path), 0o755 if name == 'project.py' else 0o644
         for name in VOICE:
             path = 'community/voice/' + name
             executable_script = name in ('setup.sh', 'src/kokoro/speak') or name.startswith('scripts/')

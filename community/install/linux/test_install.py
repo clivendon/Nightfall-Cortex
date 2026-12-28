@@ -29,6 +29,7 @@ class Installer(unittest.TestCase):
         self.root = self.home / '.local/opt/larpcode-community'
         self.menu = self.home / '.local/share/applications/larpcode-community.desktop'
         self.connect = self.menu.with_name('larpcode-community-connect.desktop')
+        self.tray = self.menu.with_name('larpcode-community-tray.desktop')
         self.cmd = self.home / '.local/bin/larpcode-community'
         self.env = dict(HOME=str(self.home), PATH='/usr/bin:/bin', LANG='C.UTF-8')
         (self.app / 'sable-relay.png').write_bytes(b'fixture')
@@ -123,6 +124,46 @@ class Installer(unittest.TestCase):
         self.connect.write_text('unrelated')
         self.run_cli('bash', self.install, ok=False)
         self.assertEqual(self.connect.read_text(), 'unrelated')
+        self.assertFalse(self.cmd.exists())
+
+    def test_tray_rollback_and_remove(self):
+        self.run_cli('bash', self.install)
+        self.assertFalse(self.tray.is_symlink())
+        self.run_cli(self.cmd, '--tray', ok=False)
+        folder = self.app / 'community/install/linux/tray'
+        folder.mkdir(parents=True)
+        (folder / 'tray.py').write_text('print("test tray")\n')
+        self.publish('v2')
+        self.run_cli('bash', self.install, ok=False)
+        self.assertEqual(self.run_cli(self.cmd), 'v1')
+        for name in ('control.py', 'konsole.py'):
+            (folder / name).touch()
+        self.publish('v2')
+        self.run_cli('bash', self.install)
+        self.assertEqual(self.run_cli(self.cmd), 'v2')
+        deps = all(shutil.which(x, path=self.env['PATH']) for x in ('systemd-run', 'gio'))
+        if deps:
+            deps = subprocess.run(['python3', '-IB', '-c', 'import PyQt6.QtWidgets, psutil'],
+                                  env=self.env, capture_output=True).returncode == 0
+        if deps:
+            self.assertIn('Name=Sable Relay Tray\n', self.tray.read_text())
+            self.assertIn('Terminal=false', self.tray.read_text())
+            self.assertIn('" --tray', self.tray.read_text())
+            if shutil.which('desktop-file-validate'):
+                self.run_cli('desktop-file-validate', self.tray)
+            self.assertEqual(self.run_cli(self.cmd, '--tray'), 'test tray')
+        self.run_cli(self.cmd, '--rollback')
+        self.assertEqual(self.run_cli(self.cmd), 'v1')
+        self.assertFalse(self.tray.is_symlink())
+        self.run_cli('bash', self.install)
+        self.run_cli(self.cmd, '--uninstall')
+        self.assertFalse(self.tray.is_symlink())
+
+    def test_tray_collision(self):
+        self.tray.parent.mkdir(parents=True)
+        self.tray.write_text('unrelated')
+        self.run_cli('bash', self.install, ok=False)
+        self.assertEqual(self.tray.read_text(), 'unrelated')
         self.assertFalse(self.cmd.exists())
 
     def test_bad_upgrade_keeps_active_copy(self):

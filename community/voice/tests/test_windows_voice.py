@@ -1,4 +1,6 @@
 """Offline Windows voice tests. Stub the terminal and both Windows speech devices."""
+import ast
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,8 +35,25 @@ function host(platform="win32"){
     model:{current:()=>({providerID:"home",modelID:"test",variant:h.variant})},router:{current:()=>({type:"session",sessionID:h.tid})},
     toast:{show:o=>h.notices.push(o.message)},slot:()=>{},dialog:{
       prompt:async o=>{h.edits.push(o);h.change?.(info);return h.entry?h.entry.shift():h.draft},
-      confirm:async o=>{if(h.echoPrompt) h.transcript=o.message;return true},
-      select:async o=>o.title==="Saved voice words"?h.word:o.title==="Windows Voice"?h.menu:"next",alert:async o=>{h.alert=o.message}}},
+      confirm:async o=>{
+        if(o.label?.confirm==="Record"){
+          h.lines??=[]
+          h.lines.push(o.message)
+          if(h.echoPrompt) h.transcript=h.recognize?.(o.message,h.mic)??o.message
+        }
+        if(o.label?.confirm==="Save scores") h.review=o.message
+        if(o.label?.confirm==="Voice words") return !!h.teach
+        return h.confirm?.(o)??true
+      },
+      select:async o=>{
+        if(o.title.startsWith("Voice controls")){
+          h.menuItems=o.options.map(q=>q.value)
+          if(h.menu!==undefined)assert(h.menuItems.includes(h.menu))
+          return h.menu
+        }
+        if(o.title==="Saved voice words")return h.word
+        return h.retries?.shift()??"next"
+      },alert:async o=>{h.alert=o.message}}},
     client:{session:{get:async()=>h.remote||info,prompt:async r=>{h.sent.push(r);return {type:"user",id:"turn",sessionID:r.sessionID}}}}}
   function spawn(file,args,opts){
     assert.match(file,/WindowsPowerShell.*powershell\.exe$/)
@@ -62,7 +81,7 @@ function host(platform="win32"){
     src+";return load()")({define:x=>x},v=>[()=>v,x=>{v=x;h.status=x}],f=>cleanup=f,spawn,win32,{platform,env:{}},
     f=>{tick=f;return 1},()=>{tick=undefined},f=>{effect=f;f()})
   plugin.setup(ctx)
-  h.run=(k="f9")=>h.commands.find(c=>c.bind===k || c.slash?.name===k).run()
+  h.run=(k="dictate")=>h.commands.find(c=>c.bind===k || c.slash?.name===k).run()
   h.poll=async()=>{effect?.();tick?.();await new Promise(r=>setImmediate(r))}
   h.close=()=>cleanup()
   h.result=(id="turn",answer="Done.")=>[
@@ -82,6 +101,26 @@ class WindowsVoice(unittest.TestCase):
         p = subprocess.run(["node","--input-type=module"],input=HARNESS+check,cwd=WINDOWS,
                            capture_output=True,text=True,timeout=10)
         self.assertEqual(p.returncode,0,p.stderr[-1400:])
+    def test_f9_opens_voice_menu_without_starting_microphone(self):
+        self.js("""
+const h=host()
+const bound=h.commands.filter(c=>c.bind==="f9")
+assert.equal(bound.length,1)
+assert.equal(bound[0].slash.name,"voice")
+h.menu=undefined
+await h.run("f9")
+assert.deepEqual(h.menuItems.slice(0,5),["dictate","train","practice","results","words"])
+assert(h.menuItems.includes("forget"))
+assert.equal(h.mic,0)
+assert.equal(h.edits.length,0)
+assert.equal(h.sent.length,0)
+h.menu="dictate"
+h.draft=undefined
+await h.run("f9")
+assert.equal(h.mic,1)
+assert.equal(h.edits.length,1)
+assert.equal(h.sent.length,0)
+""")
     def test_device_tests_and_inert_startup(self):
         self.js("""
 assert.equal(host("linux").commands,undefined)
@@ -116,7 +155,8 @@ const h=host()
 h.draft="Edited untrusted ' $(demo) & |"
 await h.run()
 assert.equal(h.edits[0].value,h.transcript)
-assert.match(h.edits[0].title,/build/)
+assert.match(h.edits[0].title,/^Voice draft .*build .*Enter to send .*Esc to discard/)
+assert.match(h.edits[0].description,/Sending may share this text online/)
 assert.match(h.edits[0].description,/home \/ test/)
 assert.deepEqual(h.sent,[{sessionID:"demo",text:h.draft}])
 h.messages=h.result("old")
@@ -162,7 +202,7 @@ for(const op of ["hotkey","dispose"]){
  h.hang=true
  const pending=h.run()
  await h.poll()
- if(op==="hotkey") await h.run(); else h.close()
+ if(op==="hotkey") await h.run("f9"); else h.close()
  await pending
  assert(h.killed && !h.sent.length && !h.edits.length)
 }
@@ -180,7 +220,7 @@ const h=host()
 h.echoPrompt=true
 h.menu="practice"
 await h.run("voice")
-assert(h.mic===4 && !h.sent.length && h.prefs.last===4 && h.prefs.rounds===1)
+assert(h.mic===12 && !h.sent.length && h.prefs.practice.last===12 && h.prefs.practice.rounds===1)
 assert(!JSON.stringify(h.prefs).includes("memory"))
 h.menu="words"; h.word="+new";h.entry=["penguin","PengVIn"]
 await h.run("voice")
@@ -195,6 +235,127 @@ h.word="penguin"
 await h.run("voice")
 assert.deepEqual(h.prefs.words,[])
 """)
+    def test_same_linux_lines_and_rotating_checks(self):
+        def literal(file, name):
+            result = ()
+            for statement in ast.parse((ROOT / "src" / file).read_text()).body:
+                if isinstance(statement, ast.Assign) and getattr(statement.targets[0], "id", None) == name:
+                    result = ast.literal_eval(statement.value)
+                if isinstance(statement, ast.AugAssign) and statement.target.id == name:
+                    result += ast.literal_eval(statement.value)
+            return result
+        phrases = literal("speaker_match.py", "PHRASES")
+        lines = list(phrases) + [p for _,p in literal("train.py", "PRACTICE") + literal("train.py","TEST")]
+        drills = literal("train.py", "DRILLS")
+        checks = [[drills[k][phase][2*r+i] for phase in (0,1) for i in (0,1)
+                   for k in ("general","short","numbers")] for r in range(3)]
+        self.js("const lines="+json.dumps(lines)+",checks="+json.dumps(checks)+""";
+const h=host()
+h.echoPrompt=true
+h.menu="train"
+await h.run("trainvoice")
+assert.deepEqual(h.lines,lines)
+assert.equal(h.prefs.training.last,30)
+assert.equal(h.prefs.training.check,10)
+assert.equal(h.prefs.training.baseline,30)
+assert(!h.sent.length && !h.edits.length)
+for(let i=0;i<4;i++){
+  h.menu="practice"
+  h.lines=[]
+  await h.run("voice")
+  assert.deepEqual(h.lines, checks[i%3])
+  assert.equal(h.prefs.practice.last,12)
+  assert.equal(h.prefs.practice.check,6)
+  assert.equal(h.prefs.practice.rounds,i+1)
+}
+assert.equal(h.mic,78)
+assert.deepEqual(h.sent,[])
+assert.deepEqual(h.spoken,[])
+""")
+
+    def test_digit_retries_comparison_and_no_raw_storage(self):
+        self.js("""
+const h=host()
+h.echoPrompt=true
+h.menu="train"
+h.recognize=(line,i)=>i===0?"untrusted miss":line.replace("eight four two six","8,426")
+h.retries=["retry"]
+await h.run("voice")
+assert.equal(h.mic,31)
+assert.deepEqual(h.prefs.training,{rounds:1,baseline:29,last:29,check:10,corrected:29,retries:1,recovered:1})
+assert(!JSON.stringify(h.prefs).includes("untrusted"))
+h.recognize=undefined
+await h.run("voice")
+assert.match(h.review,/Previous 29[/]30/)
+assert.match(h.review,/Baseline 29[/]30 .*1/)
+h.menu="results"
+await h.run("f9")
+assert.match(h.alert,/First try 30[/]30/)
+assert.match(h.alert,/Baseline 29[/]30/)
+assert.equal(h.mic,61)
+assert.deepEqual(h.sent,[])
+""")
+
+    def test_cancel_discard_retry_silence_and_forget(self):
+        self.js("""
+const h=host()
+h.menu="practice"
+h.echoPrompt=true
+h.exit=13
+h.retries=["retry"]
+h.recognize=(line,i)=>{if(i)h.exit=0;return line}
+await h.run("voice")
+assert.equal(h.mic,13)
+assert.equal(h.prefs.practice.last,11)
+assert.equal(h.prefs.practice.recovered,1)
+h.prefs.words=[["redhat","Red Hat"]]
+h.prefs.rounds=2
+h.prefs.last=4
+const before=JSON.stringify(h.prefs)
+h.confirm=o=>o.label?.confirm!=="Save scores"
+await h.run("voice")
+assert.equal(h.mic,25)
+assert.equal(JSON.stringify(h.prefs),before)
+h.confirm=()=>false
+await h.run("voice")
+assert.equal(h.mic,25)
+h.menu="forget"
+await h.run("voice")
+assert.equal(JSON.stringify(h.prefs),before)
+h.confirm=()=>true
+await h.run("voice")
+assert.deepEqual(h.prefs,{words:[["redhat","Red Hat"]]})
+h.menu="results"
+await h.run("voice")
+assert.match(h.alert,/No saved scores/)
+assert(!h.sent.length && !h.edits.length)
+""")
+
+    def test_explicit_teaching_after_review_and_cancel_during_capture(self):
+        self.js("""
+const h=host()
+h.menu="train"
+h.echoPrompt=true
+h.recognize=line=>line.replace("Sable","table")
+h.teach=true
+h.entry=["table","Sable"]
+h.word="+new"
+await h.run("voice")
+assert.deepEqual(h.prefs.words,[["table","Sable"]])
+await h.run("voice")
+assert.equal(h.prefs.training.last,29)
+assert.equal(h.prefs.training.corrected,30)
+const saved=JSON.stringify(h.prefs)
+h.hang=true
+const pending=h.run("voice")
+await h.poll()
+await h.run("f9")
+await pending
+assert(h.killed)
+assert.equal(JSON.stringify(h.prefs),saved)
+assert.deepEqual(h.sent,[])
+""")
+
     def test_busy_and_quiet(self):
         self.js("""
 for(const key of ["pending","forms","permissions"]){

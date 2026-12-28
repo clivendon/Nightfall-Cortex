@@ -32,7 +32,7 @@ import type { Model } from "@opencode/schema/model"
 import type { Content } from "@opencode/schema/tool"
 import { Cause, Context, Effect, Layer, Result, Stream } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
-import { stickyLocalChoice } from "@opencode/util/local-profiles"
+import { localID, stickyLocalChoice } from "@opencode/util/local-profiles"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { App } from "../app.js"
 import { Instructions } from "../instructions/index.js"
@@ -309,7 +309,14 @@ export const layer = Layer.effect(
             kind === "primary"
               ? { maxTokens: outputLimit(model.limit, input.inputTokens, WINDOW_HEADROOM) }
               : kind === "compaction"
-                ? { maxTokens: outputLimit(model.limit, input.inputTokens) }
+                ? {
+                    maxTokens: outputLimit(model.limit, input.inputTokens),
+                    // Ollama counts Gemma's reasoning against the summary limit. Give that space to
+                    // the checkpoint itself. User hooks can override this, and ordinary turns are unchanged.
+                    ...(localID(model.ref.providerID) && /(?:^|[/:._-])gemma(?:[._-]?4)?(?:$|[/:._-])/i.test(model.ref.id)
+                      ? { reasoningEffort: "none" }
+                      : {}),
+                  }
                 : {},
         },
         Object.fromEntries(Array.from(given, ([d, t]) => [t.name, d])),

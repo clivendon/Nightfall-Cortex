@@ -1,4 +1,10 @@
-# Teach Sable Relay your voice
+# Voice training on Windows and Linux
+
+Press **F9** or type **/voice**. Choose **Train my voice** for the 30-line first round or **Practice my voice** for 12 shorter exercises. Check **My training results** to compare scores. **Voice words** saves corrections for names.
+
+On **Windows**, wait for **Listening**, read the line and choose whether to retry a miss. Choose **Save scores** at the end to keep the results. Windows measures dictation accuracy. It does not build a voice identity profile or grant approvals. See the [Windows guide](../addons/windows/README.md).
+
+On **Linux**, the optional voice setup can also learn to recognize your voice. The remaining steps on this page are for Linux.
 
 Choose **Train my voice** in the Sable Relay voice menu. Use the microphone and distance you normally use. Turn down nearby speakers and wait until **Listening** appears before reading each prompt. Press **Enter** for the next line.
 

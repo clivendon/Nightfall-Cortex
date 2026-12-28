@@ -8,6 +8,7 @@ fi
 exec python3 -IB - "$0" "$@" <<'PY'
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,10 @@ PREVIOUS = ROOT / 'previous'
 BIN = LOCAL / 'bin' / NAME
 MENU = LOCAL / 'share/applications' / (NAME + '.desktop')
 CONNECT = MENU.with_name(NAME + '-connect.desktop')
-LINKS = {BIN: CURRENT / '.launch', MENU: CURRENT / '.desktop', CONNECT: CURRENT / '.connect.desktop'}
+TRAY = MENU.with_name(NAME + '-tray.desktop')
+TRAY_PATH = 'community/install/linux/tray/'
+LINKS = {BIN: CURRENT / '.launch', MENU: CURRENT / '.desktop', CONNECT: CURRENT / '.connect.desktop',
+         TRAY: CURRENT / '.tray.desktop'}
 MARKER = ROOT / '.managed'
 # Keep the first release's on-disk ownership marker for upgrades and rollbacks.
 OWNER = b'LarpCode Community Linux installer v1\n'
@@ -36,7 +40,7 @@ INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
 Start with ~/.local/bin/larpcode-community or the Sable Relay app menu entry.
-Optional commands: --connect, --setup-voice, --rollback and --uninstall on the installed launcher.
+Optional commands: --connect, --tray, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
 set -eu
@@ -78,6 +82,18 @@ case ${1-} in
         printf "Press Enter to close."
         IFS= read -r done || :
         exit "$result" ;;
+    --tray)
+        tray="$app/community/install/linux/tray/tray.py"
+        if [ ! -f "$tray" ]; then
+            echo "Tray controls are missing from this release." >&2
+            exit 1
+        fi
+        if ! command -v systemd-run >/dev/null || ! command -v gio >/dev/null ||
+           ! python3 -IB -c 'import psutil, PyQt6.QtWidgets' 2>/dev/null; then
+            echo "The tray needs PyQt6, psutil, gio and systemd-run. See the Linux installer guide." >&2
+            exit 1
+        fi
+        exec python3 -IB "$tray" ;;
     --setup-voice)
         shift
         if [ ! -f "$app/community/voice/setup.sh" ]; then
@@ -95,17 +111,22 @@ def require(check, message):
         raise ValueError(message)
 
 
-def desktop(connect=False):
+def desktop(option=""):
     # Freedesktop parses desktop string escapes before its Exec argument syntax.
     command = ''.join(('\\' if c in '\\"$'+chr(96) else '') + c for c in str(BIN))
     command = command.replace('\\', '\\\\').replace('%', '%%')
     icon = str(CURRENT / 'sable-relay.png').replace('\\', '\\\\')
+    title, comment = {
+        '': ('', 'Open the Sable Relay terminal'),
+        ' --connect': (' Connect', 'Pair Android or connect Gmail, Calendar and Drive'),
+        ' --tray': (' Tray', 'Control the Sable Relay server from the system tray'),
+    }[option]
     return f"""[Desktop Entry]
 Type=Application
-Name=Sable Relay{' Connect' if connect else ''}
-Comment={'Pair Android or connect Gmail, Calendar and Drive' if connect else 'Open the Sable Relay terminal'}
-Exec="{command}"{' --connect' if connect else ''}
-Terminal=true
+Name=Sable Relay{title}
+Comment={comment}
+Exec="{command}"{option}
+Terminal={'false' if option == ' --tray' else 'true'}
 Icon={icon}
 Categories=Development;
 """.encode()
@@ -166,8 +187,12 @@ def package():
         expected = {k[4:]: v for k, v in expected.items()}
     require(NAME in expected and set(walk(app)) == set(expected),
             'Missing or unexpected application files. Extract a fresh release.')
-    extras = {'.launch': LAUNCH, '.desktop': desktop(), '.connect.desktop': desktop(True), '.installer.sh': HERE.read_bytes()}
-    require(not (set(expected) & (set(extras) | {INDEX})), 'Reserved file in package.')
+    extras = {'.launch': LAUNCH, '.desktop': desktop(), '.connect.desktop': desktop(' --connect'), '.installer.sh': HERE.read_bytes()}
+    modules = {TRAY_PATH + name for name in ('tray.py', 'control.py', 'konsole.py')}
+    if modules.intersection(expected):
+        require(modules.issubset(expected) and 'sable-relay.png' in expected, 'Incomplete tray files.')
+        extras['.tray.desktop'] = desktop(' --tray')
+    require(not (set(expected) & (set(extras) | {INDEX, '.tray.desktop'})), 'Reserved file in package.')
     entries = {}
     for name, code in expected.items():
         path = app / name
@@ -237,6 +262,12 @@ def point(path, release):
         os.replace(link, path)
 
 
+def tray_available():
+    # Never import an optional GUI or connect to a desktop during installation.
+    return (all(shutil.which(cmd) for cmd in ('systemd-run', 'gio'))
+            and all(importlib.util.find_spec(module) for module in ('PyQt6', 'psutil')))
+
+
 def manage(action, bundle):
     # Lock the private folder without leaving lock files in the user's configuration.
     fd = os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -270,8 +301,9 @@ def manage(action, bundle):
     else:
         selected = unpack(bundle)
     for link, target in LINKS.items():
-        # A rollback may select an older release without Connect support.
-        if link == CONNECT and not (selected / target.name).is_file():
+        # Older releases may lack either menu. A headless install remains usable.
+        if ((link in (CONNECT, TRAY) and not (selected / target.name).is_file())
+                or (link == TRAY and not tray_available())):
             link.unlink(missing_ok=True)
             continue
         if not link.is_symlink():
@@ -288,6 +320,10 @@ def manage(action, bundle):
     print('  ~/.local/bin/larpcode-community')
     if (selected / '.connect.desktop').is_file():
         print('Open Sable Relay Connect for Android or Google apps, or run the launcher with --connect.')
+    if TRAY.is_symlink():
+        print('Open Sable Relay Tray on a desktop with a system tray and systemd user session.')
+    elif (selected / '.tray.desktop').is_file():
+        print('Optional tray: install PyQt6, psutil, gio and systemd-run, then rerun the installer.')
     print('For optional voice setup, run ~/.local/bin/larpcode-community --setup-voice')
 
 

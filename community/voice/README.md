@@ -6,7 +6,7 @@ The [Sable Relay release](https://github.com/clivendon/Sable-Relay/releases) inc
 
 | | Windows 10 and 11 (64-bit) | Linux with PipeWire |
 | --- | --- | --- |
-| Talk | Press **F9** for one message | Say **Hey Computer** or use **F9** for controls |
+| Talk | Press **F9** to open the voice menu | Say **Hey Computer** or use **F9** for controls |
 | Review | Edit the draft, then press Enter to send | Listen to the readback and confirm |
 | Personalize | Dictation practice and name corrections | Speaker enrollment, guided practice and word corrections |
 | Permissions | Review on screen | On-screen prompts and supported one-time voice decisions |
@@ -15,7 +15,7 @@ The [Sable Relay release](https://github.com/clivendon/Sable-Relay/releases) inc
 
 1. Open **Sable Relay** from Start.
 2. Type **/voice** and test your default headphones and microphone. The tests stay out of your chat.
-3. Send a typed message to the model you want. Once it answers, press **F9**, wait for **Listening**, and speak. Check the saved agent and provider, then press **Enter** to send or **Esc** to discard.
+3. Send a typed message to the model you want. Once it answers, press **F9**, choose **Ask now**, wait for **Listening**, and speak. Check the saved agent and provider, then press **Enter** to send or **Esc** to discard.
 
 The Windows plugin uses installed Windows speech components. Real Windows microphone and speaker testing is still pending. See [setup, practice and removal](addons/windows/README.md).
 
