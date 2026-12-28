@@ -6,7 +6,25 @@ public final class MarkdownTest {
         String result = Markdown.plain(input);
         if (!expected.equals(result)) throw new AssertionError("Expected <" + expected + ">, got <" + result + ">");
     }
+    private static void fenceBoundaries() {
+        for (String fence : new String[]{"```", "~~~"}) {
+            String start = fence + "text\n";
+            String other = fence.equals("~~~") ? "```" : "~~~";
+            String literal = "- **literal**\n# still code";
+            for (String indent : new String[]{"    ", "\t", "  \t"}) {
+                String body = indent + fence + "\n" + literal;
+                check(start + body, body);
+                check(start + body + "\n" + fence + "\n- done", body + "\n• done");
+            }
+            String longer = fence + fence.charAt(0);
+            check(start + "   " + longer + " \t\n- done", "• done");
+            check(longer + "\n" + fence + "\n" + literal, fence + "\n" + literal);
+            check(start + other + "\n" + literal, other + "\n" + literal);
+            check(start + fence + other + "\n" + literal, fence + other + "\n" + literal);
+        }
+    }
     public static void main(String[] args) {
+        fenceBoundaries();
         check("# **Header**\n\n- **bold**\n* `file.txt`\n2. done","Header\n\n• bold\n• file.txt\n2. done");
         check("### Try\r\n```sh\n  echo **a**\n# title\n```\nDone","Try\n  echo **a**\n# title\nDone");
         check("~~~\n**unfinished**","**unfinished**");

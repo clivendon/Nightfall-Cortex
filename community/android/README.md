@@ -1,6 +1,6 @@
 # Sable Relay for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.9/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.9)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.10/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.10)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
@@ -49,7 +49,7 @@ Each code works once for five minutes. If your browser used the code or the link
 | Ask for more by voice | With an empty draft, tap **Mic** and say “Tell me more” during the six-second follow-up. If it appears as a draft, you can delete it and tap **More detail**. |
 | Stop speech | **Done**. The task keeps running. |
 | Hear replies to typed messages | **••• → Read new replies aloud**. Keep the conversation open. |
-| Review a permission | Tap **Review permission** in the requesting chat. Choose **Allow once**, **Reject** or **Later**. If the PC offers a reusable rule, tap **Always allow…** and check the patterns before confirming. Matching pending and future requests across this project can proceed without asking. |
+| Review a permission | Open the chat and tap **Review permission**. Requests from its direct subagents in the same project folder appear here too. Check the session and action before approving. Choose **Allow once**, **Reject** or **Later**. If the PC offers a reusable rule, tap **Always allow…** and check the patterns before confirming. Matching pending and future requests across this project can proceed without asking. |
 | See performance history | **••• → Stats** or **PC → Stats**. Choose **Tasks** or **Chats**, then tap **Refresh** for the latest measurements. |
 | Check the version | Open **•••** and look at the bottom of the menu. |
 | View context usage | **PC**. Additional GPU readings and automatic desktop chat selection require an optional PC extension. |

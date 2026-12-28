@@ -99,6 +99,30 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
             self.assertEqual(api(base + "/prompt", draft)["data"]["payload"]["text"], "Hello")
             self.assertEqual(api(base + "/inbox")["data"][0]["id"], draft["id"])
             self.assertEqual(api(base + "/inbox")["data"][0]["payload"]["metadata"], draft["metadata"])
+            # A nested worker's permission belongs only to that session. No real model or files.
+            children = [api("/api/session", {"parentID": chat["id"], "title": "Child " + str(i)})["data"]
+                        for i in range(4)]
+            first = api("/api/session?parentID=" + chat["id"] + "&archived=false&order=desc&limit=3")
+            self.assertEqual(len(first["data"]), 3)
+            from urllib.parse import quote
+            cursor = quote(first["cursor"]["next"], safe="")
+            last = api("/api/session?cursor=" + cursor + "&limit=3")
+            self.assertEqual(len(last["data"]), 1)
+            self.assertEqual({x["id"] for x in first["data"] + last["data"]}, {x["id"] for x in children})
+            child = last["data"][0]
+            self.assertEqual(child["parentID"], chat["id"])
+            self.assertEqual(child["projectID"], chat["projectID"])
+            self.assertEqual(child["location"]["directory"], chat["location"]["directory"])
+            child_path = "/api/session/" + child["id"] + "/permission"
+            child_pending = api(child_path, {"action": "test", "resources": ["dummy"]})["data"]
+            self.assertEqual(child_pending["effect"], "ask")
+            self.assertEqual(api(base + "/permission")["data"], [])
+            child_request = api(child_path)["data"][0]
+            self.assertEqual(child_request["sessionID"], child["id"])
+            exact = child_path + "/" + child_request["id"]
+            self.assertEqual(api(exact)["data"], child_request)
+            self.request(exact + "/reply", 204, method="POST", headers=headers, data={"decision": "once"})
+            self.assertEqual(api(child_path)["data"], [])
             perm = base + "/permission"
             for reply in ("once", "reject", "always"):
                 # The permission API only evaluates a rule. It does not execute resources.

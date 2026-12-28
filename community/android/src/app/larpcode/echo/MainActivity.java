@@ -26,6 +26,10 @@ public final class MainActivity extends Activity {
     private QrScanner scanner;
     private EchoClient.Chat current;
     private EchoClient.Permission pending;
+    private final ExecutorService approvals=Executors.newSingleThreadExecutor();
+    private boolean checkingChildren;
+    private long nextChildren;
+    private String childCursor="";
     private LinearLayout root, feed;
     private ScrollView scroll;
     private EditText input;
@@ -381,11 +385,12 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
-        screen++;io.shutdownNow();side.shutdownNow();main.removeCallbacksAndMessages(null);voice.close();super.onDestroy();
+        screen++;io.shutdownNow();side.shutdownNow();approvals.shutdownNow();main.removeCallbacksAndMessages(null);voice.close();super.onDestroy();
     }
     private void reset() {
         main.removeCallbacks(refresh);screen++;updating=false;sending=false;reviewing=false;
         waitingFor=null;dictated=false;silence();current=null;pending=null;lastRendered="";
+        nextChildren=0;childCursor="";
         root.removeAllViews();nextRefresh=0;used=-1;capacity=-1;usage=null;
     }
     private void header() {
@@ -410,7 +415,7 @@ public final class MainActivity extends Activity {
             if(following){input.clearFocus();followPC();pcSoon(0);}
             return true;
         });
-        menu.getMenu().add("Refresh").setOnMenuItemClickListener(i->{schedule(0);return true;});
+        menu.getMenu().add("Refresh").setOnMenuItemClickListener(i->{nextChildren=0;schedule(0);return true;});
         menu.getMenu().add(readNew?"Turn off spoken replies":"Read new replies aloud").setOnMenuItemClickListener(i->{
             readNew=!readNew;quiet=false;getPreferences(0).edit().putBoolean("readNew",readNew).putBoolean("quiet",false).apply();if(!readNew)silence();hint(readNew?"New replies will play while this chat is open.":"Spoken replies off.");return true;
         });
@@ -580,8 +585,8 @@ public final class MainActivity extends Activity {
                         if(visible){sessions(result);if(current==null)schedule(8000);}
                     });
                 } else {
-                    List<EchoClient.Permission> p=api.permissions(chat.id);
-                    boolean active=api.active(chat.id);
+                    List<EchoClient.Permission> p=api.permissions(chat);
+                    Boolean active=api.activity(chat);
                     List<EchoClient.Message> fetched=null;
                     try { fetched=api.messages(chat.id); }
                     catch(IOException e) {
@@ -592,10 +597,14 @@ public final class MainActivity extends Activity {
                     main.post(()->{
                         if(screen!=token)return;
                         updating=false;nextRefresh=0;
-                        if(visible&&!sending) {
+                        if(!api.paired()){pairing("Please pair again.");return;}
+                        if(visible&&!sending&&current==chat&&api.attached(chat)) {
                             if(messages!=null){used=EchoClient.contextTokens(chat,messages);updateStats();}
                             render(messages,p,active);
-                            schedule(messages==null?10000:pending!=null?5000:active||waitingFor!=null?2000:10000);
+                            checkChildren(chat,Boolean.TRUE.equals(active));
+                            schedule(messages==null?10000:pending!=null?5000:!Boolean.FALSE.equals(active)||waitingFor!=null?2000:10000);
+                        } else if(visible&&!sending) {
+                            schedule(0);
                         }
                     });
                 }
@@ -612,11 +621,40 @@ public final class MainActivity extends Activity {
             }
         });
     }
-    private void render(List<EchoClient.Message> messages,List<EchoClient.Permission> p,boolean busy) {
-        pending=p.isEmpty()?null:p.get(0);
+    // Never queue child lookups ahead of the selected chat's Stop, messages or decisions.
+    private void checkChildren(EchoClient.Chat chat,boolean busy) {
+        long now=SystemClock.elapsedRealtime();
+        if(checkingChildren || now<nextChildren || (pending!=null && !pending.child()))return;
+        checkingChildren=true;
+        nextChildren=now+(busy || pending!=null || !childCursor.isEmpty() ? 5000 : 15000);
+        final int token=screen;
+        final String cursor=childCursor;
+        final EchoClient.Permission previous=pending;
+        approvals.execute(()->{
+            EchoClient.ChildPage result=null;
+            try { result=api.childPermissions(chat,cursor); }catch(IOException ignored){}
+            final EchoClient.ChildPage page=result;
+            main.post(()->{
+                checkingChildren=false;
+                if(screen!=token || current!=chat || !visible || sending || pending!=previous)return;
+                if(!api.paired()){pairing("Please pair again.");return;}
+                if(!api.attached(chat))return;
+                childCursor=page==null?"":page.next;
+                pending=page==null||page.requests.isEmpty()?null:page.requests.get(0);
+                review.setVisibility(pending==null?View.GONE:View.VISIBLE);
+                if(pending!=null)state("Child session needs review",AMBER);
+                else if(previous!=null)schedule(0);
+            });
+        });
+    }
+
+    private void render(List<EchoClient.Message> messages,List<EchoClient.Permission> p,Boolean busy) {
+        if(!p.isEmpty())pending=p.get(0);
+        else if(pending!=null && !pending.child())pending=null;
         review.setVisibility(pending==null?View.GONE:View.VISIBLE);
-        stop.setVisibility(busy?View.VISIBLE:View.GONE);
-        if(pending!=null)state("Review needed   ·   "+p.size()+" pending",AMBER);
+        stop.setVisibility(Boolean.TRUE.equals(busy)?View.VISIBLE:View.GONE);
+        if(pending!=null)state(pending.child()?"Child session needs review":"Review needed   ·   "+p.size()+" pending",AMBER);
+        else if(busy==null)state("Activity unavailable. Refresh to check.",AMBER);
         else if(busy)state("● Sable is working…",MINT);
         else if(spokenSession==null)state("● Connected   ·   ready",MINT);
         if(messages==null) {
@@ -631,7 +669,7 @@ public final class MainActivity extends Activity {
             if(m.role.equals("user"))lastUser=m.id;
         }
         if(speakingFor!=null && !lastUser.isEmpty() && !speakingFor.equals(lastUser) && waitingFor==null) silence();
-        if(waitingFor!=null && !busy && pending==null) {
+        if(waitingFor!=null && Boolean.FALSE.equals(busy) && pending==null) {
             EchoClient.Message last=messages.isEmpty()?null:messages.get(messages.size()-1);
             if(waitingFor.equals(lastUser) && last!=null && "assistant".equals(last.role)) {
                 waitingFor=null;
@@ -699,7 +737,11 @@ public final class MainActivity extends Activity {
                         .setMessage("Your draft was not sent.\n\n"+next.destination()+"\n"+EchoClient.visible(next.directory)+
                                     "\n\nReview the new destination, then tap Send again.")
                         .setNegativeButton("Cancel",null).setPositiveButton("Use this destination",(d,w)->{
-                            if(screen==token){current=next;detail.setText(next.destination());}
+                            if(screen==token) {
+                                current=next;detail.setText(next.destination());
+                                pending=null;nextChildren=0;childCursor="";
+                                review.setVisibility(View.GONE);schedule(0);
+                            }
                         }).show();
                 } else{state(problem,AMBER);hint(problem);}
                 schedule(problem==null?200:3500);
@@ -786,9 +828,10 @@ public final class MainActivity extends Activity {
         dialog.setOnDismissListener(d->reviewing=false);dialog.show();
     }
     private void decide(String id,EchoClient.Permission request,EchoClient.Decision allow) {
-        if(current==null||!current.id.equals(id)||pending==null||!pending.id.equals(request.id)){
+        if(current==null||!current.id.equals(id)||!request.matches(pending)){
             hint("The request changed. Refresh and check again.");return;
         }
-        commit(()->api.decide(id,request,allow),()->{pending=null;review.setVisibility(View.GONE);});
+        final EchoClient.Chat chat=current;
+        commit(()->api.decide(chat,request,allow),()->{pending=null;nextChildren=0;review.setVisibility(View.GONE);});
     }
 }

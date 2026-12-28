@@ -129,8 +129,7 @@ final class Markdown {
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             if (fence != null) {
-                String trimmed = line.trim();
-                if (trimmed.startsWith(fence) && repeated(trimmed, fence.charAt(0))) {
+                if (repeated(line, fence)) {
                     fence = null;
                     continue;
                 }
@@ -148,9 +147,15 @@ final class Markdown {
         return doc;
     }
 
-    private static boolean repeated(String text, char c) {
-        for (int i=0; i<text.length(); i++) if (text.charAt(i) != c) return false;
-        return true;
+    // A closing fence may be longer, but like an opener it allows at most three leading spaces.
+    private static boolean repeated(String line, String fence) {
+        int i = 0;
+        while (i < 3 && i < line.length() && line.charAt(i) == ' ') i++;
+        if (!line.startsWith(fence, i)) return false;
+        i += fence.length();
+        while (i < line.length() && line.charAt(i) == fence.charAt(0)) i++;
+        while (i < line.length() && (line.charAt(i) == ' ' || line.charAt(i) == '\t')) i++;
+        return i == line.length();
     }
 
     private void line(String line) {

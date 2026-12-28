@@ -53,7 +53,7 @@ public final class EchoClient {
 
     public static final class Chat {
         public final String id, title, directory, provider, model, agent;
-        private final String variant, revert;
+        private final String variant, revert, parent, project;
         private final Account owner;
         public final long updated, tokens;
 
@@ -64,6 +64,8 @@ public final class EchoClient {
             revert = boundary == null ? "" : boundary.optString("messageID");
             id = item.optString("id");
             sessionPath(id);
+            parent = item.optString("parentID", "");
+            project = item.optString("projectID", "");
             title = item.optString("title", "Untitled chat");
             directory = object(item, "location").optString("directory");
             updated = object(item, "time").optLong("updated");
@@ -118,10 +120,17 @@ public final class EchoClient {
     public static final class Permission {
         public final String id, detail, savedRule;
         private final String snapshot, sessionId;
-        private final Account owner;
+        private final Chat root;
 
-        private Permission(Account owner, String sessionId, JSONObject item) throws IOException {
-            this.owner = owner;
+        boolean child() { return !root.id.equals(sessionId); }
+
+        boolean matches(Permission other) {
+            return other != null && root == other.root && sessionId.equals(other.sessionId)
+                    && snapshot.equals(other.snapshot);
+        }
+
+        private Permission(Chat root, String sessionId, JSONObject item) throws IOException {
+            this.root = root;
             this.sessionId = sessionId;
             id = item.optString("id");
             if (!id.matches("per[A-Za-z0-9_-]{1,160}") || !sessionId.equals(item.optString("sessionID"))
@@ -139,7 +148,7 @@ public final class EchoClient {
                 catch (JSONException e) { throw invalid(); }
             }
             // Make invisible controls, including bidi overrides, visible during review.
-            detail = visible(body.toString());
+            detail = (child() ? "Child session: " + sessionId + "\n" : "") + visible(body.toString());
             JSONArray save = item.optJSONArray("save");
             StringBuilder scope = new StringBuilder();
             if (save != null) for (int i=0; i<save.length(); i++) {
@@ -567,9 +576,18 @@ public final class EchoClient {
         return result;
     }
 
-    public boolean active(String sessionId) throws IOException {
-        sessionPath(sessionId);
-        return object(api(current(), "/api/session/active", null), "data").has(sessionId);
+    boolean attached(Chat chat) { return chat != null && chat.owner == account; }
+
+    // A temporary status failure must not hide an independently verified permission.
+    // Null means unknown, so the UI must neither offer Stop nor infer that work ended.
+    Boolean activity(Chat chat) throws IOException {
+        if (!attached(chat)) throw changed();
+        try {
+            return object(api(chat.owner, "/api/session/active", null), "data").has(chat.id);
+        } catch (IOException error) {
+            if (!attached(chat) || error instanceof Notice) throw error;
+            return null;
+        }
     }
 
     public void send(Chat shown, String text, String messageID) throws IOException {
@@ -593,12 +611,59 @@ public final class EchoClient {
         if (!result.optBoolean("interrupted")) throw new IOException("This chat is already idle.");
     }
 
-    public List<Permission> permissions(String sessionId) throws IOException {
-        Account owner = current();
-        JSONArray items = data(api(owner, sessionPath(sessionId) + "/permission", null));
+    private List<Permission> permissions(Chat root, String id) throws IOException {
+        JSONArray items = data(api(root.owner, sessionPath(id) + "/permission", null));
         List<Permission> result = new ArrayList<>();
-        for (int i = 0; i < items.length(); i++) result.add(new Permission(owner, sessionId, row(items, i)));
+        for (int i = 0; i < items.length(); i++) result.add(new Permission(root, id, row(items, i)));
         return result;
+    }
+
+    List<Permission> permissions(Chat root) throws IOException {
+        return permissions(root, root.id);
+    }
+
+    private static boolean childOf(Chat root, Chat child) {
+        return root.owner == child.owner && root.parent.isEmpty() && !root.id.equals(child.id)
+                && root.id.equals(child.parent) && !root.project.isEmpty() && root.project.equals(child.project)
+                && !root.directory.isEmpty() && root.directory.equals(child.directory);
+    }
+
+    static final class ChildPage {
+        final List<Permission> requests;
+        final String next;
+        ChildPage(List<Permission> requests, String next) {
+            this.requests = requests;
+            this.next = next;
+        }
+    }
+
+    // Query only direct children of this chat. Bound the work per background poll.
+    ChildPage childPermissions(Chat root, String cursor) throws IOException {
+        final int limit = 3;
+        String filter = cursor.isEmpty() ? "parentID=" + root.id + "&archived=false&order=desc"
+                : "cursor=" + URLEncoder.encode(cursor, "UTF-8");
+        JSONObject page = api(root.owner, "/api/session?" + filter + "&limit=" + limit, null);
+        JSONArray items = data(page);
+        if (items.length() > limit) throw invalid();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = row(items, i);
+            Chat child = new Chat(root.owner, item);
+            if (!childOf(root, child) || !object(item, "time").isNull("archived")) continue;
+            List<Permission> pending;
+            try {
+                pending = permissions(root, child.id);
+            } catch (UnavailableList | LargeResponse unavailable) {
+                if (!attached(root)) throw changed();
+                // One unavailable child must not obscure other agents on this page.
+                continue;
+            }
+            if (!pending.isEmpty()) return new ChildPage(pending, cursor);
+        }
+        JSONObject pagination = page.optJSONObject("cursor");
+        String next = items.length() == limit && pagination != null && !pagination.isNull("next")
+                ? pagination.optString("next", "") : "";
+        if (next.length() > 4096 || next.equals(cursor)) next = "";
+        return new ChildPage(new ArrayList<>(), next);
     }
 
     enum Decision { ONCE, ALWAYS, REJECT }
@@ -609,10 +674,16 @@ public final class EchoClient {
             return "{\"decision\":\"always\"}";
         throw changed();
     }
-    public void decide(String sessionId, Permission request, Decision decision) throws IOException {
-        Account owner = current();
-        if (request == null || owner != request.owner || !request.sessionId.equals(sessionId)) throw changed();
-        String path = sessionPath(sessionId) + "/permission/" + request.id;
+    void decide(Chat shown, Permission request, Decision decision) throws IOException {
+        if (!attached(shown) || request == null || request.root != shown) throw changed();
+        Account owner = shown.owner;
+        if (request.child()) {
+            Chat root = chat(owner, shown.id);
+            Chat child = chat(owner, request.sessionId);
+            if (!shown.project.equals(root.project) || !shown.directory.equals(root.directory)
+                    || !childOf(root, child)) throw changed();
+        }
+        String path = sessionPath(request.sessionId) + "/permission/" + request.id;
         JSONObject pending = object(api(owner, path, null), "data");
         if (!request.snapshot.equals(pending.toString())) throw changed();
         api(owner, path + "/reply", replyBody(decision, request.savedRule));
@@ -673,6 +744,10 @@ public final class EchoClient {
         Notice(String message) { super(message); }
     }
 
+    private static final class UnavailableList extends Notice {
+        UnavailableList() { super("Approval list unavailable. Refresh to check again."); }
+    }
+
     private static final class LargeResponse extends Notice {
         LargeResponse() { super("This response is too large. Open it on your PC."); }
     }
@@ -716,8 +791,12 @@ public final class EchoClient {
                 throw new Notice("Your sign-in expired. " + REPAIR);
             }
             if (status >= 300 && status < 400) throw new Notice("Sable Relay refused a redirect. " + REPAIR);
+            if ((status == 404 || (status >= 500 && status < 600)) && path.endsWith("/permission"))
+                throw new UnavailableList();
             if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
             if (status == 204 && path.endsWith("/reply")) return new JSONObject();
+            if (status >= 500 && status < 600 && path.equals("/api/session/active"))
+                throw new IOException("Activity unavailable.");
             if (status != 200) throw new Notice("Sable Relay returned HTTP " + status + ". Check the PC and refresh.");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             try (InputStream in = conn.getInputStream()) {
