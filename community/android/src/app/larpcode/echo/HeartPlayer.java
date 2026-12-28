@@ -19,7 +19,8 @@ final class HeartPlayer {
     private final List<String> parts;
     private final Runnable started, done;
     private final Consumer<String> fallback;
-    private int index;
+    // Starting a clip allows prefetch, but only completion retires its text.
+    private int index, completed;
     private boolean closed, failed;
     private MediaPlayer current;
     private Future<?> job;
@@ -71,8 +72,8 @@ final class HeartPlayer {
 
     private void usePhone() {
         close();
-        if (index >= parts.size()) done.run();
-        else fallback.accept(String.join(" ", parts.subList(index, parts.size())));
+        if (completed >= parts.size()) done.run();
+        else fallback.accept(String.join(" ", parts.subList(completed, parts.size())));
     }
 
     private void pump() {
@@ -90,6 +91,7 @@ final class HeartPlayer {
             });
             p.setOnCompletionListener(m -> {
                 if (m != current || closed) return;
+                completed++;
                 releasePlayer();
                 pump();
             });

@@ -59,3 +59,7 @@ Use JDK 21, Android SDK platform 35 and build-tools 35.0.0. Install Bash, Python
 For updates, keep the original Android app installed. Its display name changes to Sable Relay. The app is written to `android-build/Sable-Relay.apk` under that directory. Back up the private `android-signing` directory securely outside the repository. A self-built APK uses your own signing key and cannot update the published build in place.
 
 Run `LARPCODE_TEST_BINARY=/path/to/larpcode-community python3 -IB community/android/test/test_api.py -v` with bubblewrap to test the desktop protocol in isolation. Java test entry points are in `test/`. The APK includes ZXing’s license and notices.
+
+## Test playback without a phone
+
+From the repository root run `python3 -IB community/android/test/test_heart.py -v` with JDK 17 or later. Set `JAVA_HOME` to your JDK folder if needed. This runs six playback and recovery cases with simulated Android callbacks. It needs no Android SDK, pairing, audio device or signing key.
