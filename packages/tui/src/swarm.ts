@@ -65,6 +65,7 @@ function streamReader(progress: Progress) {
   let text = ""
   let finish: string | undefined
   let usage: { completion_tokens: number } | undefined
+  let sawFinalUsage = false
   let last: any
   let sse = false
   let ended = false
@@ -88,7 +89,12 @@ function streamReader(progress: Progress) {
     if (finish && (choice || message || !part.usage)) throw new Error("Data after final review choice")
     if (choice?.finish_reason) finish = choice.finish_reason
     if (part.done === true) ended = true
-    if (part.usage) usage = part.usage
+    if (finish && part.usage) {
+      // Interim estimates can change. Conflicting final counts leave this attempt unmetered.
+      if (!sawFinalUsage) usage = part.usage
+      else if (usage?.completion_tokens !== part.usage.completion_tokens) usage = undefined
+      sawFinalUsage = true
+    }
     if (message) {
       for (const key of ["content", "thinking", "reasoning", "reasoning_content"]) {
         if (typeof message[key] === "string") chars += message[key].length

@@ -306,6 +306,50 @@ test("SSE usage-only trailers count both attempts while the reply keeps only the
   expect(updates.at(-1)).toMatchObject({ state: "done", text: "answer", tokens: 60 })
 })
 
+function meter(tokens: number) {
+  return "data: " + JSON.stringify({ choices: [], usage: { completion_tokens: tokens } }) + "\n\n"
+}
+
+for (const [label, bodies] of [
+  ["one reply", [stop + meter(12) + meter(89) + meter(12) + done]],
+  ["a discarded draft", [clipped + meter(48) + meter(89) + done, stop + meter(12) + done]],
+  ["a successful retry", [clipped + meter(48) + done, stop + meter(12) + meter(89) + done]],
+] as const) {
+  test("conflicting final SSE counts leave the total unknown for " + label, async () => {
+    const calls = intercept((_, i) => new Response(bodies[i]))
+    const { result, updates } = start([cloud])
+    await result
+    expect(calls).toHaveLength(bodies.length)
+    expect(updates.at(-1)).toMatchObject({ state: "done", text: "answer" })
+    expect(updates.at(-1)?.tokens).toBeUndefined()
+  })
+}
+
+test("SSE accepts a repeated final count after an interim usage estimate", async () => {
+  intercept(() => new Response(delta("first ", null) + meter(5) + stop + meter(12) + meter(12) + done))
+  const { result, updates } = start([cloud])
+  await result
+  expect(updates.at(-1)).toMatchObject({ state: "done", text: "first answer", tokens: 12 })
+})
+
+const meteredStop =
+  'data: {"choices":[{"delta":{"content":"answer"},"finish_reason":"stop"}],"usage":{"completion_tokens":12}}\n\n'
+
+for (const [label, body, tokens] of [
+  ["an interim estimate only", meter(5) + stop, undefined],
+  ["a count on the final choice", meteredStop, 12],
+  ["a matching trailer", meteredStop + meter(12), 12],
+  ["a conflicting trailer", meteredStop + meter(89), undefined],
+] as const) {
+  test("SSE final accounting with " + label, async () => {
+    intercept(() => new Response(delta("first ", null) + body + done))
+    const { result, updates } = start([cloud])
+    await result
+    expect(updates.at(-1)).toMatchObject({ state: "done", text: "first answer" })
+    expect(updates.at(-1)?.tokens).toBe(tokens)
+  })
+}
+
 test("a retry with missing usage never reports the final attempt as the total", async () => {
   const usage = 'data: {"choices":[],"usage":{"completion_tokens":12}}\n\n'
   intercept((_, index) => new Response((index ? stop + usage : clipped) + done))
