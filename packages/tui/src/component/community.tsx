@@ -1,3 +1,4 @@
+import { useSwarm } from "./swarm"
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
@@ -58,6 +59,7 @@ export function useCommunity(ready: () => boolean) {
       return false
     }
   }
+  const swarm = useSwarm()
   const handoff = useCloudHandoff()
   const idle = (id?: string) => !id || handoff.idle(id)
   const say = (message: string) => toast.show({ variant: "info", message, duration: 5200 })
@@ -362,6 +364,7 @@ export function useCommunity(ready: () => boolean) {
         run: () => dialog.clear(),
       },
       ...(favorite() ? [{ title: "Use " + favorite()!.modelID, description: "/quick", run: quick }] : []),
+      { title: "Sable Swarm", description: "/swarm", run: swarm },
       { title: "Set up local models", description: "/local", run: localMenu },
       { title: "Choose a free cloud model", description: "/cloud", run: cloud },
       {
@@ -418,5 +421,5 @@ export function useCommunity(ready: () => boolean) {
     }).catch(toast.error)
     untrack(open)
   })
-  return { open, cloud, local: localMenu, quick }
+  return { open, swarm, cloud, local: localMenu, quick }
 }

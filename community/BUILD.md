@@ -22,7 +22,7 @@ bun install --filter '@opencode/cli' --filter '@opencode/tui' --filter '@opencod
 for os in linux windows; do
   (
     cd packages/cli
-    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.3 LARPCODE_RELEASE=1 \
+    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.4 LARPCODE_RELEASE=1 \
       OPENCODE_TARGET="$os-x64-baseline" \
       bun run script/build.ts --skip-install --outdir="$work/$os"
   )
@@ -34,8 +34,8 @@ windows="$work/windows/cli-windows-x64-baseline/bin/opencode.exe"
 The terminal builds include the web UI for phone access. Windows voice controls and the speed display are
 compiled into the terminal. Linux includes the optional voice setup sources
 and asset notices. The setup step obtains its own audio dependencies.
-Project checkpoint sources ship under `app/community/projects` on both
-platforms. Both archives include the optional Google Workspace helper under
+Project checkpoint sources ship under `app/community/projects` on Linux. Both
+archives include the optional Google Workspace helper under
 `app/community/integrations`. It ships without credentials or active services.
 See [projects](projects/README.md) and [Google setup](integrations/README.md)
 for opt-in configuration. Run `python3 -IB community/integrations/test_google.py`

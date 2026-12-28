@@ -1,6 +1,6 @@
 # Sable Relay for Windows
 
-1. [Download Sable Relay for Windows](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.3/Sable-Relay-Windows-x64.zip). Open **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
+1. [Download Sable Relay for Windows](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Windows-x64.zip). Open **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
 2. In the extracted folder, double-click **Install.cmd**. Type **Y** and press **Enter** if you want a desktop shortcut. Press **Enter** alone to skip it.
 3. After the installer says **Installed**, open **Start → Sable Relay**. Use the arrow keys and **Enter** to choose **Choose a free cloud model**. Select a model marked **Kilo · no account** if available, then type a message and press **Enter**.
 

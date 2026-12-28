@@ -1,3 +1,4 @@
+import { swarmBadge } from "../../swarm-badge"
 import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, Show } from "solid-js"
 import { contextUsage } from "../../util/session"
@@ -18,11 +19,14 @@ export function SidebarContext(props: { context: Plugin.Context; sessionID: stri
   )
 
   return (
-    <Show when={state() || cost() > 0}>
+    <Show when={state() || cost() > 0 || swarmBadge()}>
       <box>
         <text fg={theme.text.base}>
           <b>Context</b>
         </text>
+        <Show when={swarmBadge()}>
+          <text fg="#71D9BD">Swarm · {swarmBadge()}</text>
+        </Show>
         <Show when={state()}>
           {(value) => (
             <>

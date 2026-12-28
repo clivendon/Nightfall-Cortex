@@ -964,6 +964,10 @@ function App() {
         slash: { name: "setup" }, run: community.open,
       },
       {
+        name: "community.swarm", title: "Sable Swarm · parallel review", category: "Agent",
+        slash: { name: "swarm" }, run: community.swarm,
+      },
+      {
         name: "community.local", title: "Use a local model", category: "Agent",
         slash: { name: "local" }, run: community.local,
       },

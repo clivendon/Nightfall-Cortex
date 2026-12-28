@@ -9,8 +9,8 @@
 **Choose your computer first.** Click Windows or Linux below. Your browser will download the installer archive. You can skip the green Code button, GitHub sign-in and the source files above.
 
 <p align="center">
-<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.3/Sable-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
-<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.3/Sable-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
+<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
+<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
 <a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.2/Sable-Relay.apk"><img src="community/brand/download-android.svg" alt="Get the Android app" width="255"></a>
 </p>
 
@@ -50,6 +50,16 @@ To switch models, wait for the current task to finish and resolve any pending re
 
 > **Check the destination before sending.** A cloud provider can receive earlier messages, attachments and tool results. Keep private work in a separate local chat. Tools and integrations can still use the internet.
 
+## Get a second opinion with Sable Swarm
+
+Type **/swarm** on your computer. Choose **Local only**, **Local + cloud** or **Cloud only**. Enter a question or paste a short piece of code. Try “How would you make a download resume after losing Wi-Fi? Suggest a test.”
+
+- Local choices appear when a model is loaded in a configured Ollama engine. Send a local chat message first to load it. One local model gives one review. Two engines can review in parallel.
+- Cloud only sends the task you enter to two reviewers on Kilo Free after you confirm. Mixed mode sends that task to one cloud reviewer. Your chat history, files and local replies stay out of cloud requests.
+- When two or more reviewers finish, Sable asks a model to combine the answers. Reviews can suggest tests. They cannot run commands or change files.
+- **Esc** hides the panel. Type **/swarm** to return. Press **S** in the panel to stop or **C** to copy the replies. The last review stays in memory until you start another or close the terminal.
+- **Total tok/s** estimates how fast active reviewers generate text. After the run it shows reported output tokens divided by elapsed time, including the combined answer. “Partial” means a count was missing.
+
 ## Add your Android phone
 
 Open [Sable-Relay.apk](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.2/Sable-Relay.apk) on Android 8 or later. Tap **Install** or **Update**. Keep the original app installed during an update.
@@ -84,7 +94,7 @@ See [Windows tray help](community/install/windows/README.md#control-the-server-f
 
 ## Downloads and updates
 
-[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.3/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.3) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.2)
+[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.4) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.2)
 
 The desktop downloads are unsigned previews for 64-bit PCs. The Android APK is signed. Native Windows installation and microphone testing are still pending.
 

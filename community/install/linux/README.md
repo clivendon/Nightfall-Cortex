@@ -1,6 +1,6 @@
 # Linux release installer
 
-1. [Download Sable Relay for Linux](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.3/Sable-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
+1. [Download Sable Relay for Linux](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.4/Sable-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
 2. Open the folder containing **install.sh**. Right-click in the folder, open a terminal there and run `bash install.sh` as your regular user.
 3. Open **Sable Relay** in your application menu or run `~/.local/bin/larpcode-community`. Follow the [first message guide](https://github.com/clivendon/Sable-Relay#send-your-first-message).
 
