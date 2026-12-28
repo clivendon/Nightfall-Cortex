@@ -581,6 +581,13 @@ public final class EchoClient {
         object(api(owner, path + "/prompt", body), "data");
     }
 
+    void queueRequest(String text,String id) throws IOException {
+        String body="{\"id\":"+JSONObject.quote(id)+",\"text\":"+JSONObject.quote(text)+"}";
+        JSONObject result=api(current(),"/echo-mobile/requests",body);
+        if(!id.equals(result.optString("id")) || !Boolean.TRUE.equals(result.opt("queued")))
+            throw new Notice("Swarm didn't confirm the request. Your draft is still here.");
+    }
+
     public void interrupt(String sessionId) throws IOException {
         JSONObject result = api(current(), sessionPath(sessionId) + "/interrupt", "{}");
         if (!result.optBoolean("interrupted")) throw new IOException("This chat is already idle.");
@@ -697,6 +704,8 @@ public final class EchoClient {
             int status = conn.getResponseCode();
             // Older paired bridges return 401 for unknown routes. Leave pairing
             // intact until a known endpoint confirms the login has expired.
+            if ((status == 401 || status == 404) && path.equals("/echo-mobile/requests"))
+                throw new Notice("Swarm inbox unavailable. Check your pairing and update the PC bridge.");
             if ((status == 401 || status == 404) && path.equals("/echo-mobile/stats"))
                 throw new Notice("Stats are unavailable. Check your pairing and update the PC bridge.");
             if (status == 401) {

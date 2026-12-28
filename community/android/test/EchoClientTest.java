@@ -17,6 +17,22 @@ public final class EchoClientTest {
     }
 
     public static void main(String[] args) throws Exception {
+        Desktop.Readings busy = new Desktop.Readings(100, 67, 12288, 16384);
+        if (!busy.summary("5080", "reviewing", "153.4 tok/s").equals("5080 100% 67°C  12.0 GiB  153.4 tok/s")
+                || !busy.details().equals("100% load  ·  67°C\n12.0 / 16.0 GiB VRAM\n"))
+            throw new AssertionError("GPU readings lost during generation");
+        Desktop.Readings older = new Desktop.Readings(0, null, 0, 8192);
+        if (!older.summary("4060", "idle", "").equals("4060 0%  0.0 GiB")
+                || !older.details().equals("0% load\n0.0 / 8.0 GiB VRAM\n"))
+            throw new AssertionError("Missing temperature hid zero readings");
+        if (!new Desktop.Readings(101, 125, 9, 8).details().equals("125°C\n")
+                || !new Desktop.Readings(null, 0, null, null).details().equals("0°C\n"))
+            throw new AssertionError("Missing load hid temperature");
+        for (Object bad : new Object[]{-1, 126, 4.5, Long.MAX_VALUE, Double.NaN, Double.POSITIVE_INFINITY, "5", true, null}) {
+            Desktop.Readings missing = new Desktop.Readings(bad, bad, null, null);
+            if (!missing.details().isEmpty() || !missing.summary("5080", "loaded", "").equals("5080  loaded"))
+                throw new AssertionError("Invalid GPU reading");
+        }
         Desktop.LocalRates live=new Desktop.LocalRates();
         live.add("5080","reviewing",153.4);
         live.add("4060","reviewing",42.2);

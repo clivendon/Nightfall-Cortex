@@ -135,6 +135,10 @@ public final class MainActivity extends Activity {
             chat(choice);return;
         }
     }
+    private String liveSummary() {
+        if(pc==null)return "Live speed unavailable";
+        return pc.local+(pc.summary.isEmpty()?"":"\n"+pc.summary);
+    }
     private void updateStats() {
         boolean selected=pc!=null && current!=null && current.id.equals(pc.session);
         long total=selected && pc.limit>0?pc.limit:capacity;
@@ -143,16 +147,16 @@ public final class MainActivity extends Activity {
             count>=0?count+" context tokens":"";
         if(current!=null && usage!=null){
             String context=total>0 && count>=0?Math.round(count*100.0/total)+"% ctx":count>=0?count+" tokens":"";
-            String line=pc==null?context:pc.local;
+            String line=pc==null?context:liveSummary();
             if(pc!=null){
-                String detail=pc.generating?pc.summary:selected && pc.rate>0?
-                    String.format(Locale.US,"Last reply %.1f tok/s",pc.rate):pc.summary;
-                line+="\n"+context+(context.isEmpty()?"":"  ·  ")+detail;
+                if(!pc.generating && selected && pc.rate>0)
+                    context+=(context.isEmpty()?"":"  ·  ")+String.format(Locale.US,"Last reply %.1f tok/s",pc.rate);
+                if(!context.isEmpty())line+="\n"+context;
                 if(!pc.swarm.isEmpty())line+="\n"+pc.swarm;
             }
             usage.setText(line);usage.setVisibility(line.isEmpty()?View.GONE:View.VISIBLE);
         }
-        if(historySpeed!=null)historySpeed.setText(pc==null?"Live speed unavailable":pc.local);
+        if(historySpeed!=null)historySpeed.setText(liveSummary());
         if(stats!=null) {
             String msg=pc==null?"Desktop metrics unavailable. Chat still works.":pc.details;
             if(selected && pc.rate>0)msg=String.format(Locale.US,"Last reply   %.1f tokens/s\n\n",pc.rate)+msg;
@@ -249,7 +253,7 @@ public final class MainActivity extends Activity {
             refresh.setEnabled(!loading);
             head.addView(refresh);
             list.addView(head,-1,-2);
-            historySpeed=text(pc==null?"Live speed unavailable":pc.local,14,MINT,true);
+            historySpeed=text(liveSummary(),12,MINT,true);
             pad(historySpeed,0,6);
             list.addView(historySpeed,-1,-2);
             if(failed)list.addView(text(snapshot==null?
@@ -398,6 +402,8 @@ public final class MainActivity extends Activity {
     private void menu(View anchor) {
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add("Stats").setOnMenuItemClickListener(i->{openPC(true);return true;});
+        if(current!=null && pc!=null && pc.requests)menu.getMenu().add("Send to Swarm").setOnMenuItemClickListener(i->{queueDraft();return true;});
+        menu.getMenu().add("Check for updates").setOnMenuItemClickListener(i->{Updates.check(this);return true;});
         if(current!=null && current.canTemplate())menu.getMenu().add("New local chat").setOnMenuItemClickListener(i->{newLocalChat();return true;});
         if(current!=null)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
             following=!following;
@@ -534,7 +540,7 @@ public final class MainActivity extends Activity {
         reset();current=c;header();state("Loading conversation…",SOFT);
         TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
         detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
-        usage=text("",11,MINT,false);usage.setMaxLines(3);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
+        usage=text("",11,MINT,false);usage.setMaxLines(5);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
         updateStats();pcSoon(0);
         content();
         review=button("Review permission",AMBER,this::review);review.setVisibility(View.GONE);root.addView(review,-1,-2);
@@ -699,6 +705,29 @@ public final class MainActivity extends Activity {
                 schedule(problem==null?200:3500);
             });
         });
+    }
+    // Reuse the request ID after an uncertain reply. Never send the same draft to chat automatically.
+    private String queueId, queueText;
+    private void queueDraft() {
+        if(current==null || sending || creating || !visible)return;
+        final String draft=input.getText().toString().trim();
+        if(draft.isEmpty()){hint("Type or dictate a Sable Relay improvement first.");return;}
+        if(draft.codePointCount(0,draft.length())>1500){hint("Keep project requests under 1,501 characters.");return;}
+        final int token=screen;
+        new AlertDialog.Builder(this).setTitle("Send to Swarm?")
+            .setMessage("Queue this draft for the Sable Relay project on your PC. The project team, including Codex when active, can read it. Leave out secrets. Your other chat messages stay separate.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Queue",(d,w)->{
+                if(screen!=token || current==null || !draft.equals(input.getText().toString().trim()))return;
+                if(!draft.equals(queueText)){queueId=UUID.randomUUID().toString();queueText=draft;}
+                final String id=queueId;
+                commit(()->api.queueRequest(draft,id),()->{
+                    if(draft.equals(input.getText().toString().trim())){
+                        input.setText("");input.clearFocus();dictated=false;
+                    }
+                    queueId=queueText=null;
+                    hint("Queued for Swarm review on your PC.");
+                });
+            }).show();
     }
     private void send() {
         final String s=input.getText().toString().trim();

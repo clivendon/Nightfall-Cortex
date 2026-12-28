@@ -6,7 +6,7 @@ import java.util.Locale;
 /** Optional read-only terminal summary. A missing extension must never disable normal chat. */
 final class Desktop {
     final String session;
-    final boolean live, heart;
+    final boolean live, heart, requests;
     final long tokens,limit;
     final double rate;
     final String summary,details,swarm,local;
@@ -29,9 +29,42 @@ final class Desktop {
                 +(measured<active?"  ·  "+measured+"/"+active+" reporting":"");
         }
     }
+    /** The bridge may omit individual sensors. Zero is a valid reading. */
+    static final class Readings {
+        final int load, temp, used, total;
+        Readings(Object load,Object temp,Object used,Object total) {
+            this.load=reading(load,100);
+            this.temp=reading(temp,125);
+            this.total=reading(total,Integer.MAX_VALUE);
+            this.used=this.total>0?reading(used,this.total):-1;
+        }
+        private static int reading(Object raw,int max) {
+            if(!(raw instanceof Number))return -1;
+            double value=((Number)raw).doubleValue();
+            return value>=0 && value<=max && value==Math.floor(value)?(int)value:-1;
+        }
+        String summary(String gpu,String state,String rate) {
+            String line=gpu;
+            if(load>=0)line+=" "+load+"%";
+            if(temp>=0)line+=" "+temp+"°C";
+            if(used>=0)line+=String.format(Locale.US,"  %.1f GiB",used/1024.);
+            if(!rate.isEmpty())line+="  "+rate;
+            else if(load<0 && !state.isEmpty())line+="  "+state;
+            return line;
+        }
+        String details() {
+            String line=load>=0?load+"% load":"";
+            if(temp>=0)line+=(line.isEmpty()?"":"  ·  ")+temp+"°C";
+            if(!line.isEmpty())line+="\n";
+            if(used>=0)line+=String.format(Locale.US,"%.1f / %.1f GiB VRAM\n",used/1024.,total/1024.);
+            return line;
+        }
+    }
+
     Desktop(JSONObject raw) {
         if(raw == null || raw.optInt("version") != 1) throw new IllegalArgumentException();
         heart="heart".equals(raw.optString("speech"));
+        requests=Boolean.TRUE.equals(raw.opt("requests"));
         JSONObject selected=raw.optJSONObject("selected");
         String id=selected==null?"":selected.optString("id");
         session=id.matches("ses_[a-zA-Z0-9_-]{5,140}")?id:"";
@@ -52,14 +85,13 @@ final class Desktop {
             rates.add(gpu,state,row.optDouble("tps",-1));
             String rate="reviewing".equals(state)?rate(row):"";
             if(gpu.isEmpty())continue;
-            if(brief.length()>0)brief.append("    ");
-            int load=row.optInt("load",-1);
-            brief.append(gpu).append(" ").append(!rate.isEmpty()?rate:load<0?state:load+"%");
+            Readings readings=new Readings(row.opt("load"),row.opt("temp"),row.opt("used"),row.opt("total"));
+            if(brief.length()>0)brief.append("\n");
+            brief.append(readings.summary(gpu,state,rate));
             body.append("## GPU ").append(gpu).append("   ").append(state).append("\n");
+            body.append(readings.details());
             if(!model.isEmpty())body.append(model).append("\n");
-            if(!task.isEmpty())body.append(task).append("  ").append(rate).append("\n");
-            int used=row.optInt("used",-1), total=row.optInt("total",-1);
-            if(used>=0 && total>0)body.append(String.format(Locale.US,"%.1f / %.1f GiB VRAM\n",used/1024.,total/1024.));
+            if(!task.isEmpty() || !rate.isEmpty())body.append((task+"  "+rate).trim()).append("\n");
             body.append("\n");
         }
         summary=brief.toString();
