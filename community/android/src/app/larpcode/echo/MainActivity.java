@@ -274,7 +274,7 @@ public final class MainActivity extends Activity {
             }
             list.addView(text(ok+" / "+rows.size()+" successful   ·   "+
                 number(seconds>0?tokens/seconds:Double.NaN)+" tok/s avg",14,MINT,true));
-            list.addView(text(tasks?"Task speed includes loading and checks. GPU speeds measure generation.":
+            list.addView(text(tasks?"Task speed includes loading and checks. Local averages include verification. GPU speeds show fresh drafts only.":
                 "Each step is one model response, including calls to tools.",12,SOFT,false));
             java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("MMM d, HH:mm",Locale.getDefault());
             for(EchoClient.Stat row:rows){
@@ -284,15 +284,15 @@ public final class MainActivity extends Activity {
                 card.addView(text(stamp.format(new Date(row.at*1000L))+"  ·  "+row.stage+
                     (row.ok?"":"  ·  Incomplete"),12,row.ok?SOFT:AMBER,false));
                 card.addView(gap(6));
-                card.addView(text(number(row.rate)+" tok/s  ·  "+number(row.seconds)+"s  ·  "+
+                card.addView(text(number(row.rate)+" tok/s  ·  "+Desktop.duration(row.seconds)+"  ·  "+
                     row.tokens+" tokens",13,MINT,true));
                 if(tasks){
-                    card.addView(text("Local total  "+number(row.localRate)+" tok/s"+
+                    card.addView(text("Local average  "+number(row.localRate)+" tok/s"+
                         (row.cloud?"  + cloud":""),13,INK,false));
                     card.addView(text("5080  "+number(row.gpu5080)+"   4060  "+number(row.gpu4060)+" tok/s",12,SOFT,false));
-                    card.addView(text(row.passed+" checks passed  ·  "+number(row.checkSeconds)+"s",12,SOFT,false));
+                    card.addView(text(row.passed+" checks passed  ·  "+Desktop.duration(row.checkSeconds),12,SOFT,false));
                 }else{
-                    card.addView(text("First token  "+number(row.ttft*1000)+" ms",12,SOFT,false));
+                    card.addView(text("First token  "+Desktop.duration(row.ttft),12,SOFT,false));
                     card.addView(text("Generation  "+number(row.generation)+" tok/s",12,SOFT,false));
                 }
                 list.addView(card,-1,-2);

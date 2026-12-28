@@ -13,6 +13,13 @@ final class Desktop {
     final String summary,details,swarm,local;
     final boolean generating;
 
+    static String duration(double seconds) {
+        if (!Double.isFinite(seconds) || seconds < 0) return "—";
+        if (seconds > 0 && seconds < 0.001) return "<1 ms";
+        if (seconds < 1) return Math.round(seconds * 1000) + " ms";
+        return String.format(Locale.US, "%.1f s", seconds);
+    }
+
     /** Only current, distinct local workers contribute. Never add past or chat rates. */
     static final class LocalRates {
         private final java.util.Set<String> seen=new java.util.HashSet<>();

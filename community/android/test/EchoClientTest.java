@@ -76,7 +76,17 @@ public final class EchoClientTest {
             throw new AssertionError("Lost cloud status or stage count");
     }
 
+    private static void durations() {
+        double[] seconds = {Double.NaN, Double.POSITIVE_INFINITY, -1, 0, .0002, .01, .049, .999, 1, 15.87};
+        String[] labels = {"—", "—", "—", "0 ms", "<1 ms", "10 ms", "49 ms", "999 ms", "1.0 s", "15.9 s"};
+        for (int i = 0; i < labels.length; ++i) {
+            String actual = Desktop.duration(seconds[i]);
+            if (!labels[i].equals(actual)) throw new AssertionError("Expected " + labels[i] + ", got " + actual);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        durations();
         swarm();
         Desktop.Readings busy = new Desktop.Readings(100, 67, 12288, 16384);
         if (!busy.summary("5080", "reviewing", "153.4 tok/s").equals("5080 100% 67°C  12.0 GiB  153.4 tok/s")
