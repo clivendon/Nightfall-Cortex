@@ -25,6 +25,13 @@ public final class MarkdownTest {
     }
     public static void main(String[] args) {
         fenceBoundaries();
+        // A tilde fence can contain backticks in its info string, even mid-stream.
+        String longFence = new String(new char[16000]).replace('\0', '~');
+        String opening = longFence + "lang `example`\n";
+        String literal = "- **literal**\n# still code";
+        check("~~~lang `example`\n" + literal, literal);
+        check(opening + literal + "\n" + longFence + "\n- done", literal + "\n• done");
+        check("```lang `example`\n- done", "```lang example\n• done");
         check("# **Header**\n\n- **bold**\n* `file.txt`\n2. done","Header\n\n• bold\n• file.txt\n2. done");
         check("### Try\r\n```sh\n  echo **a**\n# title\n```\nDone","Try\n  echo **a**\n# title\nDone");
         check("~~~\n**unfinished**","**unfinished**");

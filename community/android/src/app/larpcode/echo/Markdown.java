@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
 final class Markdown {
     private static final Pattern HEADING = Pattern.compile("^ {0,3}(#{1,6})[ \\t]+");
     private static final Pattern BULLET = Pattern.compile("^(\\s*)[-+*][ \\t]+");
-    private static final Pattern BLOCK = Pattern.compile("^ {0,3}(```+|~~~+)[^`]*$");
+    // Consume the entire run once. Only backtick fences restrict the info string.
+    private static final Pattern BLOCK = Pattern.compile("^ {0,3}(?:(```++)[^`]*+|(~~~++)(?s:.*+))$");
     private static final Pattern CELL_RULE = Pattern.compile(":?-{3,}:?");
     private static final int MAX_MARKS = 1200;
     private static final int ACCENT = 0xfffab283, CODE = 0xffa6e7b2, LINK = 0xff91caff;
@@ -135,7 +136,10 @@ final class Markdown {
                 }
             } else {
                 Matcher block = BLOCK.matcher(line);
-                if (block.matches()) { fence = block.group(1); continue; }
+                if (block.matches()) {
+                    fence = block.group(1) != null ? block.group(1) : block.group(2);
+                    continue;
+                }
             }
             if (newline) doc.out.append('\n');
             newline = true;
