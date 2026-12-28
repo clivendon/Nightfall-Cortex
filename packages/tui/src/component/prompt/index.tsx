@@ -31,12 +31,13 @@ import { expandPromptInputPastedText, realignPromptInputMentions } from "../../p
 import { parseSlashHead } from "../../prompt/parse"
 import { createStore, produce, unwrap } from "solid-js/store"
 import { emptyPrompt, usePromptHistory, type PromptInfo, type PromptPartRef } from "../../prompt/history"
-import { registerComposer, saveDraft, takeDraft } from "./draft-stash"
+import { appendToSessionPrompt, registerComposer, saveDraft, takeDraft } from "./draft-stash"
 import { Skill } from "@opencode/schema/skill"
 import { computePromptTraits } from "../../prompt/traits"
 import { expandPastedTextPlaceholders, expandTrackedPastedText } from "../../prompt/part"
 import { usePromptStash } from "../../prompt/stash"
 import { DialogStash } from "../dialog-stash"
+import { useCloudHandoff } from "../cloud-handoff"
 import { type AutocompleteOption, type AutocompleteRef, Autocomplete } from "./autocomplete"
 import { useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { Locale } from "../../util/locale"
@@ -211,6 +212,7 @@ export function Prompt(props: PromptProps) {
   const config = useConfig().data
   const cursorStyle = useCursorStyle()
   const dialog = useDialog()
+  const handoff = useCloudHandoff()
   const toast = useToast()
   const status = createMemo(() => data.session.status(props.sessionID ?? ""))
   const stash = usePromptStash()
@@ -1308,13 +1310,32 @@ export function Prompt(props: PromptProps) {
         await client.api.session.switchAgent({ sessionID: target, agent: agent.id })
       }
     }
-    const commitModel = () => {
+    const switchModel = () => {
       const model = { providerID: selection.providerID, id: selection.modelID, variant }
       const cancelCommit = local.model.trackSessionCommit(target, model, agent.id)
       return client.api.session.switchModel({ sessionID: target, model }).catch((error) => {
         cancelCommit()
         throw new Error(`Failed to switch model: ${errorMessage(error)}`, { cause: error })
       })
+    }
+    // Ask before changing the agent, committing a revert, admitting hidden
+    // editor context or promoting queued work. A declined switch keeps the draft.
+    const crossing = !newSession && currentMode !== "shell" && handoff.required(target, selection)
+    if (crossing) {
+      const accepted = await handoff.confirm(target, selection, switchModel).catch((error) => {
+        toast.show({ title: "Could not verify the cloud switch", message: errorMessage(error), variant: "error" })
+        return false
+      })
+      if (!accepted) {
+        if (trimmed && (disposed || input.isDestroyed || props.sessionID !== target || input.plainText !== ""))
+          appendToSessionPrompt(target, entry, renderer.widthMethod)
+        else restoreEntry()
+        return false
+      }
+    }
+    const commitModel = async () => {
+      if (!newSession) await handoff.verify(target, selection, crossing)
+      if (!crossing) await switchModel()
     }
     const commitSelection = async () => {
       await prepareAgent()

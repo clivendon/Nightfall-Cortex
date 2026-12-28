@@ -164,6 +164,24 @@ class LocalBridge(unittest.TestCase):
         self.local = self.enterContext(patch.object(standby,'local_model',return_value=True))
         self.enterContext(patch.object(link,'setting',return_value='ollama'))
 
+    def test_custom_route_requires_verified_loopback_and_unchanged_model(self):
+        provider='local-auto'
+        self.info['model']['providerID']=self.registry['id']=self.model['providerID']=provider
+        self.registry['settings']['provider']=provider
+        self.assertEqual(link.mode_for(self.info,self.api),0)
+        with patch.object(link,'setting',return_value=provider),patch.object(standby,'PORT',11434):
+            self.assertEqual(link.mode_for(self.info),0)
+            self.assertEqual(link.mode_for(self.info,self.api),3)
+            self.local.assert_called_once_with('sample:latest',11434)
+            self.local.reset_mock()
+            for row in (self.model,self.registry):
+                for value in (dict(package='different'),dict(settings=dict(provider=provider,baseURL='https://external.invalid/v1')),
+                              dict(body={'model':'changed'})):
+                    with patch.dict(row,value): self.assertEqual(link.mode_for(self.info,self.api),0)
+            self.local.assert_not_called()
+            self.local.return_value=False
+            self.assertEqual(link.mode_for(self.info,self.api),0)
+
     def test_explicit_provider_name_cannot_override_loopback(self):
         self.assertEqual(link.mode_for(self.info), 0)
         self.assertEqual(link.mode_for(self.info,self.api), 3)
@@ -175,6 +193,17 @@ class LocalBridge(unittest.TestCase):
             self.registry['settings']['baseURL']=url
             self.assertEqual(link.mode_for(self.info,self.api),0)
         self.local.assert_called_once()
+
+    def test_side_engine_needs_a_valid_and_distinct_primary(self):
+        provider='ollama-side'
+        self.info['model']['providerID']=self.model['providerID']=self.registry['id']=provider
+        self.registry['settings'].update(provider=provider,baseURL='http://127.0.0.1:11437/v1')
+        profile=self.config/'local-engines.json'
+        for primary in ({},None,{'port':11437},{'port':1023},{'port':'11436'}):
+            with self.subTest(primary=primary):
+                profile.write_text(json.dumps([primary,{'port':11437}]))
+                self.assertEqual(link.mode_for(self.info,self.api),0)
+        self.local.assert_not_called()
 
     def test_dual_profile_requires_the_matching_port(self):
         profile = self.config / 'local-engines.json'

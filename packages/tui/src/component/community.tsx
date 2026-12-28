@@ -18,6 +18,7 @@ import { DialogAlert } from "../ui/dialog-alert"
 import { DialogSelect } from "../ui/dialog-select"
 import { DialogConfirm } from "../ui/dialog-confirm"
 import { DialogPrompt } from "../ui/dialog-prompt"
+import { useCloudHandoff } from "./cloud-handoff"
 import {
   checkTag,
   cloudChoices,
@@ -57,15 +58,8 @@ export function useCommunity(ready: () => boolean) {
       return false
     }
   }
-  const idle = (id?: string) =>
-    !id ||
-    [id, ...data.session.family(id)].every(
-      (member) =>
-        data.session.status(member) === "idle" &&
-        !data.session.permission.list(member)?.length &&
-        !data.session.form.list(member)?.length &&
-        !data.session.pending.list(member).some((p) => p.type !== "synthetic"),
-    )
+  const handoff = useCloudHandoff()
+  const idle = (id?: string) => !id || handoff.idle(id)
   const say = (message: string) => toast.show({ variant: "info", message, duration: 5200 })
   const alert = (title: string, message: string) =>
     dialog.replace(() => <DialogAlert title={title} message={message} />)
@@ -139,11 +133,20 @@ export function useCommunity(ready: () => boolean) {
         }
         if (blocked() || !local.model.available(choice))
           return say("The chat or available models changed. Open /setup to try again.")
-        if (id)
-          await client.api.session.switchModel({
-            sessionID: id,
-            model: { providerID: choice.providerID, id: choice.modelID },
-          })
+        if (id) {
+          const commit = () =>
+            client.api.session.switchModel({
+              sessionID: id,
+              model: { providerID: choice.providerID, id: choice.modelID },
+            })
+          if (cloud && (voice || stickyLocalChoice(previous?.providerID) || handoff.required(id, choice))) {
+            if (!(await handoff.confirm(id, choice, commit, voice))) return
+          } else {
+            if (cloud) await handoff.verify(id, choice)
+            if (blocked() || !local.model.available(choice)) return say("Check the chat and try again.")
+            await commit()
+          }
+        }
         if (disposed || view !== navigation || session() !== id) return
         local.model.set(choice, { recent: true })
         say((cloud ? "Cloud · " : "Local · ") + label + (id ? " · same chat" : ""))
@@ -158,24 +161,6 @@ export function useCommunity(ready: () => boolean) {
     if (!idle(id)) {
       dialog.clear()
       say("Finish this turn and any approvals first. Your chat stays here.")
-      return
-    }
-    if (
-      id &&
-      cloud &&
-      (voice || stickyLocalChoice(previous?.providerID) || stickyLocalChoice(data.session.get(id)?.model?.providerID))
-    ) {
-      dialog.replace(() => (
-        <DialogConfirm
-          title={"Continue with " + label + "?"}
-          message={
-            "Future requests can send chat history and tool results to this cloud provider." +
-            (voice ? " Voice will follow this chat." : "")
-          }
-          label={{ confirm: "Switch", cancel: "Stay" }}
-          onConfirm={() => void change()}
-        />
-      ))
       return
     }
     dialog.clear()

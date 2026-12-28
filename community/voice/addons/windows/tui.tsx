@@ -139,9 +139,9 @@ export default Plugin.define({
       !session.pending.list(id).length && !waiting(id)
     function target(id:string, info=session.get(id)) {
       const model=info?.model, selected=ctx.ui.model.current()
-      if(!info?.agent || info.id!==id || info.revert || info.time.archived || model?.variant!==selected?.variant) return
+      if(!info?.agent || info.id!==id || info.revert || info.time.archived || (model?.variant??"default")!==(selected?.variant??"default")) return
       if(!model || !free(id) || !selected || model.providerID!==selected.providerID || model.id!==selected.modelID) return
-      return JSON.stringify([id,model.providerID,model.id,model.variant,info.agent,info.projectID,info.location.directory,info.time.updated])
+      return JSON.stringify([id,model.providerID,model.id,model.variant??"default",info.agent,info.projectID,info.location.directory,info.time.updated])
     }
     function monitor(id:string, turn:string, ticket:number) {
       const deadline=Date.now()+300000

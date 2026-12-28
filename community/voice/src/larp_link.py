@@ -14,26 +14,34 @@ PROGRAM=config_path('larpcode_binary','~/.local/bin/larpcode')
 def mode_for(info,api=None):
     model=info.get('model') or {}
     provider=model.get('providerID')
-    # Existing custom providers still require explicit opt-in. The built-in
-    # Ollama route must be verified even when named in local settings.
-    if provider not in ('ollama','ollama-side'):
-        return 3 if provider and provider!='community-local' and provider==setting('local_provider') else 0
+    # A name in settings cannot prove that a provider is still local.
+    builtin=provider in ('ollama','ollama-side')
     if api is None:return 0
+    if not builtin and (not isinstance(provider,str) or provider!=setting('local_provider')
+            or provider=='community-local' or not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',provider)):
+        return 0
     try:
         location=info['location']['directory']
         if not isinstance(location,str) or not location:return 0
         query='?'+urlencode({'location[directory]':location})
         registry=api.req('provider/'+provider+query)
         options=registry['settings']
-        port=11434
-        profile=config_path('service_config','~/.config/larpcode-community/service-community.json').with_name('local-engines.json')
-        if profile.exists():
-            engines=json.loads(profile.read_text())
-            index=0 if provider=='ollama' else 1
-            if not isinstance(engines,list) or len(engines)<=index:return 0
-            port=engines[index].get('port')
-            if type(port)!=int or not 1024<=port<=65535:return 0
-        elif provider=='ollama-side':return 0
+        port=standby.PORT
+        if builtin:
+            port=11434
+            profile=config_path('service_config','~/.config/larpcode-community/service-community.json').with_name('local-engines.json')
+            if profile.exists():
+                engines=json.loads(profile.read_text())
+                index=0 if provider=='ollama' else 1
+                if not isinstance(engines,list) or len(engines)<=index:return 0
+                # The catalog only exposes a second device behind a valid,
+                # distinct primary. Never interpret an invalid row as a fallback.
+                ports=[row.get('port') for row in engines[:index+1]]
+                if any(type(p)!=int or not 1024<=p<=65535 for p in ports):return 0
+                if len(set(ports))!=len(ports):return 0
+                port=ports[index]
+            elif provider=='ollama-side':return 0
+        if type(port)!=int or not 1024<=port<=65535:return 0
         origin='http://127.0.0.1:'+str(port)
         urls={origin+suffix for suffix in ('','/','/v1','/v1/','/api','/api/')}
         if (registry['id']!=provider or registry['activation']!='enabled'

@@ -2,7 +2,7 @@
 
 A terminal AI assistant for Windows and Linux. Start a chat with a free cloud model, continue it on your GPU, and check the result from your Android phone. The terminal, tabs, model picker, voice controls and phone interface come in one download.
 
-**[Windows x64](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.2/LarpCode-Echo-Windows-x64.zip)** · **[Linux x64](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.2/LarpCode-Echo-Linux-x64.tar.gz)** · [Pocket guide (PDF)](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.2/LarpCode-Echo-Guide.pdf) · [Release notes and checksums](https://github.com/clivendon/LarpCode/releases/tag/echo-v1.1.1.2)
+**[Windows x64](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.3/LarpCode-Echo-Windows-x64.zip)** · **[Linux x64](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.3/LarpCode-Echo-Linux-x64.tar.gz)** · [Pocket guide (PDF)](https://github.com/clivendon/LarpCode/releases/download/echo-v1.1.1.3/LarpCode-Echo-Guide.pdf) · [Release notes and checksums](https://github.com/clivendon/LarpCode/releases/tag/echo-v1.1.1.3)
 
 ## Install the preview
 

@@ -123,7 +123,7 @@ Skip this section for typing alone. With the mic paused, edit `~/.local/share/la
 | `ollama_model` | `"qwen3:4b"` | Assistant tag |
 | `quick_diagnostics` | `false` | `false` |
 
-For Auto, verify your provider points to loopback before marking it local. Voice trusts an explicitly configured custom provider. Other plugins, web tools and cloud chats have separate network policies.
+For Auto, verify your provider points to loopback before marking it local. Voice checks the selected tag on the configured assistant port and verifies the provider and model use the local OpenAI-compatible endpoint. Link the assistant model when using Auto. The routing plugin chooses the coding model for appropriate turns. Other plugins, web tools and cloud chats have separate network policies.
 
 Restart listening through **F9** and [enroll](training.md) if needed. Open a saved, idle chat with the intended model and type `/linkvoice`. Use `/voicechat` to return to it. Relink after changing models. **F9 → Use local Voice chat** creates a dedicated chat on first use. Existing dedicated chats keep their saved model. Unlinked voice conversation goes directly to the assistant and skips Auto.
 

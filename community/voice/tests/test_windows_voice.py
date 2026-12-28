@@ -24,12 +24,13 @@ function host(platform="win32"){
     transcript:"what time is it?",draft:"what time is it?",permissions:[],messages:[],pending:[],forms:[]}
   let tick, cleanup, effect
   const info={id:h.tid,model:{providerID:"home",id:"test"},agent:"build",location:{directory:"work"},time:{updated:1}}
+  h.info=info
   const sync=async()=>{}
   const session={sync,get:()=>info,status:()=>h.ready?"idle":"running",permission:{sync,list:()=>h.permissions},
       pending:{sync,list:()=>h.pending},form:{sync,list:()=>h.forms},message:{list:()=>h.messages}}
   const storage={store:(_,options)=>[h.prefs=options.initial,async update=>update(h.prefs)]}
   const ctx={storage,data:{session},keymap:{layer:f=>h.commands=f().commands},ui:{
-    model:{current:()=>({providerID:"home",modelID:"test"})},router:{current:()=>({type:"session",sessionID:h.tid})},
+    model:{current:()=>({providerID:"home",modelID:"test",variant:h.variant})},router:{current:()=>({type:"session",sessionID:h.tid})},
     toast:{show:o=>h.notices.push(o.message)},slot:()=>{},dialog:{
       prompt:async o=>{h.edits.push(o);h.change?.(info);return h.entry?h.entry.shift():h.draft},
       confirm:async o=>{if(h.echoPrompt) h.transcript=o.message;return true},
@@ -93,6 +94,21 @@ h.menu="test"
 await h.run("voice")
 assert.equal(h.spoken.length,1)
 assert.deepEqual(h.sent,[])
+""")
+    def test_normalize_default_variant_but_reject_a_different_choice(self):
+        self.js("""
+for(const [saved,picked] of [["default",undefined],[undefined,"default"],["default","default"],["fast","fast"]]){
+  const h=host()
+  h.info.model.variant=saved
+  h.variant=picked
+  await h.run()
+  assert.equal(h.sent.length,1)
+}
+const h=host()
+h.info.model.variant="default"
+h.variant="fast"
+await h.run()
+assert.equal(h.sent.length,0)
 """)
     def test_review_and_exact_reply(self):
         self.js(r"""

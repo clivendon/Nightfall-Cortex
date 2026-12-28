@@ -60,6 +60,7 @@ import { useEditorContext } from "../../context/editor"
 import { useDialog } from "../../ui/dialog"
 import { DialogSelect } from "../../ui/dialog-select"
 import { DialogSessionRename } from "../../component/dialog-session-rename"
+import { useCloudHandoff } from "../../component/cloud-handoff"
 import { TodoItem } from "../../component/todo-item"
 import { DialogImagePreview } from "../../component/dialog-image-preview"
 import { createMediaSource } from "../../component/media-source"
@@ -629,6 +630,7 @@ export function Session(props: {
     current.submit()
   })
   const dialog = useDialog()
+  const handoff = useCloudHandoff()
   const handledLimits = new Set<string>()
   useUsageAlerts(() => route.sessionID)
   let sessionDisposed = false
@@ -1014,21 +1016,25 @@ export function Session(props: {
       slash: {
         name: "compact",
       },
-      run: () => {
-        const selection = local.model.current()
-        void data.session
-          .compact({
-            sessionID: route.sessionID,
-            model: selection
-              ? {
-                  providerID: selection.providerID,
-                  id: selection.modelID,
-                  variant: local.model.variant.current(),
-                }
-              : undefined,
-          })
-          .catch((error) => toast.show({ message: errorMessage(error), variant: "error" }))
+      run: async () => {
         dialog.clear()
+        const sessionID = route.sessionID
+        const selection = local.model.current()
+        const model = selection
+          ? { providerID: selection.providerID, id: selection.modelID, variant: local.model.variant.current() }
+          : undefined
+        try {
+          if (selection && model && handoff.required(sessionID, selection)) {
+            const commit = () => client.api.session.switchModel({ sessionID, model })
+            if (!(await handoff.confirm(sessionID, { ...selection, variant: model.variant }, commit))) return
+            await data.session.compact({ sessionID })
+            return
+          }
+          if (selection) await handoff.verify(sessionID, selection)
+          await data.session.compact({ sessionID, model })
+        } catch (error) {
+          toast.show({ message: errorMessage(error), variant: "error" })
+        }
       },
     },
     {

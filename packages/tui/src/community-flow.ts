@@ -8,7 +8,13 @@ const primary = engines[0]!.origin
 export function cloudChoices<T extends CatalogItem>(models: readonly T[]) {
   return models
     .filter((m) => {
-      if (m.status === "deprecated" || !m.capabilities.tools || !m.capabilities.output.includes("text")) return false
+      if (
+        m.status === "deprecated" ||
+        !m.capabilities?.tools ||
+        !m.capabilities.output?.includes("text") ||
+        !Array.isArray(m.cost)
+      )
+        return false
       const zero = m.cost.every((c) => c.input === 0 && c.output === 0 && !c.cache?.read && !c.cache?.write)
       if (m.providerID === "larpcode") return m.id === "free" && zero
       return m.providerID === "opencode" && m.cost.length > 0 && zero
