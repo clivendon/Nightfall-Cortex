@@ -10,6 +10,12 @@
 
 With the mic on, choose **Ask now** to skip the wake phrase. Otherwise say **“Hey Computer”**, pause for the chime or **Listening**, then speak. During **Reply now**, you can speak again without the wake phrase. F9 lets you change the follow-up window, chime, voice and wake phrase. **Silence replies** leaves the mic active. **Pause microphone** stops the worker.
 
+## End a follow-up on Linux
+
+Say **“Thanks,” “That’s all I needed,” “We’re good,”** or **“Back to standby”** to end the exchange quietly. The microphone stays on for the wake phrase. Background work continues and pending decisions stay open. After a progress update, use the wake phrase or **Ask now** to speak again.
+
+The phrase needs to stand alone. **“Thanks, now check my memory”** continues the conversation. During explicit dictation, **“Thank you”** becomes draft text. **“Cancel”** still discards a draft or dismisses the spoken decision. **“Stop listening”** turns the microphone off completely. Use **F9** to turn it back on.
+
 ## Optional microphone cleanup on Linux
 
 For steady hum or fan noise, pause the microphone in **F9**. Add `"mic_cleanup": true` as a top-level field in `~/.local/share/larpcode-voice/settings.json`, preserving the other fields and valid JSON commas. Restart listening. To undo it, pause listening again, set the value to `false` and restart. Cleanup is off by default.

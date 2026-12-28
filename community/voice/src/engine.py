@@ -43,6 +43,26 @@ def readout():
     lines.append('System RAM %.1f of %.1f GiB available, %.1f GiB free on home drive.'%(ram.available/2**30,ram.total/2**30,shutil.disk_usage(Path.home()).free/2**30))
     return ' '.join(lines)
 
+# Match entire turns only. A courteous prefix on a request, negation or
+# extra words after a farewell must still go through normal handling.
+_THANK = (r"(?:thanks(?: a lot| so much| a bunch)?|thank you(?: so much| very much)?"
+          r"|(?:i )?(?:really )?appreciate (?:it|that|the help|you)|no thanks)"
+          r"(?: man| dude| bro| friend| buddy| computer| again| for (?:that|your help|the help))?")
+_DONE = (r"(?:(?:that'?s|that is) (?:it(?: for me)?|all(?: (?:i|we) (?:need|needed|wanted))?|enough|everything)"
+         r"|that(?:'ll| will) (?:do(?: it)?|be all)|that (?:covers it|does it|worked|helped)"
+         r"|(?:i'?m|i am|we'?re|we are) (?:all )?(?:good|set|done)|all good|all set|nothing else"
+         r"|(?:please |you can )?(?:(?:go )?back to standby|stand by|standby|end (?:this |the )?conversation"
+         r"|stop waiting(?: for (?:a |my )?(?:reply|response|answer))?)"
+         r"|goodbye|bye(?: bye)?|talk to you later|good ?night)(?: for now| for tonight| now)?")
+_END_TURN = re.compile(
+    r"(?:(?:okay|ok|alright|all right|cool|great|perfect|awesome|well|yeah|yep|nice|sweet) ){0,2}"
+    rf"(?:{_THANK}(?: {_DONE})?|{_DONE}(?: please| {_THANK})?)"
+)
+
+def finish_turn(text):
+    words=' '.join(re.sub(r'[.,!?:;…]+',' ',text.casefold().replace('’',"'")).split())
+    return bool(_END_TURN.fullmatch(words))
+
 def answer(q,history,bridge=None):
     # Recognition of a mic check is useful even when the model is cold or busy.
     phrase=re.sub(r"[^a-z ]","",q.lower()).strip()
@@ -55,8 +75,6 @@ def answer(q,history,bridge=None):
                 "or work on a project. I’ll ask when I need permission.")
     if re.fullmatch(r"(?:hello|hey|hi|hey there|you there|are you there|hello there)",phrase):
         return "I’m here. What’s up?"
-    if re.fullmatch(r"(?:okay |ok |great |cool )?(?:thanks|thank you|thanks so much|thank you so much|thanks a lot)",phrase):
-        return "Anytime."
     direct=local_clock.answer(q) or cpu_status.direct_answer(q,history)
     if direct is not None:return direct
     if bridge and bridge.verified:
@@ -199,6 +217,7 @@ class Listener:
         self.stop=threading.Event()
         self.ask=threading.Event()
         self.end_follow=threading.Event()
+        self.wake_only=False
         self.check_voice=threading.Event()
         self.rearm=threading.Event()
         self.history=[]
@@ -236,13 +255,19 @@ class Listener:
         if self.stop.is_set():return
         if not q:
             self.post('note','I didn’t catch that. Try again.');return
-        if re.fullmatch(r'(cancel|never mind|nevermind|forget it|stop|that.s all|that is all|goodbye)[.?! ]*',q,re.I):
+        if re.fullmatch(r'(cancel|never mind|nevermind|forget it|stop)[.?! ]*',q,re.I):
             if self.voice:
                 self.voice.cancel()
                 self.voice.returned=''
             self.history.clear();self.post('note','Cancelled.');return
-        if re.fullmatch(r'(stop listening|microphone off|turn off the microphone|pause listening)[.?! ]*',q,re.I):
+        if re.fullmatch(r'(?:please[, ]+)?(stop listening|microphone off|turn off the microphone|pause listening)(?:[, ]+please)?[.?! ]*',q,re.I):
             self.stop.set();self.post('off');return
+        if finish_turn(q) and not (self.voice and self.voice.dictate_until>time.monotonic()):
+            # A later background announcement may still be spoken. Only a new
+            # wake or explicit Ask now may open another hands-free turn.
+            self.wake_only=True
+            self.end_follow.set()
+            return False
         print('Local transcription ready',flush=True)
         if (self.voice and self.voice.verified and not checking and not self.voice.pending
                 and not self.voice.dictate_until and self.check_speaker):
@@ -300,7 +325,7 @@ class Listener:
                     if self.speaker:spoken=self.speaker.say(msg,self.stop,self.post)
                 elif pcm:spoken=self.respond(pcm)
                 elif pcm==b'' and not follow:self.post('note',f'I didn’t catch that. Say “{wake_phrase()}” again.')
-                follow=follow_seconds() if spoken else 0
+                follow=follow_seconds() if spoken and not self.wake_only else 0
                 if source:return
         except Exception as error:
             if not self.stop.is_set():
@@ -360,6 +385,7 @@ class Listener:
                             while len(pre)>5:pre.popleft()
                         break
                 else:return None
+            self.wake_only=False
             self.post('listen')
         else:
             self.end_follow.clear()

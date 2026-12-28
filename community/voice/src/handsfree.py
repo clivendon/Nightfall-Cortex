@@ -115,6 +115,7 @@ class Voice:
         self.verified=False
         self.pending=None
         self.alerts=queue.SimpleQueue()
+        self.reply_cutoff=-1.
         self.watch_id=0
         self.watched=None
         self.dictate_until=0
@@ -148,6 +149,9 @@ class Voice:
         return dict(code=p.code,session=p.target['id'],kind=p.kind,action=action,
                     deny_only=p.deny_only,seconds=int(left+.999))
     def offer(self,t,kind,payload,what,command=None):
+        if kind=='send':
+            self.reply_cutoff=time.monotonic()
+            self.progress_note=None
         code=digits()
         prompt=what+' Confirm '+spoken(code)+'.'
         self.last_challenge=(code,time.monotonic()+305)
@@ -255,6 +259,13 @@ class Voice:
         t.decide(reqs[0],parsed[0])
         self.watch(t)
         return 'Approved just once.' if parsed[0]=='once' else 'Denied.'
+    def queue_notice(self,token,target,item):
+        # Voice drafts take priority over background readbacks. Keep the
+        # underlying result in the chat and leave tool decisions available.
+        now=time.monotonic()
+        if isinstance(item,str) and self.pending and self.pending.kind=='send' and now<self.pending.until:
+            return
+        self.alerts.put((token,target,item,now))
     def watch(self,t):
         self.watch_id+=1
         token=self.watch_id
@@ -280,7 +291,7 @@ class Voice:
                             self.progress_due=time.monotonic()+15
                             if self.waiting!=reqs[0]:
                                 self.waiting=reqs[0]
-                                self.alerts.put((token,t.record,reqs[0]))
+                                self.queue_notice(token,t.record,reqs[0])
                             idle=failures=0
                             continue
                         self.waiting=None
@@ -300,12 +311,12 @@ class Voice:
                                 continue
                         if token==self.watch_id and not self.stop.is_set():
                             self.seen=(t.record,t.info.get('time',{}).get('updated'))
-                            self.alerts.put((token,t.record,text))
+                            self.queue_notice(token,t.record,text)
                         return
                     except Exception:
                         failures+=1
                         if failures>=3:
-                            self.alerts.put((token,t.record,'I lost the connection. Check the linked chat before retrying.'))
+                            self.queue_notice(token,t.record,'I lost the connection. Check the linked chat before retrying.')
                             return
             finally:
                 if token==self.watch_id:self.working=False
@@ -369,7 +380,9 @@ class Voice:
                         or time.monotonic()>=expiry or json.loads(link.LINK.read_text())!=target):return ''
                 return text
             self.progress_note=None
-            token,target,text=self.alerts.get_nowait()
+            token,target,text,created=self.alerts.get_nowait()
+            if self.stop.is_set():return ''
+            if isinstance(text,str) and (created<=self.reply_cutoff or time.monotonic()-created>=12):return ''
             if token!=self.watch_id or json.loads(link.LINK.read_text())!=target:return ''
             if text is None or isinstance(text,dict):
                 t=link.Target()

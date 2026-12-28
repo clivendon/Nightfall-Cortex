@@ -56,7 +56,7 @@ class Progress(unittest.TestCase):
         self.assertEqual(v.notice(), '')
         self.part['state']['status'] = 'completed'
         v.update_progress(self.t, 0)
-        v.alerts.put((0, self.t.record, 'All checks passed.'))
+        v.queue_notice(0, self.t.record, 'All checks passed.')
         self.assertEqual(v.notice(), 'All checks passed.')
         self.assertEqual(v.notice(), '')
         self.assertEqual(v.handle('Repeat that'), 'All checks passed.')
@@ -100,7 +100,7 @@ class Progress(unittest.TestCase):
         v.update_progress(self.t, 0)
         request = dict(id='per_review', sessionID=self.t.sid, action='shell', resources=['private-command'])
         self.t.pending.return_value = [request]
-        v.alerts.put((0, self.t.record, request))
+        v.queue_notice(0, self.t.record, request)
         prompt = v.notice()
         self.assertIn('Review shell on screen', prompt)
         self.assertNotIn('private-command', prompt)

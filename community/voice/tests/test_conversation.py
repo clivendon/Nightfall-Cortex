@@ -77,11 +77,11 @@ class Conversation(unittest.TestCase):
         self.t.send.assert_not_called()
 
     def test_readback_and_permission_interruptions(self):
-        self.v.alerts.put((0,self.t.record,'The check passed.'))
+        self.v.queue_notice(0,self.t.record,'The check passed.')
         self.assertEqual(self.v.notice(),'The check passed.')
         self.assertEqual(self.v.handle('What did you say?'),'The check passed.')
         self.t.pending.return_value = [dict(action='read',resources=['notes.md'])]
-        self.v.alerts.put((0,self.t.record,None))
+        self.v.queue_notice(0,self.t.record,None)
         self.assertIn('Confirm ', self.v.notice())
         self.t.decide.assert_not_called()
         self.assertIn('four digits', self.v.handle('yes'))
@@ -89,12 +89,43 @@ class Conversation(unittest.TestCase):
         self.t.decide.assert_called_once_with(self.t.pending.return_value[0],'once')
 
     def test_results_stay_bound_to_chat_and_turn(self):
-        self.v.alerts.put((0,self.t.record,'Stale response'))
+        self.v.queue_notice(0,self.t.record,'Stale response')
         link.write(link.LINK,dict(self.t.record,link='relinked'))
         self.assertEqual(self.v.notice(),'')
-        self.v.alerts.put((-1,self.t.record,'Stale turn'))
+        self.v.queue_notice(-1,self.t.record,'Stale turn')
         self.assertEqual(self.v.notice(),'')
         self.assertFalse(self.v.pending)
+
+    def test_draft_expiry_does_not_replay_previous_work(self):
+        with patch.object(handsfree.time, 'monotonic', return_value=10):
+            self.v.queue_notice(0, self.t.record, 'Earlier answer')
+            self.v.offer(self.t, 'send', 'Draft', 'Read back')
+            self.v.queue_notice(0, self.t.record, 'Another delayed result')
+            self.assertFalse(self.v.notice())
+        with patch.object(handsfree.time, 'monotonic', return_value=311):
+            self.assertFalse(self.v.notice())
+            self.assertTrue(self.v.alerts.empty())
+            self.v.queue_notice(0, self.t.record, 'Fresh answer')
+            self.assertEqual(self.v.notice(), 'Fresh answer')
+        self.t.send.assert_not_called()
+        self.t.decide.assert_not_called()
+
+    def test_discard_before_short_draft_still_suppresses_prior_result(self):
+        self.v.queue_notice(0, self.t.record, 'Earlier answer')
+        self.v.offer(self.t, 'send', 'Draft', 'Read back')
+        self.v.cancel()
+        self.assertFalse(self.v.notice())
+
+    def test_speech_queue_timeout_does_not_hide_live_permission(self):
+        with patch.object(handsfree.time, 'monotonic', return_value=1):
+            self.v.queue_notice(0, self.t.record, 'Old spoken answer')
+            req = dict(action='read', resources=['notes.md'])
+            self.t.pending.return_value = [req]
+            self.v.queue_notice(0, self.t.record, req)
+        with patch.object(handsfree.time, 'monotonic', return_value=15):
+            self.assertFalse(self.v.notice())
+            self.assertIn('Confirm ', self.v.notice())
+        self.t.decide.assert_not_called()
 
     def test_privileged_requests_require_confirmation(self):
         for q in ('Delete my old logs', 'Restart my game', 'Install a package'):
