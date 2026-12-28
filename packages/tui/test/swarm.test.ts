@@ -114,7 +114,9 @@ test("truncated work retries once, discards the partial answer and stops on a se
   await result
   expect(calls).toHaveLength(4)
   expect(JSON.stringify(updates)).not.toContain("partial-")
-  expect(updates).toContainEqual(expect.objectContaining({ name: main.name, state: "done", text: "complete" }))
+  expect(updates).toContainEqual(
+    expect.objectContaining({ name: main.name, state: "done", text: "complete", tokens: 96, tps: 24 }),
+  )
   expect(updates).toContainEqual(expect.objectContaining({ name: cloud.name, state: "failed" }))
 })
 
@@ -217,6 +219,62 @@ test("a stream closing before its finish marker cannot be used for synthesis", a
   await result
   expect(calls).toHaveLength(2)
   expect(updates.filter((row) => row.state === "failed")).toHaveLength(2)
+})
+
+function delta(content: string, finish_reason: string | null) {
+  return "data: " + JSON.stringify({ choices: [{ delta: { content }, finish_reason }] }) + "\n\n"
+}
+const done = "data: [DONE]\n\n"
+const stop = delta("answer", "stop")
+const clipped = delta("cut off", "length")
+
+for (const [label, body] of [
+  ["a stop overriding a cutoff", clipped + stop + done],
+  ["content after a stop", stop + delta("extra", null) + done],
+  ["content after [DONE]", stop + done + delta("extra", null)],
+  ["a finish after premature [DONE]", delta("partial", null) + done + stop],
+]) {
+  test("SSE rejects " + label + " before synthesis", async () => {
+    const calls = intercept(({ url }) => (url === cloud.url ? new Response(body) : local("ready")))
+    const { result, updates } = start([main, cloud])
+    await result
+    expect(updates).toContainEqual(expect.objectContaining({ name: cloud.name, state: "failed" }))
+    expect(calls).toHaveLength(2)
+  })
+}
+
+test("an Ollama terminal frame cannot override an earlier cutoff", async () => {
+  const calls = intercept(
+    () =>
+      new Response(
+        '{"message":{"content":"cut off"},"done":true,"done_reason":"length"}\n' +
+          '{"message":{"content":"extra"},"done":true,"done_reason":"stop"}\n',
+      ),
+  )
+  const { result, updates } = start([main])
+  await result
+  expect(updates.at(-1)).toMatchObject({ state: "failed" })
+  expect(calls).toHaveLength(1)
+})
+
+test("SSE usage-only trailers count both attempts while the reply keeps only the successful text", async () => {
+  const calls = intercept((_, index) => {
+    const usage = { choices: [], usage: { completion_tokens: index ? 12 : 48 } }
+    return new Response((index ? stop : clipped) + "data: " + JSON.stringify(usage) + "\n\n" + done)
+  })
+  const { result, updates } = start([cloud])
+  await result
+  expect(calls.map((call) => JSON.parse(call.body).max_tokens)).toEqual([4096, 6144])
+  expect(updates.at(-1)).toMatchObject({ state: "done", text: "answer", tokens: 60 })
+})
+
+test("a retry with missing usage never reports the final attempt as the total", async () => {
+  const usage = 'data: {"choices":[],"usage":{"completion_tokens":12}}\n\n'
+  intercept((_, index) => new Response((index ? stop + usage : clipped) + done))
+  const { result, updates } = start([cloud])
+  await result
+  expect(updates.at(-1)).toMatchObject({ state: "done", text: "answer" })
+  expect(updates.at(-1)?.tokens).toBeUndefined()
 })
 
 import { swarmRate } from "../src/swarm-stats"

@@ -110,6 +110,11 @@ def _normal(q):
 def _rank(totals, resource, q, count, offset):
     memory = resource in ('RAM', 'VRAM')
     choices = [(n, v) for n, v in totals.most_common() if v > 0]
+    # In "how much CPU is Firefox taking up", the verb describes the named app.
+    # Keep explicit rankings such as a later "top three" follow-up.
+    subject = re.match(r'how much .+? (?:is|are|does) (\w+(?: \w+){0,2}) (?:taking|using|use) up\b', q)
+    if subject and not RANK.search(q[subject.end():]):
+        q = subject[1]
     # If a particular app was requested, never substitute the overall winner.
     if not RANK.search(q):
         matches = [(n, v) for n, v in totals.items() if len(_normal(n)) >= 3 and

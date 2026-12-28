@@ -67,18 +67,27 @@ function streamReader(progress: Progress) {
   let usage: { completion_tokens: number } | undefined
   let last: any
   let sse = false
+  let ended = false
   let clock = -Infinity
   function line(raw: string) {
     const value = raw.trim()
     if (!value || value.startsWith(":") || /^(event|id|retry):/.test(value)) return
+    if (ended) throw new Error("Data after end of review")
     sse ||= value.startsWith("data:")
     const json = sse ? value.slice(5).trim() : value
-    if (!json || json === "[DONE]") return
+    if (!json) return
+    if (json === "[DONE]") {
+      ended = true
+      return
+    }
     const part = JSON.parse(json)
     const choice = part.choices?.[0]
     const message = choice?.delta ?? choice?.message ?? part.message
     if (part.error || message?.tool_calls?.length) throw new Error("Unexpected review response")
+    // SSE can supply usage after the final choice. No more choices or text are valid.
+    if (finish && (choice || message || !part.usage)) throw new Error("Data after final review choice")
     if (choice?.finish_reason) finish = choice.finish_reason
+    if (part.done === true) ended = true
     if (part.usage) usage = part.usage
     if (message) {
       for (const key of ["content", "thinking", "reasoning", "reasoning_content"]) {
@@ -206,6 +215,7 @@ export async function generateSwarmReply(
 ) {
   if (!valid(worker)) throw new Error("Invalid swarm worker")
   const local = worker.kind === "local"
+  let tokens: number | undefined = 0
   for (const budget of local ? [2048, 4096] : [4096, 6144]) {
     signal.throwIfAborted()
     const messages = [
@@ -242,6 +252,11 @@ export async function generateSwarmReply(
     const answer = local ? data : data.choices?.[0]
     if (!answer || data.error || (local && data.done !== true)) break
     const reason = local ? (data.done_reason ?? "stop") : answer.finish_reason
+    // Wall time includes discarded drafts. Only report a total when every attempt was metered.
+    const count = local ? data.eval_count : data.usage?.completion_tokens
+    if (tokens !== undefined && Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(tokens + count))
+      tokens += count
+    else tokens = undefined
     if (reason === "length") continue
     const raw = answer.message?.content
     if (reason !== "stop" || answer.message?.tool_calls?.length || typeof raw !== "string") break
@@ -250,8 +265,6 @@ export async function generateSwarmReply(
     if (!text || text.length > 32000) break
     const rate = local ? (data.eval_count * 1e9) / data.eval_duration : NaN
     const tps = Number.isFinite(rate) && rate > 0 ? Math.round(rate * 10) / 10 : undefined
-    const count = local ? data.eval_count : data.usage?.completion_tokens
-    const tokens = Number.isSafeInteger(count) && count > 0 ? count : undefined
     return { text, tps, tokens }
   }
   throw new Error("Incomplete review")

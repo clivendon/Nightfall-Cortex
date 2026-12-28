@@ -35,6 +35,27 @@ class UsageTests(unittest.TestCase):
         with patch.object(app, '_cpu', return_value=Counter(Editor=42.4)):
             self.assertIn('Editor is using 42% of CPU', app.answer('What’s hogging my CPU?', []))
 
+    def test_named_app_taking_up_cpu(self):
+        for totals, expected in [
+            (Counter(Chrome=40, Firefox=7), 'Firefox is using 7% of CPU.'),
+            (Counter(Chrome=40, Firefox=0), 'Firefox is using 0% of CPU.'),
+            (Counter(Chrome=40), None),
+            (Counter(Chrome=40, Firefox=7, firefox=2), None),
+        ]:
+            with self.subTest(totals=totals), patch.object(app, '_cpu', return_value=totals):
+                self.assertEqual(app.answer('How much CPU is Firefox taking up?', []), expected)
+
+    def test_taking_up_cpu_ranking_and_followup(self):
+        with patch.object(app, '_cpu', return_value=Counter(Zulu=10, Alpha=10, Idle=0)):
+            question = 'What is taking up my CPU?'
+            history = [{'role': 'user', 'content': question}]
+            self.assertEqual(app.answer(question, []), 'Zulu is using 10% of CPU.')
+            self.assertEqual(app.answer('What else?', history), 'Alpha is using 10% of CPU.')
+            question = 'How much CPU is Idle using up?'
+            history = [{'role': 'user', 'content': question}]
+            self.assertEqual(app.answer(question, []), 'Idle is using 0% of CPU.')
+            self.assertEqual(app.answer('Top three', history), 'For CPU, Zulu at 10%, and Alpha at 10%.')
+
     def test_three_turn_ranking_and_spoken_app_name(self):
         with patch.object(app, '_ram', return_value=Counter(RuneLite=3000, Browser=2000, Chat=1000)):
             history = [{'role':'user','content':"What's using the most RAM?"},
