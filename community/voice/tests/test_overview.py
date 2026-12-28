@@ -70,3 +70,15 @@ class OverviewTests(unittest.TestCase):
     def test_does_not_add_memory_components(self):
         line = overview('**Example app itself:** RSS ~2.4 GiB, heap ~1.2 GiB.')
         self.assertEqual(line,'Example app is using about 2.4 GiB of RAM.')
+
+    def test_repeated_answer_keeps_the_preferred_wording(self):
+        self.assertEqual(overview('Short answer: Done\nDone.'), 'Done')
+        self.assertEqual(overview('Done.\nShort answer: DONE!\ndone?\nDone…'), 'DONE!')
+
+    def test_repeated_warning_leaves_room_for_a_distinct_warning(self):
+        text = 'Short answer: Build failed!\nBUILD FAILED.\nTests not verified.\nNext: Retry.'
+        self.assertEqual(overview(text), 'Build failed! Tests not verified. Next, Retry.')
+
+    def test_distinct_facts_survive_shared_text_and_decimals(self):
+        self.assertEqual(overview('New York is clear.\nYork is clear.'), 'New York is clear. York is clear.')
+        self.assertEqual(overview('Ratio: 1.65.\nRatio: 1.6.'), 'Ratio: 1.65. Ratio: 1.6.')

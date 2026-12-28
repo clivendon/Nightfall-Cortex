@@ -120,8 +120,15 @@ def overview(text):
     if not candidates and not table and followup:return followup
     if not candidates and not table:
         return 'The full details are in your chat.'
-    choices = list(dict.fromkeys([s for selected,s in candidates if selected] +
-                                 [s for _,s in candidates] + table))
+    def phrase_key(s):
+        return s.rstrip(' .!?…').casefold()
+
+    # Keep the preferred wording, even when it appears later in the reply.
+    preferred = [s for selected,s in candidates if selected]
+    unique = {}
+    for phrase in preferred + [s for _,s in candidates] + table:
+        unique.setdefault(phrase_key(phrase), phrase)
+    choices = list(unique.values())
     # Avoid a wall of unbroken text even when the original contains no punctuation.
     def shorten(s):
         if len(s)<=222:return s
@@ -143,7 +150,7 @@ def overview(text):
         # Preserve a blocker ahead of the next action if space is tight.
         warning=next((s for s in choices[1:] if alert.search(s)),None)
         for part in (warning,followup):
-            if not part or part.casefold() in lead.casefold():continue
+            if not part or phrase_key(part) == phrase_key(lead):continue
             if len(lead)+len(part)+2<=225:
                 lead+=(' ' if lead.endswith(('.','!','?','…')) else '. ')+part
             elif part==warning and not alert.search(lead):
@@ -156,7 +163,7 @@ def overview(text):
         if alert.search(fact) and not alert.search(lead) and len(lead)+len(fact)+2>225:
             if not any(selected for selected, _ in candidates):return shorten(fact)
             continue
-        if len(lead)+len(fact)+2<=225 and fact.casefold() not in lead.casefold():
+        if len(lead)+len(fact)+2<=225 and phrase_key(fact) != phrase_key(lead):
             return lead.rstrip(' :') + (' ' if lead.endswith(('.','!','?','…')) else '. ') + fact
     return lead
 
