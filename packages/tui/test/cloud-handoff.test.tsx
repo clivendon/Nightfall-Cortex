@@ -10,14 +10,21 @@ const other = { providerID: "ollama-side", id: "other" }
 const free = { providerID: "opencode", id: "free" }
 const question = "Continue this chat in the cloud?"
 
-async function fixture(next = free, root?: string, related?: "peer" | "child") {
+async function fixture(next = free, root?: string, related?: "peer" | "child" | "group") {
   const info = session("ses_" + crypto.randomUUID(), desktop)
   const second = session("ses_" + crypto.randomUUID(), other)
-  if (related === "child") second.parentID = info.id
+  const children = [second]
+  if (related === "group") {
+    for (let i = 0; i < 7; i++) children.push(session("ses_" + crypto.randomUUID(), other))
+  }
+  if (related === "child" || related === "group") {
+    for (const child of children) child.parentID = info.id
+  }
   let verification: (() => Promise<Response>) | undefined
   const location = { directory, project: { id: "project", directory, canonical: directory } }
   const writes: string[] = []
-  const state = { busy: false, pending: "", info }
+  const checks: string[] = []
+  const state = { busy: false, pending: "", childPending: "", info }
   const setup = await createAppFixture({
     state: root,
     args: { sessionID: info.id },
@@ -47,14 +54,21 @@ async function fixture(next = free, root?: string, related?: "peer" | "child") {
         return json({ data: state.busy ? { [info.id]: { type: "running" } } : {} })
       }
       if (second.parentID && path === "/api/session" && url.searchParams.get("parentID") === info.id)
-        return json({ data: [second], cursor: {} })
+        return json({ data: children, cursor: {} })
       if (!path.startsWith("/api/session/")) return
       const [, , , id, action] = path.split("/")
-      const target = [info, second].find((item) => item.id === id)
+      const target = [info, ...children].find((item) => item.id === id)
       if (!target) return
       if (!action) return json({ data: target })
-      if (request.method === "GET" && ["message", "permission", "form", "inbox"].includes(action))
-        return json({ data: action === state.pending ? [{ id: "pending", type: "user" }] : [], cursor: {} })
+      if (request.method === "GET" && ["message", "permission", "form", "inbox"].includes(action)) {
+        const pending = id === info.id ? state.pending : state.childPending
+        if (action !== "message") checks.push((id === info.id ? "parent" : "child") + "/" + action)
+        if (pending === "start") state.busy = true
+        if (pending === "unavailable" && action === "form") return new Response(null, { status: 403 })
+        const synthetic = pending === "synthetic" && action === "inbox"
+        const data = action === pending || synthetic ? [{ id: "pending", type: synthetic ? "synthetic" : "user" }] : []
+        return json({ data, cursor: {} })
+      }
       if (request.method !== "POST") return
       writes.push(action)
       const body = await request.json()
@@ -67,6 +81,7 @@ async function fixture(next = free, root?: string, related?: "peer" | "child") {
   return {
     ...setup,
     writes,
+    checks,
     state,
     second,
     async confirmAndHold() {
@@ -156,6 +171,93 @@ test("a child starting work during cloud verification blocks the switch and rest
   const release = await setup.confirmAndHold()
   release(setup.second.id)
   await setup.expectRestored("queued work")
+})
+
+for (const pending of ["form", "permission", "inbox", "unavailable"]) {
+  test("a child with server-only " + pending + " state keeps the local draft", async () => {
+    await using setup = await fixture(free, undefined, "child")
+    await setup.start()
+    await setup.plan()
+    await setup.ask()
+    setup.state.childPending = pending
+    setup.mockInput.pressEnter()
+    await setup.expectRestored(pending === "unavailable" ? "Could not verify" : "queued work")
+    expect(setup.state.info.model).toEqual(desktop)
+  })
+}
+
+test("a child with only synthetic work permits one switch and each session is checked once", async () => {
+  await using setup = await fixture(free, undefined, "child")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  setup.state.childPending = "synthetic"
+  setup.checks.length = 0
+  const release = await setup.confirmAndHold()
+  release()
+  await setup.waitFor(() => setup.writes.includes("prompt"))
+  expect(setup.writes).toEqual(["model", "agent", "prompt"])
+  expect(setup.checks.sort()).toEqual([
+    "child/form",
+    "child/inbox",
+    "child/permission",
+    "parent/form",
+    "parent/inbox",
+    "parent/permission",
+  ])
+})
+
+test("the final activity check sees work started during earlier child checks", async () => {
+  await using setup = await fixture(free, undefined, "group")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  setup.checks.length = 0
+  setup.state.childPending = "start"
+  setup.mockInput.pressEnter()
+  await setup.expectRestored("queued work")
+  expect(setup.checks.filter((key) => key === "child/form")).toHaveLength(8)
+})
+
+test("a pending form in the first batch stops further checks in a large family", async () => {
+  await using setup = await fixture(free, undefined, "group")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  setup.checks.length = 0
+  setup.state.childPending = "form"
+  setup.mockInput.pressEnter()
+  await setup.expectRestored("queued work")
+  expect(setup.checks.filter((key) => key === "child/form")).toHaveLength(4)
+  expect(setup.checks).not.toContain("parent/form")
+})
+
+test("a child disappearing during cloud verification invalidates consent", async () => {
+  await using setup = await fixture(free, undefined, "child")
+  await setup.start()
+  await setup.plan()
+  await setup.ask()
+  const release = await setup.confirmAndHold()
+  try {
+    setup.events.emit({
+      id: "evt_deleted",
+      created: Date.now(),
+      type: "session.deleted",
+      durable: { aggregateID: setup.second.id, seq: 1, version: 2 },
+      data: { sessionID: setup.second.id },
+    })
+    setup.events.emit({
+      id: "evt_family_marker",
+      created: Date.now(),
+      type: "tui.toast.show",
+      location: { directory },
+      data: { message: "family marker", variant: "info" },
+    })
+    await setup.waitForFrame((frame) => frame.includes("family marker"))
+  } finally {
+    release()
+  }
+  await setup.expectRestored("chat or model changed")
 })
 
 test("local to local agent switch stays on the same chat without a cloud dialog", async () => {

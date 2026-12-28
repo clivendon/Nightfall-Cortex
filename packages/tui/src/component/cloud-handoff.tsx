@@ -58,8 +58,13 @@ export function useCloudHandoff() {
   })
   onCleanup(() => revision++)
 
+  function family(id: string) {
+    // The live family index usually contains the current session as well.
+    return [...new Set([id, ...data.session.family(id)])]
+  }
+
   function idle(id: string) {
-    return [id, ...data.session.family(id)].every(
+    return family(id).every(
       (member) =>
         data.session.status(member) === "idle" &&
         !data.session.permission.list(member)?.length &&
@@ -96,8 +101,15 @@ export function useCloudHandoff() {
     const api = client.api
     const view = revision
     const saved = source(data.session.get(id))
+    const members = family(id)
+    const expected = new Set(members)
+    const unchanged = () => {
+      const latest = family(id)
+      return latest.length === expected.size && latest.every((member) => expected.has(member))
+    }
     const current = () =>
       revision === view &&
+      unchanged() &&
       client.api === api &&
       route.data.type === "session" &&
       route.data.sessionID === id &&
@@ -127,23 +139,35 @@ export function useCloudHandoff() {
     if (!accepted) return false
     if (!current()) return warn(changed)
     if (!idle(id)) return warn(busy)
-    const input = { sessionID: id }
     const options = { signal: AbortSignal.timeout(5000) }
-    const [info, active, inbox, permissions, forms] = await Promise.all([
-      api.session.get(input, options),
+    // Active work is reported globally. Pending work is scoped to one session,
+    // and a child can be waiting on a form before its event reaches the TUI.
+    async function pending(sessionID: string) {
+      const input = { sessionID }
+      const [inbox, permissions, forms] = await Promise.all([
+        api.session.inbox.list(input, options),
+        api.permission.list(input, options),
+        api.session.form.list(input, options),
+      ])
+      return inbox.some((item) => item.type !== "synthetic") || permissions.length > 0 || forms.length > 0
+    }
+    // Check at most four sessions at once. Keep the parent and the global
+    // activity snapshot in the final batch so slow children cannot age them.
+    const batch = 4
+    let end = members.length
+    while (end > batch) {
+      const queued = await Promise.all(members.slice(end - batch, end).map(pending))
+      if (!current()) return warn(changed)
+      if (options.signal.aborted || !idle(id) || queued.some(Boolean)) return warn(busy)
+      end -= batch
+    }
+    const [info, active, queued] = await Promise.all([
+      api.session.get({ sessionID: id }, options),
       api.session.active(options),
-      api.session.inbox.list(input, options),
-      api.permission.list(input, options),
-      api.session.form.list(input, options),
+      Promise.all(members.slice(0, end).map(pending)),
     ])
     if (!current() || info.id !== id || saved !== source(info)) return warn(changed)
-    if (
-      !idle(id) ||
-      [id, ...data.session.family(id)].some((member) => active[member]) ||
-      inbox.some((item) => item.type !== "synthetic") ||
-      permissions.length ||
-      forms.length
-    )
+    if (options.signal.aborted || !idle(id) || members.some((member) => active[member]) || queued.some(Boolean))
       return warn(busy)
     await commit()
     // The switch response can beat its event. Reconcile before the next
