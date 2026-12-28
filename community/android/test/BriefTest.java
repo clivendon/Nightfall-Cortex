@@ -2,7 +2,50 @@ package app.larpcode.echo;
 
 public final class BriefTest {
     private static void check(boolean ok) { if (!ok) throw new AssertionError(); }
+
+    private static void readbackBoundaries() {
+        String first = "The weather today is warm and mild.";
+        String start = first + " The sky is clear over the hills. A gentle breeze moves through the tall trees, "
+                + "and the old path winds along the river to a meadow full of ";
+        String at180 = start + "birds.";
+        String at181 = start + "swifts.";
+        check(at180.length() == 180 && at181.length() == 181);
+        check(Brief.detail(at180).equals(at180) && Brief.detail(at181).equals(at181));
+        check(!Brief.longReply(at180));
+        check(Brief.overview(at180).equals(at180));
+        check(Brief.longReply(at181));
+        String offer = Brief.overview(at181);
+        check(offer.startsWith(first + " ") && offer.endsWith("?"));
+
+        // Only the part that can be spoken counts toward the cutoff.
+        String filtered = "The secret garden is in bloom. " + at180;
+        check(Brief.detail(filtered).equals(at180));
+        check(!Brief.longReply(filtered));
+        check(Brief.overview(filtered).equals(at180));
+
+        String scene = "A gentle breeze moves through the trees beside the river, carrying the scent of pine "
+                + "across the water as the afternoon sun begins to set behind the hills and the last birds of the day head home";
+        String at205 = scene + " to a field.";
+        String at206 = scene + " to a meadow.";
+        check(at205.length() == 205 && at206.length() == 206);
+        check(Brief.detail(at205).equals(at205) && Brief.detail(at206).equals(at206));
+        check(Brief.overview(at205).equals(at205));
+        check(!Brief.longReply(at205));
+        check(Brief.longReply(at205 + " Rain follows."));
+        check(Brief.overview(at206).equals(Brief.overview("")));
+        check(!Brief.longReply(at206 + " Rain follows."));
+
+        String bay = scene + " while a little fishing boat glides past the old stone bridge "
+                + "and disappears into the mist over the quiet bay";
+        String at320 = bay + " next to the pier.";
+        String at321 = bay + " next to the shore.";
+        check(at320.length() == 320 && at321.length() == 321);
+        check(Brief.detail(at320).equals(at320));
+        check(Brief.detail(at321 + " Rain follows.").equals("Rain follows."));
+    }
+
     public static void main(String[] args) {
+        readbackBoundaries();
         String shortText = "# Build\n**The build passed.**";
         check(Brief.overview(shortText).equals("The build passed."));
         check(!Brief.longReply(shortText));
