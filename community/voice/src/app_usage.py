@@ -133,12 +133,18 @@ def _rank(totals, resource, q, count, offset):
     if len(rows) == 1:
         name, value = rows[0]
         return f'{name} is using {fmt(value)} of {resource}.'
-    return f'For {resource}, ' + ', '.join(f'{n} at {fmt(v)}' for n, v in rows[:-1]) + f', and {rows[-1][0]} at {fmt(rows[-1][1])}.'
+    parts = [f'{name} at {fmt(value)}' for name, value in rows]
+    conjunction = ' and ' if len(parts) == 2 else ', and '
+    return f'For {resource}, ' + ', '.join(parts[:-1]) + conjunction + parts[-1] + '.'
 
 
 RANK = re.compile(r'\b(?:most|highest|biggest|largest|top|main|hog\w*|using all|eating|chewing|consuming|using up|taking up|apps?|process(?:es)?|programs?|whats using|what is using|who is using)\b')
 ACTION = re.compile(r'\b(?:close|end|stop|kill|open|start|restart|fix|free up|reduce|clear|diagnose|investigate|install|uninstall|change|launch|remove|delete|optimize|set|turn|compare|find out why|why|should|would|could i|used to|yesterday|recommend|need|upgrade|explain|average|leak|save|send|tell larpcode|alert|monitor|limit|check logs|history|record|before|after|mean|too high|too low|enough|how (?:do|can|would|could) i|how to|supposed|normal|safe|lower|increase|decrease|advice|tips|best|help|slow|lag|problem|broken|teach|breakdown of|crash\w*|download|replace|permission|tell me why|what if|write|read the|when|always|past)\b')
-FOLLOW = re.compile(r'(?:and |show me |give me |what are |whats |list |tell me )?(?:the )?(?:top (?:three|3|five|5)|next (?:one|three|3)|what else|who else|which one comes next|second|second most|what about now|check again|how about now|now)(?: apps| programs| processes)?')
+FOLLOW = re.compile(r'(?:and |show me |give me |what are |whats |list |tell me )?(?:the )?(?:top (?:two|2|three|3|five|5)|next (?:one|two|2|three|3)|what else|who else|which one comes next|second|second most|what about now|check again|how about now|now)(?: apps| programs| processes)?')
+
+
+RANK_COUNT = re.compile(r'\b(?:top|next) (two|2|three|3|five|5)\b')
+COUNTS = {'two': 2, '2': 2, 'three': 3, '3': 3, 'five': 5, '5': 5}
 
 
 def answer(q, history):
@@ -156,8 +162,8 @@ def answer(q, history):
     offset = 0
     if FOLLOW.fullmatch(text) and prior and not ACTION.search(prior):
         offset = int(bool(re.search(r'\b(?:else|next|second)\b', text)))
-        if re.search(r'\b(?:top|next) (?:three|3|five|5)\b', text):
-            prior = re.sub(r'\b(?:top|next) (?:three|3|five|5)\b', '', prior)
+        if RANK_COUNT.search(text):
+            prior = RANK_COUNT.sub('top', prior)
         text = prior + ' ' + text
     elif re.fullmatch(r'(?:and|what about|how about) (?:the |my )?(?:\d{4}|cpu|gpu|vram|ram|memory)', text):
         if RANK.search(prior):
@@ -178,7 +184,10 @@ def answer(q, history):
     if re.search(r'\b(?:disk|storage|swap|fps|drive|power|network|cost|speed|cache|bandwidth|clock|model|settings|performance|game settings)\b', text):
         return None
     rank = bool(RANK.search(text))
-    count = 5 if re.search(r'\b(?:top|next) (?:5|five)\b', text) else 3 if re.search(r'\b(?:top|next) (?:three|3)\b|\b(?:apps|programs|processes)\b', text) else 1
+    requested = RANK_COUNT.search(text)
+    count = 3 if re.search(r'\b(?:apps|programs|processes)\b', text) else 1
+    if requested:
+        count = COUNTS[requested[1]]
     usage = bool(re.search(r'\b(?:usage|used|using|taking|use|load|utilization|busy|working|percent)\b', text))
     available = bool(re.search(r'\b(?:free|left|available|remaining|total|have|got)\b', text))
     thermal = bool(re.search(r'\b(?:heat|temps?|temperatures?|hot|warm)\b', text))

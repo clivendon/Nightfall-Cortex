@@ -54,7 +54,22 @@ class UsageTests(unittest.TestCase):
             question = 'How much CPU is Idle using up?'
             history = [{'role': 'user', 'content': question}]
             self.assertEqual(app.answer(question, []), 'Idle is using 0% of CPU.')
-            self.assertEqual(app.answer('Top three', history), 'For CPU, Zulu at 10%, and Alpha at 10%.')
+            self.assertEqual(app.answer('Top three', history), 'For CPU, Zulu at 10% and Alpha at 10%.')
+
+    def test_spoken_pair_and_explicit_count_override(self):
+        with patch.object(app, '_cpu', return_value=Counter(Editor=50, Game=30, Browser=10, Idle=0)):
+            pair = 'For CPU, Editor at 50% and Game at 30%.'
+            self.assertEqual(app.answer('Top two apps by CPU', []), pair)
+            self.assertEqual(app.answer('Top 2 CPU', []), pair)
+            history = [{'role':'user','content':'Top five CPU processes'}]
+            self.assertEqual(app.answer('Show me the top two.', history), pair)
+            self.assertEqual(app.answer('Next 2', history), 'For CPU, Game at 30% and Browser at 10%.')
+            self.assertEqual(app.answer('Next two', [{'role':'user','content':'Top 3 CPU'}]),
+                             'For CPU, Game at 30% and Browser at 10%.')
+            history.append({'role':'user','content':'Top two'})
+            self.assertEqual(app.answer('Top three', history),
+                             'For CPU, Editor at 50%, Game at 30%, and Browser at 10%.')
+            self.assertIsNone(app.answer('Top two', []))
 
     def test_three_turn_ranking_and_spoken_app_name(self):
         with patch.object(app, '_ram', return_value=Counter(RuneLite=3000, Browser=2000, Chat=1000)):
