@@ -1,6 +1,8 @@
 package app.larpcode.echo;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Run on a JDK with android.jar on the classpath. These boundary tests need no device or network. */
 public final class EchoClientTest {
@@ -16,7 +18,66 @@ public final class EchoClientTest {
         }
     }
 
+    private static void legacySwarm(int processed,Map<String,Object> counts) {
+        StringBuilder body=new StringBuilder();
+        String chat=Desktop.swarmProgress(processed,counts==null?null:counts::get,"working","41.2 tok/s",body);
+        if(!chat.equals("Swarm "+processed+"/80  ·  working  ·  Last 41.2 tok/s")
+                || !body.toString().equals("## Sable Swarm  ·  "+processed+"/80\n"))
+            throw new AssertionError("Lost primary progress");
+    }
+
+    private static void swarm() {
+        Map<String,Object> counts=new HashMap<>();
+        counts.put("total",84);
+        counts.put("reviewed",11);
+        counts.put("applied",5);
+        counts.put("held",3);
+        counts.put("retry",2);
+        counts.put("blocked",4);
+        counts.put("pending",59);
+        StringBuilder body=new StringBuilder();
+        String chat=Desktop.swarmProgress(80,counts::get,"working","41.2 tok/s",body);
+        if(!chat.equals("Swarm · Follow-up 19/84 · working")
+                || !body.toString().equals("## Sable Swarm  ·  Primary 80/80\nFollow-up 19/84\n"
+                    +"Reviewed 11 · Applied 5 · Held 3\nPending 59 · Retries 2 · Blocked 4\n"))
+            throw new AssertionError("Wrong follow-up progress or breakdown");
+        legacySwarm(79,counts);
+        legacySwarm(80,null);
+        for(String key:counts.keySet()) {
+            Map<String,Object> bad=new HashMap<>(counts);
+            bad.remove(key);
+            legacySwarm(80,bad);
+            for(Object invalid:new Object[]{-1,Double.NaN,Double.POSITIVE_INFINITY,Long.MAX_VALUE,
+                    counts.get(key).toString(),(int)counts.get(key)+0.5,true}) {
+                bad.put(key,invalid);
+                legacySwarm(80,bad);
+            }
+        }
+        counts.put("total",85);
+        legacySwarm(80,counts);
+        counts.replaceAll((key,value)->0);
+        for(int total:new int[]{0,1,10000,10001}) {
+            counts.put("total",total);
+            counts.put("pending",total);
+            if(total==0 || total>10000)legacySwarm(80,counts);
+            else if(!Desktop.swarmProgress(80,counts::get,"waiting","",new StringBuilder())
+                    .equals("Swarm · Follow-up 0/"+total+" · waiting"))
+                throw new AssertionError("Invalid follow-up boundary");
+        }
+        Desktop.Run local=new Desktop.Run(true,false,3,54);
+        if(!local.mode.equals("Local only") || !local.speed.equals("54.0 tok/s")
+                || !local.average.equals("Total average  54.0 tok/s  (3/3 stages)\n")
+                || !new Desktop.Run(true,false,2,54).average.contains("partial  (2/3 stages)")
+                || !new Desktop.Run(true,false,4,54).average.isEmpty())
+            throw new AssertionError("Wrong local-only stage count");
+        Desktop.Run mixed=new Desktop.Run(false,false,3,54);
+        if(!mixed.mode.equals("Cloud  incomplete") || !mixed.average.contains("partial  (3/4 stages)")
+                || !new Desktop.Run(false,true,4,54).mode.equals("Cloud  done"))
+            throw new AssertionError("Lost cloud status or stage count");
+    }
+
     public static void main(String[] args) throws Exception {
+        swarm();
         Desktop.Readings busy = new Desktop.Readings(100, 67, 12288, 16384);
         if (!busy.summary("5080", "reviewing", "153.4 tok/s").equals("5080 100% 67°C  12.0 GiB  153.4 tok/s")
                 || !busy.details().equals("100% load  ·  67°C\n12.0 / 16.0 GiB VRAM\n"))

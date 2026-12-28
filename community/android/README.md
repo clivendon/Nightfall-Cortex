@@ -1,6 +1,6 @@
 # Sable Relay for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.7/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.7)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.8/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.8)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
@@ -11,7 +11,7 @@ Your computer runs Sable. The Android app lets you see the same conversations, s
 
 ### Get the next update
 
-In the paired app, tap **••• → Check for updates**. The app checks GitHub for a newer Android release, including experimental builds. Check the version before you download. Sable verifies the download and signing key. Android asks you to confirm installation. If asked, allow installs from Sable Relay for this update, then turn that permission off again. Keep the old app installed so you keep your pairing.
+In Android 0.2.7 or later, open the paired app and tap **••• → Check for updates**. The app checks GitHub for a newer Android release, including experimental builds. Check the version before you download. Sable verifies the download and signing key. Android asks you to confirm installation. If asked, allow installs from Sable Relay for this update, then turn that permission off again. Keep the old app installed so you keep your pairing.
 
 ## 2. Show the pairing code on your PC
 
@@ -63,6 +63,8 @@ The standard setup uses an offline English voice installed on Android. With the 
 **Local total** in the chat header, **PC → Live** and **Stats** estimates the sum of active local GPU generation speeds. It excludes cloud requests and the last chat reply. If only one of two active GPUs has a speed sample, you’ll see **1/2 reporting**. When idle, **Last** identifies the latest measured GPU run. Tap **PC** to see each card’s GPU utilization, temperature in °C and VRAM use when the PC reports those sensors. A loaded model can occupy memory while the GPU is idle.
 
 If the PC has the optional project inbox, type or dictate a project idea in a chat and choose **••• → Send to Swarm → Queue**. This shares only that draft with the project team, including Codex when active. Leave out secrets. A receipt means the PC saved the suggestion for review. For a normal chat reply, use **Send** instead.
+
+Once the first 80 Swarm reviews finish, **Follow-up** shows the next batch. Open **PC → Live** for the breakdown. **Held** means a review finished and its proposed change needs a decision. **Applied** counts changes on the local test branch. **Blocked** and **Retries** stay outside the completed count. On a **Local only** run, the two GPU workers and the reviewer make up all three generation stages.
 
 The private desktop bridge that supplies these measurements is currently installed only on the maintainer’s PC. The public desktop installer does not include it. If you see **History unavailable**, your pairing can still be fine. Return to **Live** or close the panel to keep chatting.
 

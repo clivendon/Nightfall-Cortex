@@ -2,6 +2,7 @@ package app.larpcode.echo;
 
 import org.json.*;
 import java.util.Locale;
+import java.util.function.Function;
 
 /** Optional read-only terminal summary. A missing extension must never disable normal chat. */
 final class Desktop {
@@ -29,19 +30,19 @@ final class Desktop {
                 +(measured<active?"  ·  "+measured+"/"+active+" reporting":"");
         }
     }
+    private static int integer(Object raw,int max) {
+        if(!(raw instanceof Number))return -1;
+        double value=((Number)raw).doubleValue();
+        return value>=0 && value<=max && value==Math.floor(value)?(int)value:-1;
+    }
     /** The bridge may omit individual sensors. Zero is a valid reading. */
     static final class Readings {
         final int load, temp, used, total;
         Readings(Object load,Object temp,Object used,Object total) {
-            this.load=reading(load,100);
-            this.temp=reading(temp,125);
-            this.total=reading(total,Integer.MAX_VALUE);
-            this.used=this.total>0?reading(used,this.total):-1;
-        }
-        private static int reading(Object raw,int max) {
-            if(!(raw instanceof Number))return -1;
-            double value=((Number)raw).doubleValue();
-            return value>=0 && value<=max && value==Math.floor(value)?(int)value:-1;
+            this.load=integer(load,100);
+            this.temp=integer(temp,125);
+            this.total=integer(total,Integer.MAX_VALUE);
+            this.used=this.total>0?integer(used,this.total):-1;
         }
         String summary(String gpu,String state,String rate) {
             String line=gpu;
@@ -108,6 +109,38 @@ final class Desktop {
         local=rates.line(last);
         details=body.toString().trim();
     }
+    static String swarmProgress(int processed,Function<String,Object> focus,String state,String speed,StringBuilder body) {
+        if(processed==80 && focus!=null) {
+            int total=integer(focus.apply("total"),10000);
+            int reviewed=integer(focus.apply("reviewed"),total), applied=integer(focus.apply("applied"),total);
+            int held=integer(focus.apply("held"),total), retry=integer(focus.apply("retry"),total);
+            int blocked=integer(focus.apply("blocked"),total), pending=integer(focus.apply("pending"),total);
+            int completed=reviewed+applied+held;
+            if(total>0 && reviewed>=0 && applied>=0 && held>=0 && retry>=0 && blocked>=0 && pending>=0
+                    && completed+retry+blocked+pending==total) {
+                String progress="Follow-up "+completed+"/"+total;
+                body.append("## Sable Swarm  ·  Primary 80/80\n").append(progress)
+                    .append("\nReviewed ").append(reviewed).append(" · Applied ").append(applied).append(" · Held ").append(held)
+                    .append("\nPending ").append(pending).append(" · Retries ").append(retry).append(" · Blocked ").append(blocked).append("\n");
+                return "Swarm · "+progress+" · "+state;
+            }
+        }
+        String progress=processed+"/80";
+        body.append("## Sable Swarm  ·  ").append(progress).append("\n");
+        return "Swarm "+progress+"  ·  "+state+(speed.isEmpty()?"":"  ·  Last "+speed);
+    }
+    static final class Run {
+        final String speed,average,mode;
+        Run(boolean localOnly,boolean cloud,int metered,double avg) {
+            int stages=localOnly?3:4;
+            mode=localOnly?"Local only":"Cloud  "+(cloud?"done":"incomplete");
+            boolean partial=metered<stages;
+            speed=metered>0 && metered<=stages && avg>0 && avg<1000000?
+                    String.format(Locale.US,"%.1f tok/s",avg)+(partial?" partial":""):"";
+            average=speed.isEmpty()?"":(partial?"Measured average  ":"Total average  ")+speed
+                    +"  ("+metered+"/"+stages+" stages)\n";
+        }
+    }
     private static String describeTeam(JSONObject team,StringBuilder body) {
         int processed=team.optInt("processed",-1), metered=team.optInt("metered",-1);
         long time=team.optLong("timestamp",0);
@@ -115,22 +148,20 @@ final class Desktop {
         String state=label(team,"state"), latest=label(team,"latest"), current=label(team,"current");
         if(processed<0 || processed>80 || time<=0 || time>System.currentTimeMillis()/1000+60 ||
                 !state.matches("[a-z -]{1,30}") || latest.isEmpty() || latest.contains("\n"))return "";
-        boolean partial=metered>0 && metered<4;
-        String speed=metered>0 && metered<=4 && avg>0 && avg<1000000?
-                String.format(Locale.US,"%.1f tok/s",avg)+(partial?" partial":""):"";
-        String progress=processed+"/80";
-        body.append("## Sable Swarm  ·  ").append(progress).append("\n").append(state);
+        Run run=new Run(Boolean.TRUE.equals(team.opt("localOnly")),team.optBoolean("cloud"),metered,avg);
+        JSONObject focus=team.optJSONObject("focus");
+        String chat=swarmProgress(processed,focus==null?null:focus::opt,state,run.speed,body);
+        body.append(state);
         if(!current.isEmpty() && !current.contains("\n") && !"queue drained".equals(state))
             body.append("  ·  ").append(current);
         body.append("\nLast run  ·  ").append(latest).append("  ·  ")
             .append(new java.text.SimpleDateFormat("MMM d, HH:mm",Locale.getDefault()).format(new java.util.Date(time*1000))).append("\n");
-        if(!speed.isEmpty())body.append(partial?"Measured average  ":"Total average  ").append(speed)
-            .append("  (").append(metered).append("/4 stages)\n");
+        body.append(run.average);
         int passed=team.optInt("passed",-1);
         if(passed>=0)body.append(passed).append(" checks passed").append(team.optBoolean("checks")?"":"  ·  incomplete").append("\n");
-        body.append("Cloud  ").append(team.optBoolean("cloud")?"done":"incomplete")
+        body.append(run.mode)
             .append("    Cross-check  ").append(team.optBoolean("verify")?"done":"incomplete").append("\n\n");
-        return "Swarm "+progress+"  ·  "+state+(speed.isEmpty()?"":"  ·  Last "+speed);
+        return chat;
     }
     private static String label(JSONObject row,String key) {
         String value=row.optString(key,"");
