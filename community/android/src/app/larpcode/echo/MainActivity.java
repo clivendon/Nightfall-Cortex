@@ -151,10 +151,15 @@ public final class MainActivity extends Activity {
             stats.setText(Markdown.render(msg));
         }
     }
-    private void openPC() {
+    private void openPC() { openPC(false); }
+    private void openPC(boolean showStats) {
         if(panel!=null)return;
         ScrollView pane=new ScrollView(this);stats=text("",14,INK,false);pad(stats,20,10);pane.addView(stats);
-        panel=new AlertDialog.Builder(this).setTitle("PC activity").setView(pane)
+        LinearLayout content=line(false), tabs=line(true);
+        pad(tabs,14,6);
+        content.addView(tabs,-1,-2);
+        content.addView(pane,new LinearLayout.LayoutParams(-1,0,1));
+        panel=new AlertDialog.Builder(this).setTitle("PC activity").setView(content)
             .setNegativeButton("Close",null)
             .setPositiveButton("Follow PC",(d,w)->{
                 if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
@@ -163,13 +168,118 @@ public final class MainActivity extends Activity {
                 main.post(()->{followPC();pcSoon(0);});
             }).create();
         panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        History history=new History(panel,pane,tabs);
         panel.setOnDismissListener(d->{panel=null;stats=null;});
+        history.select(showStats?1:0);
         updateStats();panel.show();
         Window win=panel.getWindow();
         win.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);win.setBackgroundDrawable(bg(SURFACE,9));
         win.setLayout(Math.min(dp(395),Math.round(getResources().getDisplayMetrics().widthPixels*.94f)),WindowManager.LayoutParams.MATCH_PARENT);
         win.getDecorView().setTranslationX(dp(110));win.getDecorView().animate().translationX(0).setDuration(160).start();
         pcSoon(0);
+    }
+    /** Fetch history only on demand. A late response belongs to this particular panel. */
+    private final class History {
+        final AlertDialog owner;
+        final ScrollView pane;
+        final LinearLayout tabs;
+        EchoClient.Stats snapshot;
+        int selected;
+        boolean loading;
+        History(AlertDialog owner, ScrollView pane, LinearLayout tabs) {
+            this.owner=owner; this.pane=pane; this.tabs=tabs;
+        }
+        void select(int index) {
+            selected=index;
+            tabs.removeAllViews();
+            String[] labels={"Live",index==0?"Stats":"Tasks","Chats"};
+            for(int i=0;i<labels.length;i++){
+                final int target=i;
+                if(i>0)tabs.addView(gap(5));
+                Button tab=button(labels[i],i==index?MINT:BG,()->select(target));
+                tab.setSelected(i==index);
+                pad(tab,4,6);
+                tabs.addView(tab,weight());
+            }
+            if(index==0){
+                pane.removeAllViews();
+                pane.addView(stats);
+                pane.scrollTo(0,0);
+            }else if(snapshot==null&&!loading)fetch();
+            else render(false);
+        }
+        void fetch() {
+            if(loading||panel!=owner||isDestroyed())return;
+            loading=true;
+            render(false);
+            side.execute(()->{
+                EchoClient.Stats result=null;
+                try { result=api.stats(); } catch(IOException|IllegalArgumentException ignored) {}
+                EchoClient.Stats received=result;
+                main.post(()->{
+                    if(isDestroyed()||panel!=owner)return;
+                    loading=false;
+                    if(received!=null)snapshot=received;
+                    if(selected!=0)render(received==null);
+                });
+            });
+        }
+        String number(double value) {
+            return Double.isFinite(value)&&value>=0?String.format(Locale.US,"%.1f",value):"—";
+        }
+        void render(boolean failed) {
+            LinearLayout list=line(false);
+            pad(list,14,8);
+            pane.removeAllViews();pane.addView(list);pane.scrollTo(0,0);
+            boolean tasks=selected==1;
+            LinearLayout head=line(true);
+            head.addView(text(tasks?"Swarm tasks":"Chat steps",16,INK,true),weight());
+            Button refresh=button(loading?"Loading…":"Refresh",BG,this::fetch);
+            refresh.setEnabled(!loading);
+            head.addView(refresh);
+            list.addView(head,-1,-2);
+            if(failed)list.addView(text(snapshot==null?
+                "History unavailable. Check the connection and the PC's Stats extension.":
+                "Refresh failed. Showing the last snapshot.",13,AMBER,false));
+            if(snapshot==null)return;
+            List<EchoClient.Stat> rows=tasks?snapshot.tasks:snapshot.chats;
+            if(rows.isEmpty()){
+                list.addView(text(tasks?"No recorded tasks yet.":"No recorded chat steps yet.",14,SOFT,false));
+                return;
+            }
+            long tokens=0;double seconds=0;int ok=0;
+            for(EchoClient.Stat row:rows){
+                if(row.ok)ok++;
+                if(row.seconds>0 && row.tokens>0 && Double.isFinite(row.rate)){
+                    tokens+=row.tokens;seconds+=row.seconds;
+                }
+            }
+            list.addView(text(ok+" / "+rows.size()+" successful   ·   "+
+                number(seconds>0?tokens/seconds:Double.NaN)+" tok/s avg",14,MINT,true));
+            list.addView(text(tasks?"Task speed includes loading and checks. GPU speeds measure generation.":
+                "Each step is one model response, including calls to tools.",12,SOFT,false));
+            java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("MMM d, HH:mm",Locale.getDefault());
+            for(EchoClient.Stat row:rows){
+                list.addView(gap(10));
+                LinearLayout card=line(false);pad(card,12,12);card.setBackground(bg(BG,8));
+                card.addView(text((tasks?"#"+row.task+"  ":"")+row.title,14,INK,true));
+                card.addView(text(stamp.format(new Date(row.at*1000L))+"  ·  "+row.stage+
+                    (row.ok?"":"  ·  Incomplete"),12,row.ok?SOFT:AMBER,false));
+                card.addView(gap(6));
+                card.addView(text(number(row.rate)+" tok/s  ·  "+number(row.seconds)+"s  ·  "+
+                    row.tokens+" tokens",13,MINT,true));
+                if(tasks){
+                    card.addView(text("Local total  "+number(row.localRate)+" tok/s"+
+                        (row.cloud?"  + cloud":""),13,INK,false));
+                    card.addView(text("5080  "+number(row.gpu5080)+"   4060  "+number(row.gpu4060)+" tok/s",12,SOFT,false));
+                    card.addView(text(row.passed+" checks passed  ·  "+number(row.checkSeconds)+"s",12,SOFT,false));
+                }else{
+                    card.addView(text("First token  "+number(row.ttft*1000)+" ms",12,SOFT,false));
+                    card.addView(text("Generation  "+number(row.generation)+" tok/s",12,SOFT,false));
+                }
+                list.addView(card,-1,-2);
+            }
+        }
     }
     private void newLocalChat() {
         if(current==null || !current.canTemplate() || sending || creating)return;
@@ -273,6 +383,7 @@ public final class MainActivity extends Activity {
     }
     private void menu(View anchor) {
         PopupMenu menu=new PopupMenu(this,anchor);
+        menu.getMenu().add("Stats").setOnMenuItemClickListener(i->{openPC(true);return true;});
         if(current!=null && current.canTemplate())menu.getMenu().add("New local chat").setOnMenuItemClickListener(i->{newLocalChat();return true;});
         if(current!=null)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
             following=!following;

@@ -1,6 +1,6 @@
 # Sable Relay for Android
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.4/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.4)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.5/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.5)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
@@ -46,12 +46,19 @@ Each code works once for five minutes. If your browser used the code or the link
 | Stop speech | **Done**. The task keeps running. |
 | Hear replies to typed messages | **••• → Read new replies aloud**. Keep the conversation open. |
 | Review a permission | Tap **Review permission** in the requesting chat. Choose **Allow once**, **Reject** or **Later**. If the PC offers a reusable rule, tap **Always allow…** and check the patterns before confirming. Matching pending and future requests across this project can proceed without asking. |
+| See performance history | **••• → Stats** or **PC → Stats**. Choose **Tasks** or **Chats**, then tap **Refresh** for the latest measurements. |
 | Check the version | Open **•••** and look at the bottom of the menu. |
 | View context usage | **PC**. Additional GPU readings and automatic desktop chat selection require an optional PC extension. |
 
 Android 12 and later can use on-device speech recognition when available. Otherwise, Sable asks before using your phone’s speech provider. You can always type. Your selected chat model handles the submitted text. A cloud model can receive the chat history.
 
 The standard setup uses an offline English voice installed on Android. With the optional PC speech extension, **Speaking · Heart** means your PC generated the voice and the audio plays on your phone. Select **Use Android voice** in the menu to switch back.
+
+## Stats preview
+
+The private desktop bridge that supplies these measurements is currently installed only on the maintainer’s PC. The public desktop installer does not include it. If you see **History unavailable**, your pairing can still be fine. Return to **Live** or close the panel to keep chatting.
+
+**Tasks** shows duration, token counts, checks passed and generation speed on each GPU. Overall speed includes loading and tests. **Chats** shows how long each model response took to start and how quickly the model generated it. A dash means the PC had no measurement.
 
 ## Build on Linux
 

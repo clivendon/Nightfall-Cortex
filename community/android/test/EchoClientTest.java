@@ -17,6 +17,16 @@ public final class EchoClientTest {
     }
 
     public static void main(String[] args) throws Exception {
+        if (!"Model picker cancellation".equals(EchoClient.Stat.title(75,"private"))
+                || !"Other".equals(EchoClient.Stat.title(0, "private"))
+                || !"MiMo".equals(EchoClient.Stat.title(0, "MiMo"))
+                || EchoClient.Stat.metric(0.5, 10) != 0.5) throw new AssertionError("Wrong stats metadata");
+        for (Object bad : new Object[]{-1, Double.NaN, Double.POSITIVE_INFINITY, 11, "10", true, null}) {
+            try {
+                EchoClient.Stat.metric(bad, 10);
+                throw new AssertionError("Accepted malformed statistic");
+            } catch (IOException expected) {}
+        }
         for (EchoClient.Decision choice : EchoClient.Decision.values()) {
             String expected = "{\"decision\":\"" + choice.name().toLowerCase(java.util.Locale.ROOT) + "\"}";
             if (!expected.equals(EchoClient.replyBody(choice,"test*"))) throw new AssertionError(choice);

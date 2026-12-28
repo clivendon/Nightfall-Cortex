@@ -259,6 +259,88 @@ public final class EchoClient {
         return api(current(), "/echo-mobile/v1", null);
     }
 
+    /** Read-only performance metadata. Never display a model-generated title or error. */
+    static final class Stat {
+        final int task, tokens, passed;
+        final long at;
+        final boolean ok, cloud;
+        final String title, stage;
+        final double seconds, rate, ttft, generation, gpu5080, gpu4060, localRate, checkSeconds;
+
+        private static final String[] TOPICS = {
+            "Playback cancellation", "Speech boundaries", "Voice follow-up", "Speech summary",
+            "Readback lifecycle", "Live PC metrics", "Follow selected chat", "Chat scroll position",
+            "Context usage", "Local chat creation", "QR scan lifecycle", "Markdown spacing",
+            "Ollama inventory", "Download progress", "Model picker cancellation", "Cloud handoff",
+            "Voice practice", "Microphone pacing", "Status readback", "Application usage"
+        };
+
+        static String title(int task, String name) {
+            if (task > 0) return TOPICS[(task - 1) % TOPICS.length];
+            return "Gemma".equals(name) || "MiMo".equals(name) || "Qwen".equals(name) ? name : "Other";
+        }
+
+        static double metric(Object raw, double max) throws IOException {
+            if (!(raw instanceof Number)) throw invalid();
+            double value = ((Number) raw).doubleValue();
+            if (!Double.isFinite(value) || value < 0 || value > max) throw invalid();
+            return value;
+        }
+
+        private static long integer(JSONObject item, String key, long max) throws IOException {
+            double value = metric(item.opt(key), max);
+            if (value != Math.floor(value)) throw invalid();
+            return (long) value;
+        }
+
+        private static double optional(JSONObject item, String key) throws IOException {
+            return item.isNull(key) ? Double.NaN : metric(item.opt(key), 1e9);
+        }
+
+        Stat(JSONObject item, boolean chat) throws IOException {
+            task = (int) integer(item, "task", 80);
+            at = integer(item, "at", 253402300799L);
+            tokens = (int) integer(item, "tokens", 4000000);
+            seconds = metric(item.opt("seconds"), 604800);
+            if (chat != (task == 0) || at == 0 || seconds == 0 || !(item.opt("ok") instanceof Boolean))
+                throw invalid();
+            ok = item.optBoolean("ok");
+            title = title(task, item.optString("title"));
+            String kind = item.optString("stage");
+            stage = kind.matches(chat ? "stop|tool-calls|length|error" : "logic|correctness|speed|handoff")
+                    ? kind : "other";
+            rate = optional(item, "rate");
+            ttft = optional(item, "ttft");
+            generation = optional(item, "generation");
+            gpu5080 = optional(item, "gpu5080");
+            gpu4060 = optional(item, "gpu4060");
+            localRate = optional(item, "localRate");
+            checkSeconds = optional(item, "checkSeconds");
+            passed = chat ? 0 : (int) integer(item, "passed", 1000000);
+            cloud = !chat && Boolean.TRUE.equals(item.opt("cloud"));
+        }
+    }
+
+    static final class Stats {
+        final List<Stat> tasks, chats;
+
+        private static List<Stat> parse(JSONArray items, boolean chat) throws IOException {
+            if (items == null || items.length() > 80) throw invalid();
+            List<Stat> result = new ArrayList<>();
+            for (int i = 0; i < items.length(); i++) result.add(new Stat(row(items, i), chat));
+            return result;
+        }
+
+        Stats(JSONObject response) throws IOException {
+            tasks = parse(response.optJSONArray("tasks"), false);
+            chats = parse(response.optJSONArray("chats"), true);
+        }
+    }
+
+    Stats stats() throws IOException {
+        return new Stats(api(current(), "/echo-mobile/stats", null));
+    }
+
     byte[] speech(String text) throws IOException {
         if (text.isEmpty() || text.length() > 600 || Thread.currentThread().isInterrupted()) throw new IOException();
         Account owner = current();
@@ -613,6 +695,10 @@ public final class EchoClient {
                 try (OutputStream out = conn.getOutputStream()) { out.write(content); }
             }
             int status = conn.getResponseCode();
+            // Older paired bridges return 401 for unknown routes. Leave pairing
+            // intact until a known endpoint confirms the login has expired.
+            if ((status == 401 || status == 404) && path.equals("/echo-mobile/stats"))
+                throw new Notice("Stats are unavailable. Check your pairing and update the PC bridge.");
             if (status == 401) {
                 if (owner == null) throw new Notice("That link expired or was used. " + REPAIR);
                 synchronized (this) {
@@ -629,7 +715,7 @@ public final class EchoClient {
                 byte[] chunk = new byte[8192];
                 int n;
                 while ((n = in.read(chunk)) != -1) {
-                    if (buffer.size() + n > 4 * 1024 * 1024) throw new LargeResponse();
+                    if (buffer.size() + n > (path.equals("/echo-mobile/stats") ? 128 : 4096) * 1024) throw new LargeResponse();
                     buffer.write(chunk, 0, n);
                 }
             }
