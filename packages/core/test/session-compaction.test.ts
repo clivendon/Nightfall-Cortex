@@ -427,8 +427,16 @@ it.effect("auto compaction estimates current content against the buffered prompt
         .compact({ reason: "auto", context, estimate })
         .pipe(Effect.map((outcome) => outcome.status !== "skipped"))
 
-    // 85% of the input limit, which takes precedence over the context window.
+    // Sable reserves 20% of the effective input window, including small local windows.
     const inputLimited = { context: 400_000, input: 272_000, output: 128_000 }
+    const localLimit = { context: 12_288, output: 8_192 }
+    expect(yield* due(input(9_829, localLimit))).toBe(false)
+    expect(yield* due(input(9_830, localLimit))).toBe(true)
+    expect(yield* due(input(217_599, inputLimited))).toBe(false)
+    expect(yield* due(input(217_600, inputLimited))).toBe(true)
+
+    // Without an explicit buffer the fallback uses 85% of the input limit.
+    yield* compaction.transform((editor) => editor.configure({ buffer: undefined }))
     expect(yield* due(input(231_199, inputLimited))).toBe(false)
     expect(yield* due(input(231_200, inputLimited))).toBe(true)
     const native = (tokens: number, limit: { context: number; input?: number; output: number } = inputLimited) => {
@@ -726,7 +734,7 @@ it.effect("manual compaction summarizes short context instead of no-op", () =>
       "x-opencode-session": parentID,
       "x-opencode-client": "opencode",
     })
-    expect(requests[0]?.maxTokens).toBe(30_000)
+    expect(requests[0]?.maxTokens).toBe(32_000)
     expect(JSON.stringify(requests[0]?.messages)).toContain("Manual compaction should include this short conversation.")
     expect(JSON.stringify(requests[0]?.messages)).toContain("Use Effect services and generators.")
     expect(JSON.stringify(requests[0]?.messages)).toContain("User shell pwd completed: /project")
@@ -833,6 +841,8 @@ it.effect(
   () =>
     Effect.gen(function* () {
       requests = []
+      const compaction = yield* SessionCompaction.Service
+      yield* compaction.transform((editor) => editor.configure({ buffer: "15%" }))
       const session = yield* insertSession(Session.ID.make("ses_compaction_older_fallback"))
       // About 190k estimated tokens in total, past the 184k left for the summary. The 160k before the retained
       // 30k latest exchange fits the 170k ceiling.
@@ -895,7 +905,7 @@ it.effect("compaction keeps the output limit for a request that fits its target"
 
     expect(yield* compactManually(session, messages)).toEqual({ status: "completed" })
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.maxTokens).toBe(30_000)
+    expect(requests[0]?.maxTokens).toBe(32_000)
   }),
 )
 
@@ -1030,7 +1040,7 @@ const precomputeHistory = () => {
 
 const enablePrecompute = Effect.gen(function* () {
   const compaction = yield* SessionCompaction.Service
-  yield* compaction.transform((editor) => editor.configure({ precompute: true }))
+  yield* compaction.transform((editor) => editor.configure({ buffer: undefined, precompute: true }))
   return compaction
 })
 
@@ -1214,10 +1224,11 @@ it.effect("summary measured recovery reuses usage only for the matching agent", 
   }),
 )
 
-it.effect("background summaries stay off unless enabled", () =>
+it.effect("background summaries stay off when explicitly disabled", () =>
   Effect.gen(function* () {
     requests = []
     const compaction = yield* SessionCompaction.Service
+    yield* compaction.transform((editor) => editor.configure({ precompute: false }))
     const session = yield* insertSession(Session.ID.make("ses_precompute_off"))
     const history = precomputeHistory()
 
@@ -1235,7 +1246,7 @@ it.effect("automatic compaction swaps in the background summary without another 
     requests = []
     const db = (yield* Database.Service).db
     const store = yield* SessionStore.Service
-    const compaction = yield* enablePrecompute
+    const compaction = yield* SessionCompaction.Service
     const sessionID = Session.ID.make("ses_precompute_swap")
     const session = yield* insertSession(sessionID)
     const history = precomputeHistory()
