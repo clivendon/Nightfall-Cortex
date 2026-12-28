@@ -32,6 +32,11 @@ public final class MainActivity extends Activity {
     private String childCursor="";
     private LinearLayout root, feed;
     private ScrollView scroll;
+    private final Set<String> expanded = new HashSet<>();
+    private final Deque<String> pageStack = new ArrayDeque<>();
+    private EchoClient.MessagePage latestPage;
+    private boolean fetchingPage;
+    private int pageRequest;
     private EditText input;
     private TextView status, detail;
     private Button review, send, listen, stop;
@@ -132,7 +137,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void followPC() {
-        if(!visible || !following || pc==null || pc.session.isEmpty() || sending || creating || reviewing
+        if(!visible || !following || fetchingPage || !pageStack.isEmpty() || pc==null || pc.session.isEmpty() || sending || creating || reviewing
             || spokenSession!=null || waitingFor!=null || pending!=null || panel!=null
             || (current!=null && (current.id.equals(pc.session) || input.length()>0 || input.hasFocus())))return;
         for(EchoClient.Chat choice:choices)if(choice.id.equals(pc.session)){
@@ -391,6 +396,7 @@ public final class MainActivity extends Activity {
         main.removeCallbacks(refresh);screen++;updating=false;sending=false;reviewing=false;
         waitingFor=null;dictated=false;silence();current=null;pending=null;lastRendered="";
         nextChildren=0;childCursor="";
+        pageRequest++;expanded.clear();pageStack.clear();latestPage=null;fetchingPage=false;
         root.removeAllViews();nextRefresh=0;used=-1;capacity=-1;usage=null;
     }
     private void header() {
@@ -440,11 +446,12 @@ public final class MainActivity extends Activity {
         });
         try {
             String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-            menu.getMenu().add("Sable Relay v"+version).setEnabled(false);
+            menu.getMenu().add("Sable Relay v"+version+" · Experimental").setEnabled(false);
         } catch (PackageManager.NameNotFoundException ignored) {}
         menu.show();
     }
     private void pairing(String note) {
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         reset();main.removeCallbacks(pollPC);pc=null;voice.preferHeart=false;choices=Collections.emptyList();following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
         LinearLayout body=line(false);pad(body,22,12);
         ScrollView pane=new ScrollView(this);pane.addView(body);root.addView(pane,-1,-1);
@@ -506,7 +513,7 @@ public final class MainActivity extends Activity {
         else hint(code==11?"You can still enter the pairing link.":"You can still type.");
     }
     private void home() {
-        reset(); header();state("Checking PC…",SOFT);
+        reset(); header();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);state("Checking PC…",SOFT);
         TextView label=text("Recent chats",21,INK,true);pad(label,16,12);root.addView(label);
         content();schedule(0);pcSoon(0);
     }
@@ -542,7 +549,9 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() { if(current!=null)leaveChat();else super.onBackPressed(); }
     private void chat(EchoClient.Chat c) {
-        reset();current=c;header();state("Loading conversation…",SOFT);
+        reset();current=c;header();
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        state("Loading conversation…",SOFT);
         TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
         detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
         usage=text("",11,MINT,false);usage.setMaxLines(5);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
@@ -587,19 +596,20 @@ public final class MainActivity extends Activity {
                 } else {
                     List<EchoClient.Permission> p=api.permissions(chat);
                     Boolean active=api.activity(chat);
-                    List<EchoClient.Message> fetched=null;
-                    try { fetched=api.messages(chat.id); }
+                    EchoClient.MessagePage fetched=null;
+                    try { fetched=api.messagePage(chat.id,""); }
                     catch(IOException e) {
                         if(!api.paired())throw e;
                         // Keep independently verified Stop and Review available if history is too large.
                     }
-                    final List<EchoClient.Message> messages=fetched;
+                    final EchoClient.MessagePage page=fetched;
+                    final List<EchoClient.Message> messages=page==null?null:page.messages;
                     main.post(()->{
                         if(screen!=token)return;
                         updating=false;nextRefresh=0;
                         if(!api.paired()){pairing("Please pair again.");return;}
                         if(visible&&!sending&&current==chat&&api.attached(chat)) {
-                            if(messages!=null){used=EchoClient.contextTokens(chat,messages);updateStats();}
+                            if(messages!=null){latestPage=page;used=EchoClient.contextTokens(chat,messages);updateStats();}
                             render(messages,p,active);
                             checkChildren(chat,Boolean.TRUE.equals(active));
                             schedule(messages==null?10000:pending!=null?5000:!Boolean.FALSE.equals(active)||waitingFor!=null?2000:10000);
@@ -662,10 +672,8 @@ public final class MainActivity extends Activity {
             if(pending==null)state("History unavailable. Check the PC or refresh.",AMBER);
             return;
         }
-        StringBuilder key=new StringBuilder("chat");
         String lastUser="";
         for(EchoClient.Message m:messages){
-            key.append(m.id).append(m.role).append(m.text.length()).append(m.text);
             if(m.role.equals("user"))lastUser=m.id;
         }
         if(speakingFor!=null && !lastUser.isEmpty() && !speakingFor.equals(lastUser) && waitingFor==null) silence();
@@ -676,14 +684,103 @@ public final class MainActivity extends Activity {
                 if(speakingFor!=null && speakingFor.equals(lastUser) && !reviewing && spokenSession==null) speakOverview(last.text);
             } else if(++idleChecks>=3) waitingFor=null;
         }
-        if(lastRendered.equals(key.toString()))return;
+        if(pageStack.isEmpty()) displayPage(latestPage,false);
+    }
+
+    // Keep a single historical page plus the live tail. Polling, Stop and approvals stay live.
+    private void latest() {
+        pageRequest++;fetchingPage=false;pageStack.clear();
+        if (latestPage!=null) displayPage(latestPage,true);
+    }
+    private void turnPage(String cursor, boolean back) {
+        if(fetchingPage || current==null || !visible)return;
+        if(cursor.isEmpty()){latest();return;}
+        fetchingPage=true;
+        final int request=++pageRequest;
+        final EchoClient.Chat chat=current;
+        hint("Loading history…");
+        side.execute(()->{
+            EchoClient.MessagePage result=null;
+            try {result=api.messagePage(chat.id,cursor);}catch(IOException ignored){}
+            final EchoClient.MessagePage page=result;
+            main.post(()->{
+                if(request!=pageRequest)return;
+                fetchingPage=false;
+                if(!visible || current!=chat || !api.attached(chat))return;
+                if(page==null){hint("Could not load this page. Tap again to retry.");return;}
+                if(back)pageStack.pop();else pageStack.push(cursor);
+                displayPage(page,true);
+            });
+        });
+    }
+    private LinearLayout navigation(EchoClient.MessagePage page) {
+        LinearLayout bar=line(true);
+        if(!page.next.isEmpty() && !pageStack.contains(page.next))
+            bar.addView(button("↑ Older",SURFACE,()->turnPage(page.next,false)),weight());
+        if(!pageStack.isEmpty()){
+            Iterator<String> pages=pageStack.iterator();
+            pages.next();
+            if(pages.hasNext()){
+                String cursor=pages.next();
+                bar.addView(button("Newer",SURFACE,()->turnPage(cursor,true)),weight());
+            }
+            bar.addView(button("Latest ↓",MINT,this::latest),weight());
+        }
+        return bar;
+    }
+    private View activityRow(EchoClient.Message m) {
+        boolean thought="thought".equals(m.role);
+        String key=m.id+"/"+m.role;
+        int tint=thought?0xffc5a5fa:m.text.contains(" · failed")?0xffff8787:
+                m.text.contains(" · running")?AMBER:0xff91caff;
+        LinearLayout section=line(false);
+        TextView header=text("",14,tint,true);
+        header.setMinHeight(dp(48));header.setGravity(Gravity.CENTER_VERTICAL);pad(header,12,5);
+        LinearLayout content=line(false);
+        content.setBackground(bg(0xff14151a,5));pad(content,14,9);
+        String title=thought?"Thoughts":m.text.split("\n",2)[0];
+        if(!thought && m.text.contains("\n")) title+="  …";
+        String label=title;
+        header.setMaxLines(2);header.setEllipsize(TextUtils.TruncateAt.END);
+        Runnable render=()->{
+            boolean open=expanded.contains(key);
+            header.setText((open?"−  ":"+  ")+label);
+            header.setContentDescription((open?"Collapse ":"Expand ")+label);
+            content.setVisibility(open?View.VISIBLE:View.GONE);
+            if(!open || content.getChildCount()>0)return;
+            if(thought){
+                TextView body=text("",14,0xffcec3df,false);
+                body.setText(Markdown.render(m.text));body.setTextIsSelectable(true);
+                content.addView(body);
+            } else for(String part:m.text.split("\n")){
+                int color=part.contains(" · failed")?0xffff8787:part.contains(" · done")?MINT:
+                        part.contains(" · running")?AMBER:INK;
+                TextView detail=text(part,13,color,false);
+                detail.setTextIsSelectable(true);pad(detail,0,3);content.addView(detail);
+            }
+        };
+        header.setOnClickListener(v->{if(!expanded.add(key))expanded.remove(key);render.run();});
+        render.run();section.addView(header,-1,-2);section.addView(content,-1,-2);
+        return section;
+    }
+    private void displayPage(EchoClient.MessagePage page,boolean jump) {
+        List<EchoClient.Message> messages=page.messages;
+        StringBuilder key=new StringBuilder("chat").append(page.next);
+        for(EchoClient.Message m:messages)key.append(m.id).append(m.role).append(m.text.length()).append(m.text);
+        if(!jump && lastRendered.equals(key.toString()))return;
         boolean follow=lastRendered.isEmpty() || feed.getHeight()-scroll.getHeight()-scroll.getScrollY()<dp(100);
         lastRendered=key.toString();feed.removeAllViews();
-        if(messages.isEmpty())feed.addView(text("Send a task to start this conversation.",15,SOFT,false));
+        if(!page.next.isEmpty() || !pageStack.isEmpty())feed.addView(navigation(page),-1,-2);
+        if(!pageStack.isEmpty())feed.addView(text("History · page "+(pageStack.size()+1)+" · sends go to the live chat",12,ACCENT,false));
+        if(messages.isEmpty())feed.addView(text(pageStack.isEmpty() && page.next.isEmpty() ?
+                "Send a task to start this conversation." : "No displayable messages on this page.",15,SOFT,false));
         for(EchoClient.Message m:messages) {
             boolean user="user".equals(m.role);
+            if("thought".equals(m.role)||"tool".equals(m.role)){
+                feed.addView(activityRow(m),-1,-2);continue;
+            }
             if(!user && !"assistant".equals(m.role)){
-                TextView step=text(("tool".equals(m.role)?"↳ ":"· ")+m.text,13,SOFT,false);
+                TextView step=text("· "+m.text,13,m.text.contains("failed")?0xffff8787:SOFT,false);
                 pad(step,12,6);feed.addView(step);continue;
             }
             LinearLayout block=line(false);pad(block,12,10);
@@ -692,7 +789,7 @@ public final class MainActivity extends Activity {
             block.addView(label);block.addView(gap(6));
             TextView body=text(m.text,15,INK,false);
             if(!user){
-                body.setTypeface(Typeface.DEFAULT);
+                body.setTypeface(Typeface.MONOSPACE);
                 body.setTextSize(16);
                 body.setLineSpacing(dp(3),1);
                 body.setText(Markdown.render(m.text));
@@ -710,7 +807,10 @@ public final class MainActivity extends Activity {
             }
             feed.addView(block);feed.addView(gap(10));
         }
-        if(follow)scroll.post(()->scroll.scrollTo(0,feed.getHeight()));
+        if(!pageStack.isEmpty())feed.addView(navigation(page),-1,-2);
+        final ScrollView pane=scroll;
+        final LinearLayout list=feed;
+        if(follow || jump)pane.post(()->pane.scrollTo(0,list.getHeight()));
     }
     private interface Action {void run() throws IOException;}
     private void commit(Action action, Runnable success) {
@@ -779,6 +879,7 @@ public final class MainActivity extends Activity {
         final boolean shouldSpeak=!quiet && (readNew || dictated);
         final String messageID="msg_"+UUID.randomUUID();
         commit(()->api.send(shown,s,messageID),()->{
+            latest();
             input.setText("");input.clearFocus();dictated=false;
             ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
             waitingFor=visible?messageID:null;speakingFor=shouldSpeak&&visible?messageID:null;idleChecks=0;

@@ -79,6 +79,14 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
             api("/api/experimental/session/" + chat["id"] + "/import", {"messages": history})
             page = api(base + "/message?order=desc&limit=40")["data"]
             self.assertEqual([m["type"] for m in page], ["assistant", "user"])
+            from urllib.parse import quote
+            newest = api(base + "/message?order=desc&limit=1")
+            token = quote(newest["cursor"]["next"], safe="")
+            older = api(base + "/message?cursor=" + token + "&limit=1")
+            self.assertEqual([m["id"] for m in newest["data"] + older["data"]], [m["id"] for m in page])
+            if older["cursor"].get("next"):
+                end = quote(older["cursor"]["next"], safe="")
+                self.assertEqual(api(base + "/message?cursor=" + end + "&limit=1")["data"], [])
             self.assertEqual(page[0]["content"][0]["text"], "Example reply")
             self.assertEqual(page[1]["text"], "Example")
             self.assertEqual(page[0]["content"][1]["state"]["status"], "running")
@@ -104,7 +112,6 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
                         for i in range(4)]
             first = api("/api/session?parentID=" + chat["id"] + "&archived=false&order=desc&limit=3")
             self.assertEqual(len(first["data"]), 3)
-            from urllib.parse import quote
             cursor = quote(first["cursor"]["next"], safe="")
             last = api("/api/session?cursor=" + cursor + "&limit=3")
             self.assertEqual(len(last["data"]), 1)

@@ -98,6 +98,50 @@ public final class ChildApprovalTest {
         });
         EchoClient api=new EchoClient(new Context());
         signIn(api);
+        JSONObject call = new JSONObject().put("type","tool").put("name","bash")
+                .put("time",new JSONObject().put("created",100L).put("completed",1300L))
+                .put("state",new JSONObject().put("status","completed")
+                .put("metadata",new JSONObject().put("exit",0))
+                .put("input",new JSONObject().put("command","bun test --key secret")));
+        JSONObject edit = new JSONObject().put("type","tool").put("name","edit")
+                .put("state",new JSONObject().put("status","running")
+                .put("input",new JSONObject().put("filePath","src/hello.java").put("newString","secret")));
+        JSONObject assistant = new JSONObject().put("type","assistant").put("id","msg_response")
+                .put("content",new JSONArray(call,edit,new JSONObject().put("type","reasoning").put("text","secret")));
+        Object[] batch = new Object[40];
+        Arrays.fill(batch,new JSONObject().put("type","idle").put("outcome","succeeded"));
+        batch[0]=assistant;
+        send(CHAT+"/message?order=desc&limit=40",new JSONArray(batch))
+                .result.put("cursor",new JSONObject().put("next","next/+"));
+        EchoClient.MessagePage first=api.messagePage(ROOT,"");
+        assert first.messages.size()==1;
+        JSONObject sideReply = new JSONObject().put("type","assistant").put("id","msg_local")
+                .put("model",new JSONObject().put("providerID","ollama-side"))
+                .put("content",new JSONArray(new JSONObject().put("type","reasoning").put("text","Inspecting files"),
+                        call,new JSONObject().put("type","text").put("text","Done")));
+        java.util.List<EchoClient.Message> rows=EchoClient.transcript(new JSONArray(sideReply));
+        assert rows.size()==3 : rows.size();
+        assert "thought".equals(rows.get(0).role) && "Inspecting files".equals(rows.get(0).text);
+        assert "tool".equals(rows.get(1).role) && !rows.get(1).text.contains("secret");
+        assert "assistant".equals(rows.get(2).role) && "Done".equals(rows.get(2).text);
+        sideReply.put("model",new JSONObject().put("providerID","remote"));
+        assert EchoClient.transcript(new JSONArray(sideReply)).size()==2;
+        String detail=first.messages.get(0).text;
+        assert detail.contains("Run tests · done · bun test · exit 0 · 1 s") : detail;
+        assert detail.contains("Edit files · running · src/hello.java") && !detail.contains("secret");
+        JSONObject patch = new JSONObject().put("name","patch").put("state",new JSONObject()
+                .put("status","completed").put("input",new JSONObject().put("patchText","*** Update File: src/echo.java\n+secret"))
+                .put("metadata",new JSONObject().put("files",new JSONArray(new JSONObject().put("additions",2).put("deletions",1)))));
+        assert EchoClient.activityLabel(patch).equals("Edit files · done\n  Update src/echo.java · +2 −1") : EchoClient.activityLabel(patch);
+        JSONObject progress = new JSONObject().put("name","todowrite").put("state",new JSONObject().put("status","completed")
+                .put("input",new JSONObject().put("todos",new JSONArray(new JSONObject().put("status","completed"),
+                        new JSONObject().put("status","in_progress")))));
+        assert EchoClient.activityLabel(progress).contains("1/2 complete · 1 active");
+        send(CHAT+"/message?cursor=next%2F%2B&limit=40",new JSONArray(
+                new JSONObject().put("type","user").put("text","hello")))
+                .result.put("cursor",new JSONObject().put("next","next/+"));
+        EchoClient.MessagePage previous=api.messagePage(ROOT,first.next);
+        assert previous.next.isEmpty() && previous.messages.get(0).text.equals("hello");
         send(CHAT,chat(ROOT,null));
         EchoClient.Chat parent=api.chat(ROOT);
         send(CHAT+"/permission",new JSONArray());

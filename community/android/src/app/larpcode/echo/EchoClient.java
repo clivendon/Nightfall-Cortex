@@ -500,29 +500,121 @@ public final class EchoClient {
         return -1;
     }
 
-    public List<Message> messages(String sessionId) throws IOException {
+    static final class MessagePage {
+        final List<Message> messages;
+        final String next;
+        MessagePage(JSONObject response, String cursor, int limit) throws IOException {
+            JSONArray items = data(response);
+            messages = transcript(items);
+            JSONObject links = response.optJSONObject("cursor");
+            String value = links == null || links.isNull("next") ? "" : links.optString("next");
+            next = items.length() < limit || value.length() > 4096 || value.equals(cursor) ? "" : value;
+        }
+    }
+
+    MessagePage messagePage(String sessionId, String cursor) throws IOException {
         Account owner = current();
-        String path = sessionPath(sessionId) + "/message?order=desc&limit=";
-        if (!sessionId.equals(shortHistory)) {
+        String path = sessionPath(sessionId) + "/message?" + (cursor.isEmpty() ? "order=desc"
+                : "cursor=" + URLEncoder.encode(cursor, "UTF-8")) + "&limit=";
+        for (int limit : new int[]{40, 6, 1}) {
+            if (limit == 40 && sessionId.equals(shortHistory)) continue;
             try {
-                return transcript(data(api(owner, path + "40", null)));
+                return new MessagePage(api(owner, path + limit, null), cursor, limit);
             } catch (LargeResponse e) {
+                if (limit == 1) throw e;
                 shortHistory = sessionId;
             }
         }
-        return transcript(data(api(owner, path + "6", null)));
+        throw invalid();
+    }
+
+    // Only summarize structured activity. Never echo raw commands, output, prompts or reasoning.
+    static String activityLabel(JSONObject part) {
+        String name = part.optString("name");
+        JSONObject state = part.optJSONObject("state");
+        String status = state == null ? "" : state.optString("status");
+        String label = toolLabel(name, status);
+        if (state == null) return label;
+        JSONObject input = state.opt("input") instanceof JSONObject ? state.optJSONObject("input") : null;
+        if (input != null) {
+            if (name.matches("edit|write|read|glob|list|grep|apply_patch|patch|test")) {
+                String path = input.optString("filePath", input.optString("path",""));
+                if (!path.isEmpty() && path.length() <= 180 && path.matches("[\\p{L}0-9_./ -]+")
+                        && !path.contains("/auth/connect/")) label += " · " + path;
+                if (name.equals("apply_patch") || name.equals("patch")) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                            "(?m)^\\*\\*\\* (Add|Update|Delete) File: ([\\p{L}0-9_./ -]{1,180})$").matcher(input.optString("patchText"));
+                    int count = 0;
+                    while (m.find()) {
+                        if (++count <= 3 && !m.group(2).contains("/auth/connect/"))
+                            label += "\n  " + m.group(1) + " " + m.group(2);
+                    }
+                    if (count > 3) label += "\n  +" + (count-3) + " more files";
+                }
+            } else if (name.equals("todowrite")) {
+                JSONArray todos = input.optJSONArray("todos");
+                if (todos != null) {
+                    int done = 0, active = 0;
+                    for (int i = 0; i < todos.length(); i++) {
+                        JSONObject todo = todos.optJSONObject(i);
+                        if (todo == null) continue;
+                        if ("completed".equals(todo.optString("status"))) done++;
+                        if ("in_progress".equals(todo.optString("status"))) active++;
+                    }
+                    label += " · " + done + "/" + todos.length() + " complete · " + active + " active";
+                }
+            } else if (name.matches("bash|shell")) {
+                String command = input.optString("command").trim();
+                java.util.regex.Matcher match = java.util.regex.Pattern.compile(
+                        "(?:^|&&\\s*|;\\s*)(pytest|python3? -m (?:pytest|unittest)|(?:bun|npm|pnpm|yarn|cargo|go) test|gradlew test|mvn test)\\b").matcher(command);
+                if (match.find()) label = toolLabel("test",status) + " · " + match.group(1);
+                else {
+                    String exe = command.split("\\s+",2)[0];
+                    if (exe.matches("git|rg|grep|find|ls|cat|sed|make|java|javac|python3?|bun|node|npm|cargo|go|bash"))
+                        label += " · " + exe;
+                }
+            }
+        }
+        JSONObject meta = state.optJSONObject("metadata");
+        if (meta != null) {
+            Object exit = meta.has("exit") ? meta.opt("exit") : meta.opt("exitCode");
+            if (exit instanceof Number) label += " · exit " + exit;
+            if ("running".equals(meta.optString("status")) && name.equals("shell")) label += " · background running";
+            JSONArray files = meta.optJSONArray("files");
+            if (files != null) {
+                int measured = 0;
+                long added = 0, removed = 0;
+                for (int i = 0; i < files.length(); i++) {
+                    JSONObject diff = files.optJSONObject(i);
+                    if (diff == null || !(diff.opt("additions") instanceof Number) || !(diff.opt("deletions") instanceof Number)) continue;
+                    measured++;
+                    added += diff.optLong("additions");
+                    removed += diff.optLong("deletions");
+                }
+                if (measured > 0) label += " · +" + added + " −" + removed;
+            }
+        }
+        JSONObject time = part.optJSONObject("time");
+        if (time != null) {
+            long start = time.optLong("ran");
+            if (start <= 0) start = time.optLong("created");
+            long elapsed = time.optLong("completed") - start;
+            if (start > 0 && elapsed >= 0) label += " · " + (elapsed < 1000 ? elapsed + " ms" : elapsed / 1000 + " s");
+        }
+        return label;
     }
 
     static String toolLabel(String name, String state) {
         String action;
         switch (name) {
             case "read": action = "Read file"; break;
-            case "edit": case "apply_patch": action = "Edit files"; break;
+            case "edit": case "patch": case "apply_patch": action = "Edit files"; break;
             case "write": action = "Write file"; break;
             case "bash": case "shell": action = "Run command"; break;
             case "grep": case "glob": case "list": action = "Find files"; break;
             case "websearch": case "webfetch": action = "Check web"; break;
-            case "task": action = "Delegate task"; break;
+            case "todowrite": action = "Task progress"; break;
+            case "task": case "subagent": action = "Delegate task"; break;
             case "test": action = "Run tests"; break;
             default: action = "Tool";
         }
@@ -548,18 +640,30 @@ public final class EchoClient {
                 if (content == null) throw invalid();
                 StringBuilder text = new StringBuilder();
                 StringBuilder tools = new StringBuilder();
+                StringBuilder thought = new StringBuilder();
+                JSONObject ref = item.optJSONObject("model");
+                String provider = ref == null ? "" : ref.optString("providerID");
+                boolean showThoughts = provider.matches("ollama|ollama-side|local5080|local4060");
                 for (int j = 0; j < content.length(); j++) {
                     JSONObject part = row(content, j);
                     if ("text".equals(part.optString("type"))) {
                         if (text.length() > 0) text.append('\n');
                         text.append(part.optString("text"));
+                    } else if (showThoughts && "reasoning".equals(part.optString("type"))) {
+                        // Only the display text already supplied by the paired PC, never native metadata.
+                        String fragment = part.optString("text").trim();
+                        if (!fragment.isEmpty()) {
+                            if (thought.length() > 0) thought.append("\n\n");
+                            thought.append(fragment);
+                        }
                     } else if ("tool".equals(part.optString("type"))) {
-                        JSONObject state = part.optJSONObject("state");
                         if (tools.length() > 0) tools.append('\n');
-                        tools.append(toolLabel(part.optString("name"), state == null ? "" : state.optString("status")));
+                        tools.append(activityLabel(part));
                     }
                 }
                 boolean spoken = !text.toString().trim().isEmpty();
+                if (thought.length() > 0)
+                    result.add(new Message(item, "thought", thought.toString(), !spoken && tools.length()==0 && !item.has("error")));
                 if (tools.length() > 0) result.add(new Message(item, "tool", tools.toString(), !spoken));
                 if (spoken) result.add(new Message(item, "assistant", text.toString(), true));
                 if (item.has("error")) result.add(new Message(item, "status", "Step failed. Check your PC.", !spoken && tools.length() == 0));
