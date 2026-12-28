@@ -9,7 +9,27 @@ export type Update = {
   text?: string
 }
 
-const kilo = "https://api.kilo.ai/api/gateway/chat/completions"
+export function zenWorker(name: string): Worker {
+  return { name, kind: "cloud", model: "deepseek-v4.1-flash-free", url: "https://opencode.ai/zen/v1/chat/completions" }
+}
+
+const zen = zenWorker("Cloud")
+// Shared by coding and review jobs in this TUI. Never change provider on a rate limit.
+let zenRetryAt = 0
+export function zenCooldown() {
+  const seconds = Math.ceil((zenRetryAt - Date.now()) / 1000)
+  if (seconds <= 0) return
+  const wait = seconds < 60 ? seconds + "s" : Math.ceil(seconds / 60) + " min"
+  return "OpenCode Zen rate limit. Retry in " + wait + " or choose Local only in /swarm."
+}
+
+function deferZen(header: string | null) {
+  const value = header?.trim() ?? ""
+  const now = Date.now()
+  const until = /^\d+$/.test(value) ? now + Number(value) * 1000 : Date.parse(value)
+  zenRetryAt = Math.max(zenRetryAt, Number.isSafeInteger(until) && until > now ? until : now + 60_000)
+}
+
 const roles = [
   "Propose a practical solution and explain the most important tradeoff.",
   "Design a focused test plan with concrete inputs and expected results.",
@@ -32,7 +52,7 @@ function localModel(id: unknown): id is string {
 }
 
 function valid(worker: Worker) {
-  if (worker.kind === "cloud") return worker.url === kilo && worker.model === "kilo-auto/free"
+  if (worker.kind === "cloud") return worker.url === zen.url && worker.model === zen.model
   const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})$/.exec(worker.url)
   return worker.kind === "local" && match && portOK(Number(match[1])) && localModel(worker.model)
 }
@@ -84,12 +104,15 @@ function streamReader(progress: Progress) {
 }
 
 async function request(url: string, signal: AbortSignal, body?: object, progress?: Progress) {
+  const wait = url === zen.url && zenCooldown()
+  if (wait) throw new Error(wait)
   const response = await fetch(url, {
     signal,
     redirect: "error",
     credentials: "omit",
     ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   })
+  if (url === zen.url && response.status === 429) deferZen(response.headers.get("Retry-After"))
   if (!response.ok || !response.body) {
     await response.body?.cancel()
     throw new Error("Worker unavailable")
@@ -264,14 +287,17 @@ export async function runSwarm(
         name,
         state: "failed",
         seconds: elapsed(),
-        text: signal.aborted ? "Cancelled" : "Review unavailable or incomplete",
+        text: signal.aborted
+          ? "Cancelled"
+          : (worker.kind === "cloud" ? zenCooldown() : undefined) ?? "Review unavailable or incomplete",
       })
     }
   }
-  const replies = await Promise.all(team.map((w, i) => ask(w, w.name, task, roles[i])))
+  const replies = await Promise.all(team.map((w, i) => ask(w, w.name, task, team.length === 1 ? roles[0] + " " + roles[1] : roles[i])))
   const done = replies.filter((r) => r !== undefined)
   if (signal.aborted || done.length < 2) return
-  const lead = done.find((r) => r.worker.kind === "local") ?? done[0]
+  const lead = done.find((r) => r.worker.kind === "local")
+  if (!lead) return
   const drafts = done.map((r, i) => "Draft " + (i + 1) + ": " + r.text.slice(0, 1600)).join("\n\n")
   await ask(
     lead.worker,

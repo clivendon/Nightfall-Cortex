@@ -1593,11 +1593,24 @@ it.effect("small local compaction retries a truncated checkpoint once without ac
   }),
 )
 
-it.effect("small local compaction preserves the transcript after the retry also hits its limit", () =>
+it.effect("small local compaction replaces the template after two output limits", () =>
   Effect.gen(function* () {
-    const { outcome, history } = yield* smallSummary(["length", "length"], "ollama-side")
+    const { outcome, history } = yield* smallSummary(["length", "length", "stop"])
+    expect(outcome).toEqual({ status: "completed" })
+    expect(requests).toHaveLength(3)
+    expect(requests[2].messages.slice(0, -1)).toEqual(requests[0].messages.slice(0, -1))
+    expect(JSON.stringify(requests[2].messages.at(-1))).toContain("80 words")
+    expect(JSON.stringify(requests[2])).not.toContain("TRUNCATED")
+    expect(history).toMatchObject([{ type: "compaction", status: "completed", summary: "## Objective\n- manual summary",
+      metadata: { recent: "[User]: Continue the work" } }])
+  }),
+)
+
+it.effect("small local compaction preserves the transcript after the final fallback hits its limit", () =>
+  Effect.gen(function* () {
+    const { outcome, history } = yield* smallSummary(["length", "length", "length"], "ollama-side")
     expect(outcome).toMatchObject({ status: "failed", error: { type: "compaction.failed" } })
-    expect(requests).toHaveLength(2)
+    expect(requests).toHaveLength(3)
     expect(history.filter((m) => m.type === "user")).toHaveLength(2)
     expect(history.some((m) => m.type === "compaction" && m.status === "completed")).toBe(false)
   }),

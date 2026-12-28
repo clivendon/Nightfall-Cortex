@@ -71,10 +71,12 @@ For requirements, see app/community/install/linux/README.md.
 }
 FIRST = """
 Use the arrow keys to select Choose a free cloud model. Press Enter.
-Pick a model marked Kilo (no account) if available. Type a message
+Pick a model marked OpenCode (free) if available. Type a message
 and press Enter. A reply means you are ready to go.
 If the chat is already open, type /cloud to see your choices.
 Cloud providers can receive your chat and may set limits or fees.
+If you hit a free limit (429), wait for a reset or use /local after
+the turn ends. Select an installed Ollama model in the same chat.
 
 Quit tray only hides the icon. Stop server disconnects phones and may interrupt
 work. Finish tasks and close the app and tray before installing an update.

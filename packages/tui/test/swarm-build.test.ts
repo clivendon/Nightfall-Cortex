@@ -7,8 +7,8 @@ const side: Worker = { ...local, name: "side", url: "http://127.0.0.1:11435" }
 const cloud: Worker = {
   name: "cloud",
   kind: "cloud",
-  model: "kilo-auto/free",
-  url: "https://api.kilo.ai/api/gateway/chat/completions",
+  model: "deepseek-v4.1-flash-free",
+  url: "https://opencode.ai/zen/v1/chat/completions",
 }
 const files = [
   { path: "src/div.py", text: "def divide(a,b):\r\n    return a*b\r\n" },

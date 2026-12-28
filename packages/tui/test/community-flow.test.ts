@@ -11,8 +11,8 @@ const sample = (providerID: string, id: string, input = 0, output = 0) =>
     capabilities: { tools: true, input: ["text"], output: ["text"] },
     cost: [{ input, output, cache: { read: 0, write: 0 } }],
   }) as Pick<ModelInfo, "providerID" | "id" | "status" | "capabilities" | "cost">
-const free = sample("larpcode", "free")
-test("first start prefers a no-account route and does not infer a paid fallback", () => {
+const free = sample("opencode", "deepseek-v4.1-flash-free")
+test("first start offers OpenCode Free and does not infer a paid fallback", () => {
   const paid = [
     sample("opencode", "paid", 0, 2),
     sample("random", "unknown"),
@@ -20,9 +20,9 @@ test("first start prefers a no-account route and does not infer a paid fallback"
   ]
   expect(chooseDefault(paid, [])).toBeUndefined()
   expect(cloudChoices([...paid, free])).toEqual([free])
-  expect(chooseDefault([sample("opencode", "alternate"), free], [])).toEqual({
-    providerID: "larpcode",
-    modelID: "free",
+  expect(chooseDefault([sample("larpcode", "free"), free], [])).toEqual({
+    providerID: "opencode",
+    modelID: "deepseek-v4.1-flash-free",
   })
 })
 test("unavailable local chat stays local across a cold start", () => {

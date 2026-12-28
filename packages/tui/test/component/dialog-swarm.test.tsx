@@ -25,7 +25,7 @@ test("/swarm shows the cloud confirmation and preserves an unsent draft", async 
     await setup.waitForFrame((frame) => frame.includes("No local model loaded"))
     setup.mockInput.pressArrow("down")
     setup.mockInput.pressEnter()
-    await setup.waitForFrame((frame) => frame.includes("sends your task to Kilo"))
+    await setup.waitForFrame((frame) => frame.includes("sends your task to OpenCode Zen"))
     await setup.mockInput.typeText("Review this example")
     setup.mockInput.pressEnter()
     await setup.waitForFrame((frame) => frame.includes("Back to draft"))

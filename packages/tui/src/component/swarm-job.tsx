@@ -49,7 +49,7 @@ export function useCodingJob(start: (job: Job, workers: Worker[]) => void) {
               const team = workers.map((w) => w.model).join(" + ")
               dialog.replace(() => (
                 <DialogSelect
-                  title={online ? "Share BOTH files and task with Kilo?" : "Run locally in isolation?"}
+                  title={online ? "Share BOTH files and task with OpenCode Zen?" : "Run locally in isolation?"}
                   options={[
                     { title: "Edit selection", description: root, value: 0, onSelect: () => ask(0) },
                     { title: src, description: "Implementation", value: 1, onSelect: () => ask(1) },

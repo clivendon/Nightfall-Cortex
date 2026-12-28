@@ -9,19 +9,13 @@ import { DialogAlert } from "../ui/dialog-alert"
 import { useTheme } from "../context/theme"
 import { useClipboard } from "../context/clipboard"
 import { useToast } from "../ui/toast"
-import { discover, runSwarm, type Worker, type Update } from "../swarm"
+import { discover, runSwarm, zenWorker as cloud, zenCooldown, type Worker, type Update } from "../swarm"
 import { useCodingJob } from "./swarm-job"
 import { runJob, type Job, type Patch } from "../swarm-job"
 import { applyPair } from "../swarm-files"
 import { swarmRate } from "../swarm-stats"
 
 import { swarmBadge as badge, setBadge } from "../swarm-badge"
-const cloud = (name: string): Worker => ({
-  name,
-  kind: "cloud",
-  model: "kilo-auto/free",
-  url: "https://api.kilo.ai/api/gateway/chat/completions",
-})
 
 export function useSwarm() {
   const dialog = useDialog(),
@@ -152,6 +146,7 @@ export function useSwarm() {
     setStatus("Reviewing")
     setBadge("Total · measuring…")
     show()
+    const online = workers.some((w) => w.kind === "cloud")
     const update = (row: Update) => {
       if (disposed) return
       setRows((old) =>
@@ -186,6 +181,9 @@ export function useSwarm() {
       .finally(() => {
         controller = undefined
         if (disposed) return
+        const limit = online && zenCooldown()
+        if (limit && !ctrl.signal.aborted && !rows().some((r) => r.text?.startsWith("OpenCode Zen rate limit")))
+          update({ name: "OpenCode Zen", state: "failed", seconds: 0, text: limit })
         const seconds = (performance.now() - start) / 1000
         setStatus(
           ctrl.signal.aborted
@@ -213,7 +211,7 @@ export function useSwarm() {
     const online = workers.some((w) => w.kind === "cloud")
     dialog.replace(() => (
       <DialogPrompt
-        title={online ? "Swarm · sends your task to Kilo" : "Swarm · local only"}
+        title={online ? "Swarm · sends your task to OpenCode Zen" : "Swarm · local only"}
         value={value}
         description={() => (
           <text>
@@ -230,7 +228,7 @@ export function useSwarm() {
           if (!online) return start(v, workers)
           dialog.replace(() => (
             <DialogSelect
-              title="Send this task to Kilo’s free cloud service?"
+              title="Send this task to OpenCode Zen’s free cloud service?"
               options={[
                 { title: "Back to draft", value: 0, onSelect: () => write(workers, v) },
                 {
@@ -273,7 +271,7 @@ export function useSwarm() {
               { title: "Local only", description: local.map((w) => w.model).join(" + "), run: () => write(local) },
               {
                 title: "Local + cloud",
-                description: "Add a Kilo reviewer",
+                description: "Add DeepSeek Flash via OpenCode Zen",
                 run: () => write([...local, cloud("Cloud")]),
               },
             ]
@@ -292,8 +290,8 @@ export function useSwarm() {
             ]),
         {
           title: "Cloud only",
-          description: "Two reviewers on Kilo Free",
-          run: () => write([cloud("Cloud 1"), cloud("Cloud 2")]),
+          description: zenCooldown() ?? "One DeepSeek review and test plan via OpenCode Zen",
+          run: () => write([cloud("Cloud")]),
         },
         ...(process.platform === "linux"
           ? [

@@ -38,12 +38,9 @@ const addConfig = (entries: Entry[]) =>
   })
 
 describe("LarpcodePlugin", () => {
-  it.effect("is registered immediately after Kilo and before LLMGateway", () =>
+  it.effect("does not register the legacy Kilo Free route in Sable", () =>
     Effect.sync(() => {
-      const ids = ProviderPlugins.map((item) => item.id)
-      expect(ids).toContain("opencode.provider.larpcode")
-      expect(ids.indexOf("opencode.provider.larpcode")).toBe(ids.indexOf("opencode.provider.kilo") + 1)
-      expect(ids.indexOf("opencode.provider.larpcode")).toBeLessThan(ids.indexOf("opencode.provider.llmgateway"))
+      expect(ProviderPlugins.map((item) => item.id)).not.toContain("opencode.provider.larpcode")
     }),
   )
 

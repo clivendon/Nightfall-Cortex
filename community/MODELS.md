@@ -4,7 +4,7 @@ Choose a cloud model to get started quickly or a local model to run on your comp
 
 | If you want to… | Start here | What you need |
 | --- | --- | --- |
-| Try Sable without a model download or leave your GPU free for a game | `/cloud` → a model labeled **Kilo · no account**, if available | Internet and an available free tier |
+| Try Sable without a model download or leave your GPU free for a game | `/cloud` → a model labeled **OpenCode · free**, if available | Internet and an available free tier |
 | Work on your PC without paying for model requests | `/local` → **Qwen 3 · 4B** | Ollama and about 2.5 GB for the model |
 | Choose between two NVIDIA cards | [Set up two devices](#set-up-two-devices) | Two separate Ollama servers |
 
@@ -16,9 +16,17 @@ Choose a cloud model to get started quickly or a local model to run on your comp
 
 ## Try a free cloud model
 
-1. Select **Choose a free cloud model** on first launch, or type `/cloud` in chat. Pick a model labeled **Kilo · no account** if listed. This route requires no key in Sable Relay. Other listed options may require provider sign-in.
+1. Select **Choose a free cloud model** on first launch, or type `/cloud` in chat. Pick a model labeled **OpenCode · free** if listed. Follow any sign-in instructions shown by the provider.
 2. Check the displayed model name. Send a harmless test such as *Give me three names for a robot cat.*
-3. If the picker is empty, check `/models` or `/connect`, or use the local option below. A free listing can change. Some providers collect data on free models or pause requests when you reach a limit. For a 429 error, wait or switch to local. See [Kilo’s limits and data controls](https://kilo.ai/docs/gateway/usage-and-billing).
+3. If the picker is empty, check `/models` or `/connect`, or use the local option below. Free models and usage limits can change.
+
+### If you hit a free usage limit (error 429)
+
+Wait until the provider resets your quota, or continue on your computer.
+
+1. If you haven’t installed a model yet, follow [Run on one GPU](#run-on-one-gpu) below.
+2. Once the current turn ends, resolve any pending approvals. In the same chat, type `/local`, select your installed model and check the model name.
+3. Ask Sable to **check what finished and continue from the last completed step**. Check any partial results before repeating a task that changes files or sends messages.
 
 **Privacy tip.** A cloud model can receive chat history, attachments and tool results. Keep sensitive tasks in a local chat. For unrelated online work, start a fresh chat and confirm the provider before sending.
 

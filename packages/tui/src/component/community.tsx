@@ -179,7 +179,7 @@ export function useCommunity(ready: () => boolean) {
       "Cloud · choose for this chat",
       choices.map((m) => ({
         title: m.name,
-        description: m.providerID === "larpcode" ? "Kilo · no account" : "OpenCode · free",
+        description: "OpenCode · free",
         run: () => select({ modelID: m.id, providerID: m.providerID }, m.name),
       })),
     )
@@ -358,13 +358,13 @@ export function useCommunity(ready: () => boolean) {
         title: "Continue with " + name,
         description: localID(current?.providerID)
           ? "Local"
-          : current?.providerID === "larpcode"
-            ? "Cloud · no account"
+          : current?.providerID === "opencode"
+            ? "OpenCode"
             : "Current model",
         run: () => dialog.clear(),
       },
       ...(favorite() ? [{ title: "Use " + favorite()!.modelID, description: "/quick", run: quick }] : []),
-      { title: "Sable Swarm", description: "/swarm", run: swarm },
+      { title: "Sable Swarm", description: "/swarm · local or OpenCode Zen", run: swarm },
       { title: "Set up local models", description: "/local", run: localMenu },
       { title: "Choose a free cloud model", description: "/cloud", run: cloud },
       {

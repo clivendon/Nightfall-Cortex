@@ -1,14 +1,18 @@
 import { afterEach, expect, test } from "bun:test"
-import { discover, runSwarm, type Update, type Worker } from "../src/swarm"
+import { discover, runSwarm, zenWorker, type Update, type Worker } from "../src/swarm"
 
 const main: Worker = { name: "Main", kind: "local", model: "qwen3:4b", url: "http://127.0.0.1:11434" }
 const side: Worker = { name: "Side", kind: "local", model: "gemma:4b", url: "http://127.0.0.1:11435" }
 const cloud: Worker = {
   name: "Cloud",
   kind: "cloud",
-  model: "kilo-auto/free",
-  url: "https://api.kilo.ai/api/gateway/chat/completions",
+  model: "deepseek-v4.1-flash-free",
+  url: "https://opencode.ai/zen/v1/chat/completions",
 }
+test("Swarm cloud workers use only the free Zen endpoint and model", () => {
+  expect(zenWorker("Cloud")).toEqual(cloud)
+})
+
 const task = "Check this synthetic example"
 const original = globalThis.fetch
 afterEach(() => {
@@ -225,4 +229,36 @@ test("Swarm totals use concurrent agents live and one wall clock after completio
   expect(swarmRate([{ ...a, state: "done" }, { ...b, state: "done" }, c], 5, false)).toBe("Total 140.0 tok/s")
   expect(swarmRate([c, { ...c, tokens: undefined }], 5, false)).toBe("Total 72.0 tok/s · partial")
   expect(swarmRate([c], 5, true)).toBe("Total · measuring…")
+})
+
+test("cloud reviews never spend a synthesis request", async () => {
+  const calls = intercept(() => remote("answer"))
+  await start([cloud, { ...cloud, name: "Second" }]).result
+  expect(calls).toHaveLength(2)
+})
+
+test("Zen Retry-After protects subsequent jobs without blocking local workers", async () => {
+  const real = Date.now
+  let now = real() - 600_000
+  Date.now = () => now
+  try {
+    for (const header of ["120", new Date(now + 270_000).toUTCString()]) {
+      const calls = intercept(({ url }) =>
+        url === cloud.url ? new Response("", { status: 429, headers: { "Retry-After": header } }) : local("answer"),
+      )
+      await start([cloud]).result
+      now += 65_000
+      const { updates, result } = start([main, cloud])
+      await result
+      expect(calls.filter((c) => c.url === cloud.url)).toHaveLength(1)
+      expect(updates.some((u) => u.name === main.name && u.state === "done")).toBe(true)
+      expect(updates.some((u) => u.text?.includes("Local only"))).toBe(true)
+      now += 70_000
+    }
+    const calls = intercept(() => remote("ready"))
+    await start([cloud]).result
+    expect(calls).toHaveLength(1)
+  } finally {
+    Date.now = real
+  }
 })
