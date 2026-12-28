@@ -1,6 +1,6 @@
-# Use LarpCode Echo on Android
+# Use Sable Relay on Android
 
-For the native Android app, follow the [APK and pairing guide](android/README.md). Scan your one-time pairing QR **inside Echo**. The browser instructions below are an alternative.
+For the native Android app, follow the [APK and pairing guide](android/README.md). Scan your one-time pairing QR **inside Sable Relay**. The browser instructions below are an alternative.
 
 ## Browser setup
 
@@ -9,7 +9,7 @@ Your phone can open the same projects and chats through the web app. Your PC run
 ### Connect once
 
 1. Finish any active task. Enabling the tunnel restarts the background service. Keep your terminal off screen shares and streams.
-2. Type `/phone` in LarpCode Echo. If you see a QR code, skip to step 4. Otherwise use the command for your PC below in a separate terminal.
+2. Type `/phone` in Sable Relay. If you see a QR code, skip to step 4. Otherwise use the command for your PC below in a separate terminal.
 3. Review the prompt. Anyone who uses the link first can access your server. Choose **Yes** only if you want the tunnel enabled. Initial setup can take several minutes. The app remembers your choice.
 4. Point the Android camera at the QR code. Open the HTTPS link in **Chrome**. It signs the browser in and redirects to the app. Each code can be used once within five minutes. Leave the link private and avoid opening it on your PC first.
 5. After the app loads, open Chrome’s **⋮** menu and choose **Add to Home screen** or **Install app**, then follow the prompts. Open the new icon. If offered a choice, choose **Install**. You can also keep using Chrome.
@@ -36,11 +36,11 @@ If a link expires or a preview uses it first, close and reopen `/phone`. If no Q
 
 ## Disconnect or revoke access
 
-Closing the terminal or uninstalling the Android app leaves the tunnel enabled. Finish active work before using these commands because they stop the background service. Reopen Echo afterward.
+Closing the terminal or uninstalling the Android app leaves the tunnel enabled. Finish active work before using these commands because they stop the background service. Reopen Sable Relay afterward.
 
 | Action | Linux | Windows PowerShell in the app folder |
 | --- | --- | --- |
 | Turn off the tunnel | `~/.local/bin/larpcode-community service unset remote` | `.\larpcode-community.exe service unset remote` |
 | Revoke all paired sessions | `~/.local/bin/larpcode-community service unset password` | `.\larpcode-community.exe service unset password` |
 
-For a lost phone or shared code, run both commands in order. The second clears the stored server password. Echo generates a fresh one on the next service start, invalidating every previous session. Turning the tunnel off alone forgets the address. Re-enabling it creates a new one and may skip the original confirmation. Pair again and replace the old home screen icon if its address no longer works.
+For a lost phone or shared code, run both commands in order. The second clears the stored server password. Sable Relay generates a fresh one on the next service start, invalidating every previous session. Turning the tunnel off alone forgets the address. Re-enabling it creates a new one and may skip the original confirmation. Pair again and replace the old home screen icon if its address no longer works.

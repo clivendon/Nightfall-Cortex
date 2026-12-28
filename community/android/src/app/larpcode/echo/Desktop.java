@@ -6,12 +6,13 @@ import java.util.Locale;
 /** Optional read-only terminal summary. A missing extension must never disable normal chat. */
 final class Desktop {
     final String session;
-    final boolean live;
+    final boolean live, heart;
     final long tokens,limit;
     final double rate;
     final String summary,details;
     Desktop(JSONObject raw) {
         if(raw == null || raw.optInt("version") != 1) throw new IllegalArgumentException();
+        heart="heart".equals(raw.optString("speech"));
         JSONObject selected=raw.optJSONObject("selected");
         String id=selected==null?"":selected.optString("id");
         session=id.matches("ses_[a-zA-Z0-9_-]{5,140}")?id:"";

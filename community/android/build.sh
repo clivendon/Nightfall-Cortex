@@ -28,7 +28,7 @@ done
 out="$state/android-build"
 cache="$state/android-sdk/extras"
 keys="$state/android-signing"
-apk="$out/LarpCode-Echo.apk"
+apk="$out/Sable-Relay.apk"
 mkdir -p -- "$out" "$cache"
 for dir in "$out" "$cache"; do
     [[ "$(realpath "$dir")" == "$dir" && -O "$dir" ]] || die "Expected a private directory at $dir"
@@ -87,7 +87,7 @@ done
 launcher=$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<< "$badging")
 [[ -n "$launcher" && -f "$work/classes/${launcher//.//}.class" ]] || die "Missing compiled launcher activity."
 if [[ ! -e "$keys" && ! -L "$keys" ]]; then
-    [[ ! -e "$apk" ]] || die "Restore the original android-signing directory before updating this APK."
+    [[ ! -e "$apk" && ! -e "$out/LarpCode-Echo.apk" ]] || die "Restore the original android-signing directory before updating this APK."
     mkdir "$work/keys"
     openssl rand -hex 32 > "$work/keys/release.pass"
     keytool -genkeypair -noprompt -keystore "$work/keys/release.p12" -storetype PKCS12 \

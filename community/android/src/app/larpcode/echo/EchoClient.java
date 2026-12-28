@@ -247,6 +247,49 @@ public final class EchoClient {
         return api(current(), "/echo-mobile/v1", null);
     }
 
+    byte[] speech(String text) throws IOException {
+        if (text.isEmpty() || text.length() > 600 || Thread.currentThread().isInterrupted()) throw new IOException();
+        Account owner = current();
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(owner.origin + "/echo-mobile/speech").openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setUseCaches(false);
+            conn.setConnectTimeout(3500);
+            conn.setReadTimeout(12000);
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Accept", "audio/wav");
+            conn.setRequestProperty("Cache-Control", "no-store");
+            conn.setRequestProperty("Content-Type", "application/json");
+            byte[] key = ("opencode:" + owner.token).getBytes(UTF_8);
+            conn.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString(key));
+            byte[] body = new JSONObject().put("text", text).toString().getBytes(UTF_8);
+            conn.setDoOutput(true);
+            conn.setFixedLengthStreamingMode(body.length);
+            if (owner != account || Thread.currentThread().isInterrupted()) throw changed();
+            try (OutputStream out = conn.getOutputStream()) { out.write(body); }
+            if (conn.getResponseCode() != 200 || !"audio/wav".equalsIgnoreCase(conn.getContentType())
+                    || conn.getContentLengthLong() > SpokenAudio.MAX) throw new IOException();
+            ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+            try (InputStream in = conn.getInputStream()) {
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = in.read(chunk)) != -1) {
+                    if (Thread.currentThread().isInterrupted() || pcm.size() + n > SpokenAudio.MAX) throw new IOException();
+                    pcm.write(chunk, 0, n);
+                }
+            }
+            if (owner != account) throw changed();
+            byte[] result = pcm.toByteArray();
+            SpokenAudio.validate(result);
+            return result;
+        } catch (JSONException | RuntimeException e) {
+            throw new IOException("PC speech unavailable.");
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     public Chat chat(String sessionId) throws IOException {
         return chat(current(), sessionId);
     }
@@ -471,7 +514,7 @@ public final class EchoClient {
         return "/api/session/" + id;
     }
 
-    private static IOException invalid() { return new IOException("Unexpected reply from Echo. Check the PC and link."); }
+    private static IOException invalid() { return new IOException("Unexpected reply from Sable Relay. Check the PC and link."); }
     private static IOException changed() { return new IOException("That request changed. Refresh and review it again."); }
 
     private static JSONObject object(JSONObject item, String key) throws IOException {
@@ -557,10 +600,10 @@ public final class EchoClient {
                 }
                 throw new Notice("Your sign-in expired. " + REPAIR);
             }
-            if (status >= 300 && status < 400) throw new Notice("Echo refused a redirect. " + REPAIR);
+            if (status >= 300 && status < 400) throw new Notice("Sable Relay refused a redirect. " + REPAIR);
             if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
             if (status == 204 && path.endsWith("/reply")) return new JSONObject();
-            if (status != 200) throw new Notice("Echo returned HTTP " + status + ". Check the PC and refresh.");
+            if (status != 200) throw new Notice("Sable Relay returned HTTP " + status + ". Check the PC and refresh.");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             try (InputStream in = conn.getInputStream()) {
                 byte[] chunk = new byte[8192];
@@ -578,7 +621,7 @@ public final class EchoClient {
         } catch (JSONException e) {
             throw invalid();
         } catch (IOException | RuntimeException e) {
-            throw new IOException(body == null ? "Can't reach Echo. Check the PC and its remote connection."
+            throw new IOException(body == null ? "Can't reach Sable Relay. Check the PC and its remote connection."
                     : "Connection lost. Refresh the chat before trying again.");
         } finally {
             if (conn != null) conn.disconnect();

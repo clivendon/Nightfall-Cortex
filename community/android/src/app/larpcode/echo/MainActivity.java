@@ -112,7 +112,9 @@ public final class MainActivity extends Activity {
                 polling=false;
                 if(!visible || !api.paired() || isDestroyed())return;
                 if(token!=screen){pcSoon(0);return;}
-                pc=received;if(contextMax>0)capacity=contextMax;
+                pc=received;
+                voice.preferHeart=pc!=null && pc.heart && getPreferences(0).getBoolean("heart",true);
+                if(contextMax>0)capacity=contextMax;
                 updateStats(); followPC();
                 pcSoon(pc==null?45000:panel!=null?2300:4200);
             });
@@ -156,7 +158,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Follow PC",(d,w)->{
                 if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
                 following=true;if(current!=null)input.clearFocus();
-                if(pc==null || pc.session.isEmpty())hint("Open a chat in Echo on the PC.");
+                if(pc==null || pc.session.isEmpty())hint("Open a chat in Sable Relay on the PC.");
                 main.post(()->{followPC();pcSoon(0);});
             }).create();
         panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -216,14 +218,14 @@ public final class MainActivity extends Activity {
         quiet=getPreferences(0).getBoolean("quiet",false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         api=new EchoClient(getApplicationContext());
-        voice=new Voice(this, transcript->{
+        voice=new Voice(this, api, transcript->{
             if(visible && current!=null && current.id.equals(spokenSession) && !reviewing && !sending) {
                 spokenSession=null;
                 voiceBar(null);listenFollow(transcript);
             }
         },message->{
             if(visible && current!=null) {
-                if(message.startsWith("Listening") || message.startsWith("Transcribing")) voiceBar(message);
+                if(message.startsWith("Listening") || message.startsWith("Transcribing") || message.startsWith("Speaking") || message.startsWith("Preparing")) voiceBar(message);
                 else {voiceBar(null);spokenSession=null;state(message,SOFT);}
             }
         });
@@ -260,11 +262,10 @@ public final class MainActivity extends Activity {
     private void header() {
         LinearLayout bar=line(true);pad(bar,12,6);
         bar.addView(new TerminalLogo(this),new LinearLayout.LayoutParams(0,dp(28),1));bar.addView(gap(8),dp(8),1);
-        if(current==null){TextView name=text("Echo",14,ACCENT,true);pad(name,7,0);bar.addView(name,-2,-2);}
         if(api.paired()){
             if(current!=null)bar.addView(button("Chats",SURFACE,this::leaveChat));
             bar.addView(button("PC",BG,this::openPC));
-            Button more=button("•••",BG,()->{});more.setContentDescription("Echo settings");more.setOnClickListener(this::menu);bar.addView(more);
+            Button more=button("•••",BG,()->{});more.setContentDescription("Sable Relay settings");more.setOnClickListener(this::menu);bar.addView(more);
         }
         root.addView(bar);
         status=text("",12,SOFT,false);pad(status,16,5);root.addView(status);
@@ -285,6 +286,13 @@ public final class MainActivity extends Activity {
             quiet=!quiet;if(quiet){silence();readNew=false;}
             getPreferences(0).edit().putBoolean("quiet",quiet).putBoolean("readNew",readNew).apply();return true;
         });
+        if(pc!=null && pc.heart) menu.getMenu().add(voice.preferHeart?"Use Android voice":"Use Heart from PC").setOnMenuItemClickListener(i->{
+            silence();
+            voice.preferHeart=!voice.preferHeart;
+            getPreferences(0).edit().putBoolean("heart",voice.preferHeart).apply();
+            hint(voice.preferHeart?"Your PC makes the voice. Audio plays here.":"Using this phone’s offline voice.");
+            return true;
+        });
         menu.getMenu().add("Stop audio").setOnMenuItemClickListener(i->{silence();return true;});
         menu.getMenu().add("Connection").setOnMenuItemClickListener(i->{
             new AlertDialog.Builder(this).setTitle("Paired PC").setMessage(api.host()+
@@ -296,17 +304,17 @@ public final class MainActivity extends Activity {
         menu.show();
     }
     private void pairing(String note) {
-        reset();main.removeCallbacks(pollPC);pc=null;choices=Collections.emptyList();following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
+        reset();main.removeCallbacks(pollPC);pc=null;voice.preferHeart=false;choices=Collections.emptyList();following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
         LinearLayout body=line(false);pad(body,22,12);
         ScrollView pane=new ScrollView(this);pane.addView(body);root.addView(pane,-1,-1);
         body.addView(gap(20));
         body.addView(text("❯  echo connect",15,MINT,false));
         body.addView(gap(14));body.addView(text("Pair your PC",25,INK,true));body.addView(gap(12));
-        body.addView(text("Pick up your chats, give Echo a task and review requests from your phone.",15,SOFT,false));
+        body.addView(text("Pick up your chats, give Sable a task and review requests from your phone.",15,SOFT,false));
         body.addView(gap(26));
         LinearLayout help=line(false);help.setBackground(bg(SURFACE,15));pad(help,17,16);
         help.addView(text("01   On your PC",14,ACCENT,true));help.addView(gap(7));
-        help.addView(text("Open Echo’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
+        help.addView(text("Open Sable Relay’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
         help.addView(gap(16));help.addView(text("02   On this phone",14,ACCENT,true));help.addView(gap(7));
         help.addView(text("Scan here within five minutes. Each code works once.",14,INK,false));
         body.addView(help);body.addView(gap(22));body.addView(button("Scan pairing QR",MINT,()->permission(true)),-1,-2);
@@ -326,9 +334,9 @@ public final class MainActivity extends Activity {
         if(!visible||confirming||api.paired())return;
         try {
             String host=EchoClient.pairingUri(raw).getAuthority();
-            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Echo server.")
+            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Sable Relay server.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->pair(raw)).show();
-        }catch(IOException e){state("Use a fresh Echo HTTPS pairing QR.",AMBER);}
+        }catch(IOException e){state("Use a fresh Sable Relay HTTPS pairing QR.",AMBER);}
     }
     private void pair(String raw) {
         if(confirming || api.paired())return;
@@ -373,7 +381,7 @@ public final class MainActivity extends Activity {
         for(EchoClient.Chat c:items)key.append(c.id).append(c.title).append(c.updated).append(c.destination()).append(c.directory);
         if(key.toString().equals(lastRendered))return;
         lastRendered=key.toString();feed.removeAllViews();
-        if(items.isEmpty())feed.addView(text("Start a chat in Echo on the PC. It will appear here.",15,SOFT,false));
+        if(items.isEmpty())feed.addView(text("Start a chat in Sable Relay on the PC. It will appear here.",15,SOFT,false));
         for(EchoClient.Chat c:items) {
             LinearLayout row=line(false);pad(row,15,13);row.setBackground(bg(SURFACE,3));
             TextView title=text(c.title,16,INK,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -473,7 +481,7 @@ public final class MainActivity extends Activity {
         review.setVisibility(pending==null?View.GONE:View.VISIBLE);
         stop.setVisibility(busy?View.VISIBLE:View.GONE);
         if(pending!=null)state("Review needed   ·   "+p.size()+" pending",AMBER);
-        else if(busy)state("● Echo is working…",MINT);
+        else if(busy)state("● Sable is working…",MINT);
         else if(spokenSession==null)state("● Connected   ·   ready",MINT);
         if(messages==null) {
             waitingFor=null;
@@ -506,7 +514,7 @@ public final class MainActivity extends Activity {
             }
             LinearLayout block=line(false);pad(block,12,10);
             if(user)block.setBackground(bg(SURFACE,3));
-            TextView label=text(user?"❯ YOU":"◆ ECHO",12,user?ACCENT:MINT,true);
+            TextView label=text(user?"❯ YOU":"◆ SABLE",12,user?ACCENT:MINT,true);
             block.addView(label);block.addView(gap(6));
             TextView body=text(m.text,15,INK,false);
             if(!user){

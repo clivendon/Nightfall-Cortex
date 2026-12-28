@@ -16,6 +16,8 @@ import android.speech.tts.UtteranceProgressListener;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
@@ -29,10 +31,15 @@ final class Voice implements Application.ActivityLifecycleCallbacks {
     private SpeechRecognizer mic;
     private AlertDialog consent;
     private TextToSpeech speaker;
+    private final EchoClient client;
+    private final ExecutorService audio = Executors.newSingleThreadExecutor();
+    private HeartPlayer heart;
+    boolean preferHeart;
     Runnable afterSpeech=()->{};
 
-    Voice(Activity a, Consumer<String> finalTranscript, Consumer<String> status) {
+    Voice(Activity a, EchoClient client, Consumer<String> finalTranscript, Consumer<String> status) {
         this.activity = a;
+        this.client = client;
         this.transcript = finalTranscript;
         this.status = status;
         a.getApplication().registerActivityLifecycleCallbacks(this);
@@ -44,6 +51,7 @@ final class Voice implements Application.ActivityLifecycleCallbacks {
     }
 
     private void release() {
+        if (heart != null) { heart.close(); heart = null; }
         if (consent != null) { consent.dismiss(); consent = null; }
         if (mic != null) {
             try { mic.cancel(); } catch (RuntimeException ignored) {}
@@ -65,6 +73,7 @@ final class Voice implements Application.ActivityLifecycleCallbacks {
     void close() {
         if (closed) return;
         closed = true;
+        audio.shutdownNow();
         stop();
         activity.getApplication().unregisterActivityLifecycleCallbacks(this);
     }
@@ -185,11 +194,26 @@ final class Voice implements Application.ActivityLifecycleCallbacks {
                 finish(turn, "That reply is too long for readback. Select a shorter passage.");
                 return;
             }
-            try {
-                speaker = new TextToSpeech(activity.getApplicationContext(), code ->
-                        main.post(() -> play(turn, text, code)));
-            } catch (RuntimeException e) { finish(turn, "Readback is unavailable."); }
+            if (!preferHeart) { phoneVoice(turn, text); return; }
+            status.accept("Preparing · Heart");
+            heart = new HeartPlayer(client, audio, text, () -> {
+                if (current(turn)) status.accept("Speaking · Heart");
+            }, () -> {
+                if (!current(turn)) return;
+                finish(turn, null);
+                afterSpeech.run();
+            }, remaining -> phoneVoice(turn, remaining));
+            heart.fetch();
         });
+    }
+
+    private void phoneVoice(long turn, String text) {
+        if (!current(turn)) return;
+        status.accept("Speaking · Android");
+        try {
+            speaker = new TextToSpeech(activity.getApplicationContext(), code ->
+                    main.post(() -> play(turn, text, code)));
+        } catch (RuntimeException e) { finish(turn, "Readback is unavailable."); }
     }
 
     private void play(long turn, String text, int code) {
