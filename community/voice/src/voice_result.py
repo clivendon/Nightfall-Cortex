@@ -182,16 +182,27 @@ def process_review(command):
     return None
 
 def command_for(t,req):
-    """Bind the command to the host's message AND tool invocation IDs."""
-    src=req.get('source') or {}
-    if not isinstance(src,dict) or not src.get('messageID') or not src.get('id'):return None
-    for m in t.get('message?order=desc&limit=15'):
-        if m.get('id')!=src['messageID'] or m.get('type')!='assistant':continue
-        for part in m.get('content',[]):
-            if (part.get('type')!='tool' or part.get('id')!=src['id']
-                    or part.get('name')!=req.get('action')):continue
-            state=part.get('state',{})
-            if state.get('status') in ('completed','error'):return None
-            command=state.get('input',{}).get('command')
-            if isinstance(command,str) and command and command.isprintable():return command
+    """Return a preview only for one live tool in the specified assistant message."""
+    if not isinstance(req,dict):return None
+    src=req.get('source')
+    if not isinstance(src,dict):return None
+    ids=(src.get('messageID'),src.get('id'),req.get('action'))
+    if not all(isinstance(x,str) and x.strip() for x in ids):return None
+    message_id,tool_id,action=ids
+    history=t.get('message?order=desc&limit=15')
+    if not isinstance(history,list):return None
+    messages=[m for m in history if isinstance(m,dict) and m.get('id')==message_id]
+    if len(messages)!=1 or messages[0].get('type')!='assistant':return None
+    content=messages[0].get('content')
+    if not isinstance(content,list):return None
+    matches=[part for part in content if isinstance(part,dict) and part.get('id')==tool_id]
+    if len(matches)!=1:return None
+    part=matches[0]
+    if part.get('type')!='tool' or part.get('name')!=action:return None
+    state=part.get('state')
+    if not isinstance(state,dict) or state.get('status')!='running':return None
+    payload=state.get('input')
+    if not isinstance(payload,dict):return None
+    command=payload.get('command')
+    if isinstance(command,str) and command.strip() and command.isprintable():return command
     return None

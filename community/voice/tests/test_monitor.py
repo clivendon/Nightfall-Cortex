@@ -83,3 +83,39 @@ class Monitor(unittest.TestCase):
         self.assertIn('private arguments',result.process_review(command))
         self.assertIsNone(result.process_review(command+'; echo extra'))
         self.assertIsNone(result.process_review(command.replace('$12','something_else')))
+
+    def test_incomplete_tool_input_needs_screen(self):
+        self.v.watch=Mock()
+        for state in [None, [], {'status':'running','input':None}, {'status':'running','input':'private'}]:
+            with self.subTest(state=state):
+                self.tool['state']=state
+                self.assertIn('on screen',self.v.permissions(self.t))
+                self.t.decide.assert_not_called()
+
+    def test_malformed_history_cannot_supply_preview(self):
+        for history in [None,{},[None],[{'type':'assistant','id':'msg_sample','content':None}],
+                        [{'type':'assistant','id':'msg_sample','content':[None]}]]:
+            with self.subTest(history=history):
+                self.t.get.return_value=history
+                self.assertIsNone(result.command_for(self.t,self.req))
+
+    def test_ambiguous_tool_is_not_a_preview(self):
+        self.t.get.return_value[0]['content'].append(dict(self.tool))
+        self.assertIsNone(result.command_for(self.t,self.req))
+
+    def test_input_disappears_after_preview(self):
+        self.v.watch=Mock()
+        self.assertIn('top 15 processes',self.v.permissions(self.t))
+        code=self.v.pending.code
+        self.tool['state']['input']=None
+        self.assertIn('changed',self.v.handle('Confirm number '+code))
+        self.t.decide.assert_not_called()
+
+    def test_invalid_source_or_tool_status(self):
+        for key in ('messageID','id'):
+            for value in (True,1,' ',[]):
+                src=dict(self.req['source'],**{key:value})
+                self.assertIsNone(result.command_for(self.t,dict(self.req,source=src)))
+        for value in ('cancelled','error','completed',None):
+            self.tool['state']['status']=value
+            self.assertIsNone(result.command_for(self.t,self.req))
