@@ -108,14 +108,20 @@ export async function pull(tag: string, signal: AbortSignal, update: (label: str
     for (;;) {
       const { value, done } = await reader.read()
       const lines = (partial + (value ?? "") + (done ? "\n" : "")).split("\n")
+      if (lines.some((line) => line.length > 65536)) throw Error("Invalid download response")
       partial = lines.pop()!
-      if (partial.length > 65536) throw Error("Invalid download response")
       for (const line of lines) {
         if (!line.trim()) continue
         const row = JSON.parse(line)
         if (row.error) throw Error("Pull failed")
         if (row.status === "success") return
-        if (row.total > 0 && Number.isFinite(row.completed))
+        if (
+          Number.isFinite(row.total) &&
+          row.total > 0 &&
+          Number.isFinite(row.completed) &&
+          row.completed >= 0 &&
+          row.completed <= row.total
+        )
           update(Math.floor((row.completed / row.total) * 100) + "% of current layer")
         else update("Preparing model…")
       }

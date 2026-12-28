@@ -7,7 +7,7 @@ import { directory, json } from "./fixture/tui-client"
 
 const desktop = { providerID: "ollama", id: "desktop" }
 const other = { providerID: "ollama-side", id: "other" }
-const free = { providerID: "larpcode", id: "free" }
+const free = { providerID: "opencode", id: "free" }
 const question = "Continue this chat in the cloud?"
 
 async function fixture(next = free, root?: string) {
@@ -29,7 +29,14 @@ async function fixture(next = free, root?: string) {
       if (path === "/api/provider")
         return json({ location, data: [desktop, other, free].map(({ providerID: id }) => ({ id, name: id })) })
       if (path === "/api/model")
-        return json({ location, data: [desktop, other, free].map((ref) => ({ ...model(ref.id), ...ref })) })
+        return json({
+          location,
+          data: [desktop, other, free].map((ref) => ({
+            ...model(ref.id),
+            ...ref,
+            cost: ref === free ? [{ input: 0, output: 0 }] : [],
+          })),
+        })
       if (path === "/api/session/active") return json({ data: state.busy ? { [info.id]: { type: "running" } } : {} })
       if (path === "/api/session/" + info.id) return json({ data: info })
       const action = path.split("/").at(-1)!
@@ -60,7 +67,7 @@ async function fixture(next = free, root?: string) {
     async ask() {
       await setup.mockInput.typeText("keep my draft")
       setup.mockInput.pressEnter()
-      await setup.waitForFrame((frame) => frame.includes(question) && frame.includes("larpcode/free"))
+      await setup.waitForFrame((frame) => frame.includes(question) && frame.includes(free.providerID + "/" + free.id))
       expect(writes).toEqual([])
     },
   }

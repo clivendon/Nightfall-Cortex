@@ -1,7 +1,7 @@
-import { expect, test } from "bun:test"
+import { expect, spyOn, test } from "bun:test"
 import type { ModelInfo } from "@opencode/client"
 import { localProfiles } from "@opencode/util/local-profiles"
-import { chooseDefault, cloudChoices, localEndpoint, localName, localTags, sameChoice } from "../src/community-flow"
+import { chooseDefault, cloudChoices, localEndpoint, localName, localTags, pull, sameChoice } from "../src/community-flow"
 
 const sample = (providerID: string, id: string, input = 0, output = 0) =>
   ({
@@ -61,4 +61,47 @@ test("only local ports and labels, with distinct slots for two cards", () => {
   for (const baseURL of ["http://localhost:12002/v1", b.origin + "@example.com/v1", a.origin + "/v1"]) {
     expect(localEndpoint({ id: b.id, settings: { baseURL } }, b.origin)).toBe(false)
   }
+})
+
+async function pullLabels(...chunks: string[]) {
+  const labels: string[] = []
+  const body = new ReadableStream({
+    start(controller) {
+      const encoder = new TextEncoder()
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    },
+  })
+  const request = spyOn(globalThis, "fetch").mockResolvedValue(new Response(body))
+  try {
+    await pull("demo", new AbortController().signal, (label) => labels.push(label))
+    return labels
+  } finally {
+    request.mockRestore()
+  }
+}
+
+const success = '{"status":"success"}'
+test("pull accepts a split 65536-character line and success without a trailing newline", async () => {
+  const line = '{"total":3,"completed":1}'.padEnd(65536)
+  expect(await pullLabels(line.slice(0, 8), line.slice(8), '\n{"total":3,"completed":3}\n' + success)).toEqual([
+    "33% of current layer",
+    "100% of current layer",
+  ])
+})
+test("pull rejects oversized lines regardless of where the stream splits", async () => {
+  const line = success.padEnd(65537)
+  await expect(pullLabels(line, "\n")).rejects.toThrow("Invalid download response")
+  await expect(pullLabels(line + "\n")).rejects.toThrow("Invalid download response")
+  await expect(pullLabels(line.slice(0, 8), line.slice(8) + "\n")).rejects.toThrow("Invalid download response")
+})
+test("pull uses the preparation label for invalid progress numbers", async () => {
+  const invalid = [
+    '{"total":4,"completed":-1}',
+    '{"total":4,"completed":5}',
+    '{"total":"4","completed":2}',
+    '{"total":1e999,"completed":2}',
+    '{"total":0,"completed":0}',
+  ]
+  expect(await pullLabels([...invalid, success].join("\n"))).toEqual(invalid.map(() => "Preparing model…"))
 })

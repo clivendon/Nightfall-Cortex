@@ -69,6 +69,44 @@ test("discovery only checks resident local models, including when one engine is 
   expect(workers[0]).toMatchObject({ kind: "local", model: main.model, url: main.url })
 })
 
+test("discovery skips malformed rows and retains the valid resident model's context", async () => {
+  const calls = intercept(({ url }) => {
+    if (url.endsWith("/api/chat")) return local("answer")
+    return Response.json({
+      models: [
+        null,
+        "invalid",
+        [],
+        { name: side.model, remote_host: "remote" },
+        { name: side.model, model: main.model },
+        { name: side.model, error: "unavailable" },
+        { name: main.model, model: main.model, context_length: 8192 },
+      ],
+    })
+  })
+  const workers = await discover([11434], new AbortController().signal)
+  expect(workers).toEqual([{ ...main, name: "Local 1" }])
+  await start(workers).result
+  expect(calls.map((call) => call.url)).toEqual([main.url + "/api/ps", main.url + "/api/chat"])
+  expect(JSON.parse(calls[1].body).options.num_ctx).toBe(8192)
+})
+
+test("discovery probes each port once and discards late results on cancellation", async () => {
+  const controller = new AbortController()
+  const gate = Promise.withResolvers<void>()
+  const calls = intercept(async ({ url }) => {
+    if (url.startsWith(side.url)) await gate.promise
+    return Response.json({ models: [{ model: main.model }] })
+  })
+  const pending = discover([11434, 11434, 11435, 11435], controller.signal)
+  await Bun.sleep(0)
+  controller.abort()
+  gate.resolve()
+  expect(await pending).toEqual([])
+  expect(calls.map((call) => call.url)).toEqual([main.url + "/api/ps", side.url + "/api/ps"])
+  expect(calls[1].signal?.aborted).toBe(true)
+})
+
 test("reviewers start together and synthesis stays local even when cloud is first", async () => {
   const gate = Promise.withResolvers<void>()
   const calls = intercept(async ({ url }, index) => {

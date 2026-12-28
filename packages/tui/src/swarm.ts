@@ -164,6 +164,7 @@ export async function discover(ports: number[], signal: AbortSignal): Promise<Wo
     try {
       const data = await request(url + "/api/ps", AbortSignal.any([signal, AbortSignal.timeout(2000)]))
       for (const row of data.models) {
+        if (!row || typeof row !== "object" || Array.isArray(row)) continue
         const model = row.name ?? row.model
         if (
           !localModel(model) ||
