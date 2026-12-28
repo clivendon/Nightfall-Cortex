@@ -111,7 +111,7 @@ test("pair --remote without a terminal fails before enabling anything, and help 
   expect(pair.exitCode).toBe(1)
   expect(pair.output).toBe(
     [
-      "The HTTPS tunnel exposes your LarpCode Community server to the internet.",
+      "The HTTPS tunnel exposes your LarpCode Echo server to the internet.",
       "Anyone with the unused link can pair and control the server. Keep the QR code private.",
       "Enabling the tunnel restarts the service. It stays enabled until you turn it off.",
       `To disconnect, run ${communityCommand(process.platform === "win32")} service unset remote`,

@@ -1,6 +1,6 @@
-# Voice in LarpCode Community
+# Voice in LarpCode Echo
 
-The [Community release](https://github.com/clivendon/LarpCode/releases) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
+The [Echo release](https://github.com/clivendon/LarpCode/releases) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
 
 | | Windows 10 and 11 (64-bit) | Linux with PipeWire |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ The [Community release](https://github.com/clivendon/LarpCode/releases) includes
 
 ## First session on Windows
 
-1. Open **LarpCode Community** from Start.
+1. Open **LarpCode Echo** from Start.
 2. Type **/voice** and test your default headphones and microphone. The tests stay out of your chat.
 3. Send a typed message to the model you want. Once it answers, press **F9**, wait for **Listening**, and speak. Check the saved agent and provider, then press **Enter** to send or **Esc** to discard.
 

@@ -112,7 +112,7 @@ describe("OllamaPlugin", () => {
             limit: { context: 131_072, output: 32_000 },
           })
           expect(yield* modelState.get(providerID, Model.ID.make("unknown-context"))).toMatchObject({
-            limit: { context: 200_000, output: 32_000 },
+            limit: Model.Info.default(providerID, Model.ID.make("unknown-context")).limit,
           })
           expect(yield* modelState.get(providerID, Model.ID.make("nomic-embed"))).toBeUndefined()
           expect(requests).toContainEqual({ method: "GET", path: "/api/tags" })
@@ -123,6 +123,63 @@ describe("OllamaPlugin", () => {
       ({ server }) => Effect.promise(() => server.stop(true)),
     ),
   )
+
+  it.live("caps each model at its positive num_ctx without enlarging its context", () => {
+    const providerID = Provider.ID.make("ollama")
+    const fallback = Model.Info.default(providerID, Model.ID.make("unknown")).limit.context
+    const cases = [
+      { tag: "small", context: 131_072, parameters: "temperature 0.4\r\n  num_ctx\t8192  \r\nseed 42", limit: 8192 },
+      { tag: "large", context: 4096, parameters: "num_ctx 131072", limit: 4096 },
+      { tag: "unknown", context: 0, parameters: "num_ctx 2048", limit: 2048 },
+      { tag: "large-unknown", context: 0, parameters: "num_ctx 9007199254740991", limit: fallback },
+      { tag: "duplicate", context: 8192, parameters: "num_ctx 2048\nnum_ctx 4096", limit: 2048 },
+      { tag: "minimum", context: 4096, parameters: "num_ctx 1", limit: 1 },
+      {
+        tag: "invalid",
+        context: 8192,
+        parameters: [
+          "num_ctx 0",
+          "num_ctx -1",
+          "num_ctx 2.5",
+          "num_ctx 1e3",
+          "num_ctx 123junk",
+          "num_ctx 1024 extra",
+          "fake_num_ctx 16",
+          'stop "num_ctx 32"',
+          "num_ctx",
+          "128",
+        ].join("\n"),
+        limit: 8192,
+      },
+    ]
+    return Effect.acquireUseRelease(
+      Effect.sync(() =>
+        Bun.serve({
+          hostname: "127.0.0.1",
+          port: 0,
+          fetch: async (request) => {
+            if (request.method === "GET") return Response.json({ models: cases.map(({ tag }) => summary(tag, tag)) })
+            const { model } = decodeShowRequest(await request.json())
+            const row = cases.find((item) => item.tag === model)!
+            return Response.json({
+              ...show({ capabilities: ["completion"], context: row.context }),
+              parameters: row.parameters,
+            })
+          },
+        }),
+      ),
+      (server) =>
+        Effect.gen(function* () {
+          const models = yield* Model.Service
+          yield* addPlugin(server.url.origin)
+          for (const row of cases) {
+            const model = yield* eventually(models.get(providerID, Model.ID.make(row.tag)), (m) => m !== undefined)
+            expect(model?.limit.context).toBe(row.limit)
+          }
+        }),
+      (server) => Effect.promise(() => server.stop(true)),
+    )
+  })
 
   it.live("refreshes changed digests and retains inventory through transient failures", () =>
     Effect.acquireUseRelease(

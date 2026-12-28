@@ -1,4 +1,4 @@
-# Pure file operations. Never calls Setup, opens the terminal, or changes shortcuts.
+# Disposable files and mock shortcuts only. Never calls Setup or opens the terminal.
 . "$PSScriptRoot/setup.ps1"
 function Assert($condition) { if (!$condition) { throw 'Unexpected result.' } }
 function Rejected($action) {
@@ -66,6 +66,67 @@ try {
     Assert ((@(Connect-Arguments '6') -join ' ') -eq 'status')
     Assert (@(Connect-Arguments '1 --yes').Count -eq 0)
     Assert (@(Connect-Arguments '').Count -eq 0)
+    # Simulate an existing installation and four Community links, without COM.
+    $programs = Join-Path $work 'fixture programs'
+    $desktop = Join-Path $work 'fixture desktop'
+    $null = [IO.Directory]::CreateDirectory($programs)
+    $null = [IO.Directory]::CreateDirectory($desktop)
+    $legacy = Shortcut-Paths $programs $desktop $LegacyName
+    $current = Shortcut-Paths $programs $desktop $Name
+    Assert ($current.Start -eq (Join-Path $programs 'LarpCode Echo.lnk'))
+    Assert ($current.Connect -eq (Join-Path $programs 'LarpCode Echo Connect.lnk'))
+    Assert ($current.Remove -eq (Join-Path $programs 'Uninstall LarpCode Echo.lnk'))
+    Assert ($current.Icon -eq (Join-Path $desktop 'LarpCode Echo.lnk'))
+    Assert ($LegacyName -eq 'LarpCode Community')
+    Assert ($Exe -eq 'larpcode-community.exe')
+    $shell = [pscustomobject]@{ Items = @{} }
+    Add-Member -InputObject $shell -MemberType ScriptMethod -Name CreateShortcut -Value {
+        param($path)
+        if (!$this.Items.ContainsKey($path)) {
+            $item = [pscustomobject]@{Path=$path; TargetPath=''; Arguments=''; Description=''; WorkingDirectory=''}
+            Add-Member -InputObject $item -MemberType ScriptMethod -Name Save -Value {
+                [IO.File]::WriteAllText($this.Path, 'mock shortcut')
+            }
+            $this.Items[$path] = $item
+        }
+        return $this.Items[$path]
+    }
+    foreach ($path in $legacy.Values) {
+        $item = $shell.CreateShortcut($path)
+        $item.Description = 'LarpCode Community per-user installer v1'
+        if ($path -eq $legacy.Connect -or $path -eq $legacy.Remove) {
+            $item.TargetPath = 'powershell.exe'
+            $arg = if ($path -eq $legacy.Connect) { '-Connect' } else { '-Uninstall' }
+            $item.Arguments = '-NoProfile -File "' + $first + '\setup.ps1" ' + $arg
+        } else {
+            $item.TargetPath = Join-Path $first "app\$Exe"
+        }
+        $item.Save()
+    }
+    $old = @(Owned-Links $shell $legacy 'powershell.exe' $builds -Legacy)
+    Assert ($old.Count -eq 4)
+    # A conflict at a new name must block replacement and keep the old links.
+    $blocked = $shell.CreateShortcut($current.Start)
+    $blocked.Description = 'Unrelated'
+    $blocked.Save()
+    Rejected { Owned-Links $shell $current 'powershell.exe' $builds }
+    Assert ($blocked.Description -eq 'Unrelated')
+    foreach ($path in $old) { Assert ([IO.File]::Exists($path)) }
+    [IO.File]::Delete($current.Start)
+    # The user edits a legacy shortcut after preflight. It must survive.
+    $shell.CreateShortcut($legacy.Connect).Arguments = '-NoProfile -File "other.ps1" -Connect'
+    $newPaths = @($current.Start, $current.Connect, $current.Remove, $current.Icon)
+    Write-Links $shell $current $legacy $newPaths 'powershell.exe' $builds $old $second $work
+    Assert (@(Owned-Links $shell $current 'powershell.exe' @($second)).Count -eq 4)
+    Assert ([IO.File]::Exists($legacy.Connect))
+    Assert (@(Owned-Links $shell $legacy 'powershell.exe' $builds -Legacy).Count -eq 0)
+    foreach ($path in @($legacy.Start,$legacy.Remove,$legacy.Icon)) {
+        Assert (![IO.File]::Exists($path))
+    }
+    # Reinstall without leaving duplicate shortcuts.
+    Write-Links $shell $current $legacy $newPaths 'powershell.exe' $builds @() $second $work
+    Assert ([IO.Directory]::GetFiles($programs).Length -eq 4)
+    Assert ([IO.Directory]::GetFiles($desktop).Length -eq 1)
     Remove-Builds $builds
     Assert (![IO.File]::Exists("$first/app/$Exe"))
     Assert (![IO.Directory]::Exists($second))

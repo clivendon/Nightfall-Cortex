@@ -30,7 +30,7 @@ export async function buildAppArchive(channel: string, version: string, options?
 }
 
 // The assets compress once per release, so they take brotli's best quality: about 11% smaller than quality 6 for the
-// web UI. Each runs on the thread pool, which keeps the build to about a minute. Beta builds and Community previews and only
+// web UI. Each runs on the thread pool, which keeps the build to about a minute. Beta builds and Echo previews and only
 // bundles the CLI into the desktop app, so it keeps quality 6, which takes a few seconds.
 function compress(body: Buffer, channel: string) {
   return promisify(brotliCompress)(body, {

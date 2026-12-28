@@ -154,7 +154,7 @@ def main():
     parser.add_argument("model", help="Exact installed Ollama name:tag")
     parser.add_argument("--port", type=int, default=11434)
     parser.add_argument("--timeout", type=int, default=90, help="Socket timeout in seconds")
-    parser.add_argument("--guided", action="store_true", help="Apply Community's local tool instruction")
+    parser.add_argument("--guided", action="store_true", help="Apply Echo's local tool instruction")
     parser.add_argument("--think", action="store_true", help="Enable Ollama reasoning with a 1024-token budget")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()

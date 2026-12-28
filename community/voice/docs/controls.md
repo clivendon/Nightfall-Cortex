@@ -43,7 +43,7 @@ Up to 32 entries live in the private voice profile. Use one to four ordinary Eng
 
 ## Dictate a task
 
-Enroll first. Open the intended chat, check its provider, then use `/linkvoice`. For a dedicated local chat, choose **F9 → Use local Voice chat** after configuring the provider and model. The linked chat stays selected across tab changes. The Community picker refreshes the link when switching that chat. Check the destination, and use `/linkvoice` again if the refresh fails or you changed the model outside the picker.
+Enroll first. Open the intended chat, check its provider, then use `/linkvoice`. For a dedicated local chat, choose **F9 → Use local Voice chat** after configuring the provider and model. The linked chat stays selected across tab changes. The Echo picker refreshes the link when switching that chat. Check the destination, and use `/linkvoice` again if the refresh fails or you changed the model outside the picker.
 
 Say **“Start dictation”** and speak one short message when prompted. Keep it under 300 characters. Listen for the destination and readback. Say the four digits shown in the linked chat, one digit at a time. You can also say **“Confirm number”** followed by the digits. Say **“Repeat”** to hear it again or **“Cancel”** to discard it. After a follow-up window closes, say the wake phrase again.
 

@@ -2,10 +2,13 @@
 param([switch]$Uninstall, [switch]$Connect)
 
 $ErrorActionPreference = 'Stop'
-$Name = 'LarpCode Community'
+$Name = 'LarpCode Echo'
+# Keep the existing per-user installation root and profile on upgrade.
+$LegacyName = 'LarpCode Community'
+$LegacyMarker = "$LegacyName per-user installer v1"
 $Exe = 'larpcode-community.exe'
 $Manifest = 'SHA256SUMS.txt'
-$Marker = 'LarpCode Community per-user installer v1'
+$Marker = 'LarpCode Echo per-user installer v1'
 
 function Assert-Plain($Path) {
     if ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) {
@@ -128,9 +131,9 @@ function Connect-Arguments([string]$Choice) {
 
 function Connect-Menu {
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
-        throw 'Open LarpCode Community Connect in an interactive terminal.'
+        throw 'Open LarpCode Echo Connect in an interactive terminal.'
     }
-    Write-Host 'LarpCode Community Connect'
+    Write-Host 'LarpCode Echo Connect'
     Write-Host '  1  Pair an Android phone'
     Write-Host '  2  Gmail     3  Calendar     4  Drive'
     Write-Host '  5  All three Google apps (read only)'
@@ -138,11 +141,11 @@ function Connect-Menu {
     $choice = Read-Host 'Choose 1-6 or press Enter to exit'
     $options = @(Connect-Arguments $choice)
     if (!$options.Count) { return }
-    $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) $Name
+    $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) $LegacyName
     Assert-Plain $root
     Assert-Plain $PSScriptRoot
     if ((Join-Path $root (Build-Id $PSScriptRoot)) -ne $PSScriptRoot) {
-        throw 'Use the installed LarpCode Community Connect shortcut.'
+        throw 'Use the installed LarpCode Echo Connect shortcut.'
     }
     $files = Payload $PSScriptRoot
     if ($choice -eq '1') {
@@ -162,7 +165,7 @@ function Connect-Menu {
     exit $result
 }
 
-function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPath) {
+function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPath, $expected = $Marker) {
     $owned = $false
     foreach ($build in $builds) {
         if ($path -eq $connectPath) {
@@ -174,11 +177,66 @@ function Assert-Shortcut($link, $path, $remove, $powershell, $builds, $connectPa
         }
         if ($owned) { break }
     }
-    if (!$owned -or $link.Description -ne $Marker) { throw "Keeping an unrelated shortcut: $path" }
+    if (!$owned -or $link.Description -cne $expected) { throw "Keeping an unrelated shortcut: $path" }
+}
+
+function Shortcut-Paths($programs, $desktop, $title) {
+    return @{
+        Start = Join-Path $programs "$title.lnk"
+        Connect = Join-Path $programs "$title Connect.lnk"
+        Remove = Join-Path $programs "Uninstall $title.lnk"
+        Icon = Join-Path $desktop "$title.lnk"
+    }
+}
+
+function Owned-Links($shell, $paths, $powershell, $builds, [switch]$Legacy) {
+    foreach ($path in $paths.Values) {
+        if (!(Test-Path -LiteralPath $path)) { continue }
+        try {
+            Assert-Plain $path
+            $link = $shell.CreateShortcut($path)
+            $expected = if ($Legacy) { $LegacyMarker } else { $Marker }
+            Assert-Shortcut $link $path $paths.Remove $powershell $builds $paths.Connect $expected
+            $path
+        } catch {
+            # An unrelated old shortcut is outside Echo's namespace. A conflict
+            # at the new destination must stop installation before any writes.
+            if (!$Legacy) { throw }
+        }
+    }
+}
+
+function Write-Links($shell, $current, $legacy, $links, $powershell, $builds, $old, $build, $working) {
+    foreach ($path in $links) {
+        if (Test-Path -LiteralPath $path) {
+            Assert-Plain $path
+            Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell $builds $current.Connect
+        }
+        $link = $shell.CreateShortcut($path)
+        $link.Description = $Marker
+        $link.WorkingDirectory = $working
+        if ($path -eq $current.Connect) {
+            $link.TargetPath = $powershell
+            $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Connect'
+        } elseif ($path -eq $current.Remove) {
+            $link.TargetPath = $powershell
+            $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Uninstall'
+        } else {
+            $link.TargetPath = Join-Path $build "app\$Exe"
+            $link.Arguments = ''
+        }
+        $link.Save()
+        Assert-Plain $path
+        Assert-Shortcut ($shell.CreateShortcut($path)) $path $current.Remove $powershell @($build) $current.Connect
+    }
+    # Keep every old shortcut until its replacement is installed and verified.
+    foreach ($path in (Owned-Links $shell $legacy $powershell $builds -Legacy)) {
+        if ($old -contains $path) { [IO.File]::Delete($path) }
+    }
 }
 
 function Setup {
-    $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) $Name
+    $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) $LegacyName
     if (!(Test-Path -LiteralPath $root)) {
         if ($Uninstall) { throw 'No installation found.' }
         $null = [IO.Directory]::CreateDirectory($root)
@@ -188,49 +246,34 @@ function Setup {
     $programs = [Environment]::GetFolderPath('Programs')
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
     $shell = New-Object -ComObject WScript.Shell
-    $start = Join-Path $programs "$Name.lnk"
-    $remove = Join-Path $programs "Uninstall $Name.lnk"
-    $icon = Join-Path $desktop "$Name.lnk"
-    $connectPath = Join-Path $programs "$Name Connect.lnk"
-    $links = @($start, $remove, $connectPath)
-    if ((Test-Path -LiteralPath $icon) -or (!$Uninstall -and (Read-Host 'Add a desktop shortcut too? [y/N]') -eq 'y')) {
-        $links += $icon
-    }
     $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    foreach ($path in $links) {
-        if (!(Test-Path -LiteralPath $path)) { continue }
-        Assert-Plain $path
-        $link = $shell.CreateShortcut($path)
-        Assert-Shortcut $link $path $remove $powershell $builds $connectPath
-    }
+    $current = Shortcut-Paths $programs $desktop $Name
+    $legacy = Shortcut-Paths $programs $desktop $LegacyName
+    $owned = @(Owned-Links $shell $current $powershell $builds)
+    $old = @(Owned-Links $shell $legacy $powershell $builds -Legacy)
     if ($Uninstall) {
-        if (!$builds.Count -or (Read-Host 'Remove LarpCode Community? Your profile and chats will stay. [y/N]') -ne 'y') { return }
+        if (!$builds.Count -or (Read-Host 'Remove LarpCode Echo? Your profile and chats will stay. [y/N]') -ne 'y') { return }
         Remove-Builds $builds
-        foreach ($path in $links) { [IO.File]::Delete($path) }
+        foreach ($path in (Owned-Links $shell $current $powershell $builds)) {
+            if ($owned -contains $path) { [IO.File]::Delete($path) }
+        }
+        foreach ($path in (Owned-Links $shell $legacy $powershell $builds -Legacy)) {
+            if ($old -contains $path) { [IO.File]::Delete($path) }
+        }
         if (![IO.Directory]::GetFileSystemEntries($root).Length) { [IO.Directory]::Delete($root) }
-        Write-Host 'LarpCode Community removed. Your profile and chats are unchanged.'
+        Write-Host 'LarpCode Echo removed. Your profile and chats are unchanged.'
         return
+    }
+    $links = @($current.Start, $current.Remove, $current.Connect)
+    if ($owned -contains $current.Icon -or $old -contains $legacy.Icon -or
+        (Read-Host 'Add a desktop shortcut too? [y/N]') -eq 'y') {
+        $links += $current.Icon
     }
     Write-Host 'Checking release files and installing for your account...'
     $build = Install-Build $PSScriptRoot $root
-    foreach ($path in $links) {
-        $link = $shell.CreateShortcut($path)
-        $link.Description = $Marker
-        $link.WorkingDirectory = [Environment]::GetFolderPath('UserProfile')
-        if ($path -eq $connectPath) {
-            $link.TargetPath = $powershell
-            $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Connect'
-        } elseif ($path -eq $remove) {
-            $link.TargetPath = $powershell
-            $link.Arguments = '-NoProfile -File "' + $build + '\setup.ps1" -Uninstall'
-        } else {
-            $link.TargetPath = Join-Path $build "app\$Exe"
-            $link.Arguments = ''
-        }
-        $link.Save()
-    }
-    Write-Host 'Installed. Open LarpCode Community from the Start menu.'
-    Write-Host 'For Android or Google apps, open LarpCode Community Connect.'
+    Write-Links $shell $current $legacy $links $powershell $builds $old $build ([Environment]::GetFolderPath('UserProfile'))
+    Write-Host 'Installed. Open LarpCode Echo from the Start menu.'
+    Write-Host 'For Android or Google apps, open LarpCode Echo Connect.'
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

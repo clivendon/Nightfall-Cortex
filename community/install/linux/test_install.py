@@ -95,7 +95,7 @@ class Installer(unittest.TestCase):
 
     def test_connect_menu(self):
         self.run_cli('bash', self.install)
-        self.assertIn('Name=LarpCode Community Connect', self.connect.read_text())
+        self.assertIn('Name=LarpCode Echo Connect', self.connect.read_text())
         self.assertIn('" --connect', self.connect.read_text())
         if shutil.which('desktop-file-validate'):
             self.run_cli('desktop-file-validate', self.connect)

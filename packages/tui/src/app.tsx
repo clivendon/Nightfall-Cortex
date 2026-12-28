@@ -732,7 +732,7 @@ function App() {
       .catch(toast.error)
   })
 
-  // Community uses its own first-run screen and never imports credentials automatically.
+  // Echo uses its own first-run screen and never imports credentials automatically.
   const storage = useStorage()
   const paths = useTuiPaths()
   const [credentialOnboarding, setCredentialOnboarding] = storage.store<{

@@ -1,6 +1,6 @@
 # Release notes
 
-## 0.1.0-preview.1 · Community preview
+## 0.1.0-preview.1 · Echo preview
 
 - Linux adds twelve-line guided practice with before and after scores. Loss of a previous match prevents saving.
 - Windows adds an optional terminal plugin with F9 dictation, draft review, spoken replies, practice and saved name corrections. Native hardware testing is pending.

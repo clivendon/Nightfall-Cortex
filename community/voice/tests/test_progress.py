@@ -150,6 +150,10 @@ class Progress(unittest.TestCase):
 
 class LocalBridge(unittest.TestCase):
     def setUp(self):
+        # mode_for reads local-engines.json beside the service config. Keep
+        # that lookup inside the fixture even on an already configured PC.
+        self.config = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(link, 'config_path', return_value=self.config/'service-community.json'))
         self.api = Mock()
         self.api.label = 'local'
         self.info = dict(model=dict(providerID='ollama',id='sample:latest'),location=dict(directory='/example/demo'))
@@ -171,6 +175,24 @@ class LocalBridge(unittest.TestCase):
             self.registry['settings']['baseURL']=url
             self.assertEqual(link.mode_for(self.info,self.api),0)
         self.local.assert_called_once()
+
+    def test_dual_profile_requires_the_matching_port(self):
+        profile = self.config / 'local-engines.json'
+        profile.write_text(json.dumps([{'name': 'First', 'port': 11436}, {'name': 'Second', 'port': 11437}]))
+        for provider, port in (('ollama', 11436), ('ollama-side', 11437)):
+            with self.subTest(provider=provider):
+                self.info['model']['providerID'] = self.model['providerID'] = self.registry['id'] = provider
+                self.registry['settings']['provider'] = provider
+                self.local.reset_mock()
+                self.assertEqual(link.mode_for(self.info, self.api), 0)
+                self.local.assert_not_called()
+                self.registry['settings']['baseURL'] = f'http://127.0.0.1:{port}/v1'
+                self.assertEqual(link.mode_for(self.info, self.api), 3)
+                self.local.assert_called_once_with('sample:latest', port)
+        profile.unlink()
+        self.local.reset_mock()
+        self.assertEqual(link.mode_for(self.info, self.api), 0)
+        self.local.assert_not_called()
 
     def test_registration_and_resolved_model_must_agree(self):
         for override in (dict(enabled=False),dict(modelID='other'),dict(settings={'baseURL':'https://remote.invalid'}),

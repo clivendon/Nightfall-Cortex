@@ -4,9 +4,9 @@
 
 ## Start here
 
-1. Extract the Community Windows ZIP. Run **Install.cmd** in the top-level folder.
+1. Extract the Echo Windows ZIP. Run **Install.cmd** in the top-level folder.
 2. In Windows Sound settings, choose your microphone and headphones as the default input and output.
-3. Open **LarpCode Community** in Start. F9 is included.
+3. Open **LarpCode Echo** in Start. F9 is included.
 4. Type **/voice** and choose **Test speaking voice**, then **Test microphone**. The microphone test displays one line without sending anything to a chat.
 5. Pick a model. Send one typed message, wait for its answer and leave the chat open. Press **F9**, wait for **Listening**, then speak one sentence. Review the text, saved agent and model. **Enter** sends the edited draft. **Esc** discards it.
 6. Leave the tab in front to hear the result. **F9** stops listening or speaking. A submitted task keeps running. Use **/readreply** to hear the most recent answer again. Review permissions on screen.
@@ -28,8 +28,8 @@ This preview does not provide the Linux wake word, speaker identification, adapt
 
 ## Troubleshooting and removal
 
-- **No voice menu** - open the Community terminal and try `/voice` if another application uses F9.
+- **No voice menu** - open the Echo terminal and try `/voice` if another application uses F9.
 - **No speech** - check Windows desktop microphone access, speech language, installed voices and default audio devices. This preview expects Windows PowerShell 5.1 with System.Speech. If unavailable, typing still works.
-- **Removal** - the Community uninstaller leaves preferences in place. Clear saved corrections in Voice words first if you want to erase them.
+- **Removal** - the Echo uninstaller leaves preferences in place. Clear saved corrections in Voice words first if you want to erase them.
 
 [Microsoft speech recognition](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine?view=netframework-4.8.1)

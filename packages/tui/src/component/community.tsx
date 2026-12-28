@@ -366,7 +366,7 @@ export function useCommunity(ready: () => boolean) {
   function open() {
     const current = local.model.current()
     const name = local.model.parsed().model
-    menu("LarpCode · " + (localID(current?.providerID) ? "Local · " : "") + name, [
+    menu("LarpCode Echo · " + (localID(current?.providerID) ? "Local · " : "") + name, [
       {
         title: "Continue with " + name,
         description: localID(current?.providerID)
@@ -397,7 +397,7 @@ export function useCommunity(ready: () => boolean) {
               run: () =>
                 alert(
                   "Google Workspace",
-                  "Open LarpCode Community Connect from your apps menu. Set up the apps you want, then open /mcps to connect. Never paste account secrets into a chat.",
+                  "Open LarpCode Echo Connect from your apps menu. Set up the apps you want, then open /mcps to connect. Never paste account secrets into a chat.",
                 ),
             },
           ]),

@@ -1,3 +1,5 @@
+import { Model } from "@opencode/schema/model"
+import { Provider } from "@opencode/schema/provider"
 import { engines, type LocalProfile } from "@opencode/util/local-profiles"
 import { Effect, Schema } from "effect"
 import { createLocalProviderPlugin } from "./local.js"
@@ -43,6 +45,27 @@ type ShowCache = {
 }
 
 const shows = new Map<string, ShowCache>()
+
+function contextLimit(profile: LocalProfile, item: DiscoveredModel) {
+  let limit: number | undefined
+  for (const [key, value] of Object.entries(item.show.model_info ?? {})) {
+    if (key.endsWith(".context_length") && typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+      limit = value
+      break
+    }
+  }
+  // /api/show lists one parameter per line. Only a complete, positive integer
+  // can lower the architecture limit (or the catalog default if unknown).
+  for (const line of item.show.parameters?.split(/[\r\n]/) ?? []) {
+    const match = /^\s*num_ctx\s+(\d+)\s*$/.exec(line)
+    if (!match) continue
+    const cap = Number(match[1])
+    if (!Number.isSafeInteger(cap) || cap <= 0) continue
+    limit ??= Model.Info.default(Provider.ID.make(profile.id), Model.ID.make(item.model)).limit.context
+    limit = Math.min(limit, cap)
+  }
+  return limit
+}
 
 const factory = (profile: LocalProfile) =>
   createLocalProviderPlugin({
@@ -97,9 +120,7 @@ const factory = (profile: LocalProfile) =>
       family: item.show.details?.family || item.details.family,
       tools: item.show.capabilities?.includes("tools"),
       vision: item.show.capabilities?.includes("vision"),
-      context: Object.entries(item.show.model_info ?? {}).flatMap(([key, value]) =>
-        key.endsWith(".context_length") && typeof value === "number" && value > 0 ? [value] : [],
-      )[0],
+      context: contextLimit(profile, item),
     }),
   })
 

@@ -30,11 +30,12 @@ MENU = LOCAL / 'share/applications' / (NAME + '.desktop')
 CONNECT = MENU.with_name(NAME + '-connect.desktop')
 LINKS = {BIN: CURRENT / '.launch', MENU: CURRENT / '.desktop', CONNECT: CURRENT / '.connect.desktop'}
 MARKER = ROOT / '.managed'
+# Keep the first release's on-disk ownership marker for upgrades and rollbacks.
 OWNER = b'LarpCode Community Linux installer v1\n'
 INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
-Start with ~/.local/bin/larpcode-community or the LarpCode Community app menu entry.
+Start with ~/.local/bin/larpcode-community or the LarpCode Echo app menu entry.
 Optional commands: --connect, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
@@ -44,10 +45,10 @@ case ${1-} in
     --rollback|--uninstall) exec bash "$app/.installer.sh" "$@" ;;
     --connect)
         if [ ! -t 0 ] || [ ! -t 1 ]; then
-            echo "Open LarpCode Community Connect in an interactive terminal." >&2
+            echo "Open LarpCode Echo Connect in an interactive terminal." >&2
             exit 1
         fi
-        echo "LarpCode Community Connect"
+        echo "LarpCode Echo Connect"
         echo "  1  Pair an Android phone"
         echo "  2  Gmail     3  Calendar     4  Drive"
         echo "  5  All three Google apps (read only)"
@@ -100,8 +101,8 @@ def desktop(connect=False):
     command = command.replace('\\', '\\\\').replace('%', '%%')
     return f"""[Desktop Entry]
 Type=Application
-Name=LarpCode Community{' Connect' if connect else ''}
-Comment={'Pair Android or connect Gmail, Calendar and Drive' if connect else 'Open the LarpCode Community terminal'}
+Name=LarpCode Echo{' Connect' if connect else ''}
+Comment={'Pair Android or connect Gmail, Calendar and Drive' if connect else 'Open the LarpCode Echo terminal'}
 Exec="{command}"{' --connect' if connect else ''}
 Terminal=true
 Icon=utilities-terminal
@@ -260,7 +261,7 @@ def manage(action, bundle):
         MARKER.unlink()
         if not any(ROOT.iterdir()):
             ROOT.rmdir()
-        print('Removed LarpCode Community. Settings, chats and separate voice data were kept.')
+        print('Removed LarpCode Echo. Settings, chats and separate voice data were kept.')
         return
     if action == '--rollback':
         require(previous and active and previous != active, 'No earlier release is available.')
@@ -282,10 +283,10 @@ def manage(action, bundle):
     for release in releases:
         if release not in (selected, previous):
             shutil.rmtree(release)
-    print('LarpCode Community is ready. Open it from the app menu or run:')
+    print('LarpCode Echo is ready. Open it from the app menu or run:')
     print('  ~/.local/bin/larpcode-community')
     if (selected / '.connect.desktop').is_file():
-        print('Open LarpCode Community Connect for Android or Google apps, or run the launcher with --connect.')
+        print('Open LarpCode Echo Connect for Android or Google apps, or run the launcher with --connect.')
     print('For optional voice setup, run ~/.local/bin/larpcode-community --setup-voice')
 
 
@@ -303,7 +304,7 @@ def main():
     directory(HOME)
     bundle = package() if action == 'install' else None
     if action == '--uninstall' and not os.path.lexists(ROOT):
-        print('LarpCode Community is already uninstalled.')
+        print('LarpCode Echo is already uninstalled.')
         return
     for path in (LOCAL, LOCAL / 'opt', BIN.parent, LOCAL / 'share', MENU.parent):
         if action == 'install' or os.path.lexists(path):
@@ -315,5 +316,5 @@ def main():
 try:
     main()
 except (ValueError, OSError, TypeError, RecursionError) as error:
-    sys.exit('LarpCode Community: ' + str(error))
+    sys.exit('LarpCode Echo: ' + str(error))
 PY

@@ -93,7 +93,7 @@ export default Runtime.handler(
     if (OPENCODE_CHANNEL === "community") {
       log.info(
         process.platform === "win32"
-          ? "Use Uninstall LarpCode Community in Start."
+          ? "Use Uninstall LarpCode Echo in Start."
           : "Run ~/.local/bin/larpcode-community --uninstall",
       )
       return

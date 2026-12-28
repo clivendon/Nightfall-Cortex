@@ -36,7 +36,7 @@ python3 -IB community/bench_local.py YOUR_MODEL:TAG --think --guided
 ```
 
 The first run is the raw baseline. Compare the first two runs to see whether
-the Community tool instruction helps. Compare the last two for the same
+the Echo tool instruction helps. Compare the last two for the same
 question with reasoning enabled. `--guided` prepends the exact local tool
 instruction from [model-request.ts](../packages/core/src/session/model-request.ts)
 to both tool checks. The code review has no tools and stays unchanged.

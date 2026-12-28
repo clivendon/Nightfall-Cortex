@@ -12,7 +12,7 @@ export default Runtime.handler(
   Effect.fn("cli.upgrade")(
     function* (input) {
       if (OPENCODE_CHANNEL === "community") {
-        log.info("Install the latest Community package from https://github.com/clivendon/LarpCode/releases")
+        log.info("Install the latest Echo package from https://github.com/clivendon/LarpCode/releases")
         return
       }
       // The update feed and installer are external fetches: use the running

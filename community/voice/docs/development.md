@@ -16,7 +16,7 @@
 
 The terminal starts training as a subprocess. It exchanges line-delimited events and explicit record, save or cancel commands. The regular mic worker uses a separate Unix socket. Keep actions tied to the linked chat and the current permission. Never interpret a model reply as a spoken confirmation.
 
-Windows testing uses Node 22.13 or newer to exercise the terminal and speech interface with simulated devices. The [Windows instructions](../addons/windows/README.md) include the hardware checks. Use the Community packaging steps for distribution.
+Windows testing uses Node 22.13 or newer to exercise the terminal and speech interface with simulated devices. The [Windows instructions](../addons/windows/README.md) include the hardware checks. Use the Echo packaging steps for distribution.
 
 ## Test without a microphone
 
@@ -39,4 +39,4 @@ This renders and transcribes a clock request, runs all 30 training lines with sy
 
 ## Packaging
 
-Follow the [Community build guide](../../BUILD.md). Never publish a runtime directory, trained voice data, credentials or personal configuration.
+Follow the [Echo build guide](../../BUILD.md). Never publish a runtime directory, trained voice data, credentials or personal configuration.

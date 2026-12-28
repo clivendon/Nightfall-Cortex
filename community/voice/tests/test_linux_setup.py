@@ -1,4 +1,4 @@
-"""Community setup with private fixtures only. No desktop, network or real model calls."""
+"""Echo setup with private fixtures only. No desktop, network or real model calls."""
 from contextlib import redirect_stdout
 import importlib.util
 from io import StringIO

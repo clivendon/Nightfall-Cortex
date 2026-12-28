@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the two compiled Community terminals. No build, install or publish step."""
+"""Package the two compiled Echo terminals. No build, install or publish step."""
 import argparse
 import gzip
 import hashlib
@@ -13,8 +13,8 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-LINUX = 'LarpCode-Community-Linux-x64.tar.gz'
-WINDOWS = 'LarpCode-Community-Windows-x64.zip'
+LINUX = 'LarpCode-Echo-Linux-x64.tar.gz'
+WINDOWS = 'LarpCode-Echo-Windows-x64.zip'
 SUMS = 'SHA256SUMS'
 
 # Deliberately no directory walks. Credentials, trained profiles, recordings,
@@ -47,12 +47,12 @@ PRIVATE = re.compile(rb'/(?:home|Users)/[\w.-]+/|[a-zA-Z]:\\Users\\[^\\]+\\|'
                      rb'(?i:[\x22\x27](?:password|api[_-]?key|access[_-]?token|secret)[\x22\x27]\s*:\s*'
                      rb'[\x22\x27][^\x22\x27]{5,}[\x22\x27])')
 
-INTRO = """LarpCode Community - x64 terminal
+INTRO = """LarpCode Echo - x64 terminal
 
 Extract the complete archive into a new folder. Keep the app folder beside the
 installer and SHA256SUMS.txt. Check the release against a trusted checksum.
 Use your regular account. Close a running copy before updating.
-After installation, open LarpCode Community Connect from the app menu
+After installation, open LarpCode Echo Connect from the app menu
 to pair an Android phone or connect Gmail, Calendar and Drive.
 For Google setup see app/community/integrations/README.md.
 """
@@ -60,14 +60,14 @@ GUIDES = {
     'windows': """
 Windows 10 or 11
 Double-click Install.cmd. Choose whether to add a desktop shortcut, then open
-LarpCode Community from Start. If Windows policy blocks setup, follow your
+LarpCode Echo from Start. If Windows policy blocks setup, follow your
 device policy. You can run app\\larpcode-community.exe directly.
 Press F9 for voice. No separate terminal plugin installation is needed.
-To remove installed builds, choose Uninstall LarpCode Community from Start.
+To remove installed builds, choose Uninstall LarpCode Echo from Start.
 """,
     'linux': """
 Linux with glibc, Bash and Python 3.8 or newer
-In the extracted folder run bash install.sh. Open LarpCode Community in the
+In the extracted folder run bash install.sh. Open LarpCode Echo in the
 application menu or run ~/.local/bin/larpcode-community.
 Optional voice tools have additional requirements and downloads. See
 app/community/voice/docs/install.md and run ~/.local/bin/larpcode-community
