@@ -119,3 +119,35 @@ class Monitor(unittest.TestCase):
         for value in ('cancelled','error','completed',None):
             self.tool['state']['status']=value
             self.assertIsNone(result.command_for(self.t,self.req))
+
+    def test_late_preview_cannot_use_screen_code(self):
+        self.v.watch=Mock()
+        self.tool['state']['input']=None
+        self.assertIn('on screen',self.v.permissions(self.t))
+        code=self.v.pending.code
+        self.tool['state']['input']={'command':self.command}
+        self.assertIn('changed',self.v.handle('Confirm number '+code))
+        self.t.decide.assert_not_called()
+
+    def test_late_preview_refreshes_once(self):
+        self.v.watch=Mock()
+        self.tool['state']['input']=None
+        with patch.object(h,'digits',side_effect=['4316','5729']):
+            original=self.v.permissions(self.t)
+            self.assertIn('on screen',original)
+            self.assertEqual(self.v.permissions(self.t),original)
+            self.tool['state']['input']={'command':self.command}
+            updated=self.v.permissions(self.t)
+            self.assertIn('top 15 processes',updated)
+            self.assertEqual(self.v.pending.code,'5729')
+            self.assertEqual(self.v.permissions(self.t),updated)
+            self.assertIn('mismatch',self.v.handle('Confirm number 4316'))
+        self.t.decide.assert_not_called()
+
+    def test_challenge_collision_is_bounded(self):
+        with patch.object(h.secrets,'SystemRandom') as rng:
+            rng.return_value.sample.return_value=list('4316')
+            replacement=h.digits('4316')
+            self.assertNotEqual(replacement,'4316')
+            self.assertEqual(len(set(replacement)),4)
+            rng.return_value.sample.assert_called_once()

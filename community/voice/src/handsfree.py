@@ -10,8 +10,12 @@ LEARN='In Sable Relay, press F nine and choose Train my voice to enable voice ac
 WORDS='zero one two three four five six seven eight nine'.split()
 NAME=r"(?:sable(?: relay)?|larp\s*code|lark\s*code|lar\s*code|larp\s*coat|larp\s*co|l a r p code)"
 SECRET=re.compile(r'(?i)\b(?:password|passphrase|private key|secret key|api[_ -]?key|access[_ -]?token|authorization|bearer|session cookie)\b|(?:sk-|ghp_)[a-z0-9_-]{12,}|[a-z0-9+/_=-]{48,}')
-def digits():
-    return ''.join(secrets.SystemRandom().sample('123456789',4))
+def digits(exclude=None):
+    code=''.join(secrets.SystemRandom().sample('123456789',4))
+    if code==exclude:
+        # A refreshed preview must never reuse its previous challenge.
+        code=secrets.choice([d for d in '123456789' if d not in code])+code[1:]
+    return code
 def spoken(code):
     return ' '.join(WORDS[int(c)] for c in code)
 def code_only(text):
@@ -148,11 +152,11 @@ class Voice:
         if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,50}',action):action='permission'
         return dict(code=p.code,session=p.target['id'],kind=p.kind,action=action,
                     deny_only=p.deny_only,seconds=int(left+.999))
-    def offer(self,t,kind,payload,what,command=None):
+    def offer(self,t,kind,payload,what,command=None,*,exclude=None):
         if kind=='send':
             self.reply_cutoff=time.monotonic()
             self.progress_note=None
-        code=digits()
+        code=digits(exclude)
         prompt=what+' Confirm '+spoken(code)+'.'
         self.last_challenge=(code,time.monotonic()+305)
         self.pending=Pending(kind,t.record,payload,code,t.info['time'].get('updated'),time.monotonic()+300,prompt,command)
@@ -183,13 +187,16 @@ class Voice:
             return 'I’m on it.'
         extra=' Include the local diagnostic summary.' if evidence else ''
         return self.offer(t,'send',msg,'To '+t.label+'. '+text+('' if text.endswith(('.', '?', '!')) else '.')+extra)
+    @staticmethod
+    def shell_source(req):
+        return req.get('action') in ('shell','bash') and bool(req.get('source'))
     def permissions(self,t,*,announce=False):
         if not self.verified and not announce:return LEARN
         reqs=t.pending()
         prior=self.pending
         if (prior and prior.kind=='permission' and prior.target==t.record and reqs
                 and reqs[0]==prior.payload and self.pending_view() and
-                (prior.command is None or result.command_for(t,reqs[0])==prior.command)):
+                (not self.shell_source(reqs[0]) or result.command_for(t,reqs[0])==prior.command)):
             return prior.prompt
         self.cancel()
         if not reqs:return 'There’s no pending permission in '+t.label+'.'
@@ -197,7 +204,7 @@ class Voice:
         detail=short_request(req)
         action=req.get('action','')
         command=None
-        if action in ('shell','bash') and req.get('source'):
+        if self.shell_source(req):
             command=result.command_for(t,req)
             if command:
                 detail=result.process_review(command)
@@ -221,7 +228,7 @@ class Voice:
         if not self.working or self.watched!=t.record:
             self.watch(t)
         self.waiting=req
-        return self.offer(t,'permission',req,what,command)
+        return self.offer(t,'permission',req,what,command,exclude=prior.code if prior else None)
     def commit(self,parsed):
         p=self.pending
         # An interrupted denial can never become an approval on the next turn.
@@ -252,7 +259,7 @@ class Voice:
         reqs=t.pending()
         if not reqs or reqs[0]!=p.payload or self.stop.is_set():
             return 'That request changed or expired. I left it alone.'
-        if p.command is not None and result.command_for(t,reqs[0])!=p.command:
+        if self.shell_source(reqs[0]) and result.command_for(t,reqs[0])!=p.command:
             return 'The command changed. I left it alone.'
         if self.stop.is_set() or not link.LINK.is_file() or json.loads(link.LINK.read_text())!=t.record:
             return 'The linked chat changed. Nothing was approved.'
