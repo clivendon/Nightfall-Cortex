@@ -1,8 +1,12 @@
 # Use LarpCode Echo on Android
 
+For the native Android app, follow the [APK and pairing guide](android/README.md). Scan your one-time pairing QR **inside Echo**. The browser instructions below are an alternative.
+
+## Browser setup
+
 Your phone can open the same projects and chats through the web app. Your PC runs the server and needs to stay awake and online. Remote access uses a built-in HTTPS tunnel through OpenTunnel. You can leave this feature off for local work.
 
-## Connect once
+### Connect once
 
 1. Finish any active task. Enabling the tunnel restarts the background service. Keep your terminal off screen shares and streams.
 2. Type `/phone` in LarpCode Echo. If you see a QR code, skip to step 4. Otherwise use the command for your PC below in a separate terminal.
@@ -24,7 +28,7 @@ Open the folder containing `larpcode-community.exe`. For an installed copy, open
 .\larpcode-community.exe pair --remote
 ```
 
-## Reconnect
+## Reconnect in the browser
 
 The sign-in lasts up to 30 days. An installed app may have a separate sign-in. If **Connect to a server** appears, open `/phone` again on your PC for a **fresh** code. Inside the Android app, select **Use pairing link** if needed and tap **Scan QR code**. Allow the camera while scanning. You can also paste the fresh link into **Pairing link** and tap **Connect**.
 

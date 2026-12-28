@@ -1,0 +1,605 @@
+package app.larpcode.echo;
+
+import android.Manifest;
+import android.app.*;
+import android.content.pm.PackageManager;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.os.*;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import java.io.IOException;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+
+/** Native phone companion. Only the PC runs tools and models. */
+public final class MainActivity extends Activity {
+    private static final int BG=0xff0a0a0a, SURFACE=0xff1e1e1e, INK=0xffeeeeee, SOFT=0xffaaaaaa,
+        MINT=0xff7fd88f, ACCENT=0xfffab283, AMBER=0xffe5c07b;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Runnable refresh = this::refresh;
+    private EchoClient api;
+    private Voice voice;
+    private QrScanner scanner;
+    private EchoClient.Chat current;
+    private EchoClient.Permission pending;
+    private LinearLayout root, feed;
+    private ScrollView scroll;
+    private EditText input;
+    private TextView status, detail;
+    private Button review, send, listen, stop;
+    private LinearLayout voiceLine;
+    private TextView voiceHint;
+    private final Runnable doneWait=()->voiceBar(null);
+    private void voiceBar(String message){
+        main.removeCallbacks(doneWait);
+        if(voiceLine!=null) {
+            voiceLine.setVisibility(message==null?View.GONE:View.VISIBLE);
+            voiceHint.setText(message);
+        }
+    }
+    private void finishedSpeaking() {
+        if(current==null || !visible)return;
+        if(detailOffer!=null) {
+            offerUntil=SystemClock.elapsedRealtime()+6000;
+            voiceBar("More detail? Tap Mic");
+            main.postDelayed(doneWait,6000);
+        }else voiceBar(null);
+    }
+    private boolean visible, updating, sending, reviewing, readNew, confirming;
+    private int screen, idleChecks;
+    private String lastRendered="", waitingFor, spokenSession;
+    private long nextRefresh;
+    private final ExecutorService side=Executors.newSingleThreadExecutor();
+    private final Runnable pollPC=this::pollDesktop;
+    private boolean following=true, polling, creating;
+    private Desktop pc;
+    private List<EchoClient.Chat> choices=Collections.emptyList();
+    private TextView usage, stats;
+    private AlertDialog panel;
+    private long used=-1, capacity=-1;
+    private String contextLine="";
+    private String detailOffer, speakingFor;
+    private long offerUntil;
+    private boolean dictated, quiet;
+    private void silence() {
+        detailOffer=null; spokenSession=null; speakingFor=null; voice.stop();voiceBar(null);
+    }
+    private void speakOverview(String text) {
+        if(!visible || current==null || reviewing)return;
+        detailOffer=Brief.longReply(text)?text:null;
+        offerUntil=SystemClock.elapsedRealtime()+55000;voiceBar("Speaking…");
+        voice.speak(Brief.overview(text));
+    }
+    private void listenFollow(String transcript) {
+        if(detailOffer!=null && SystemClock.elapsedRealtime()<offerUntil && input.length()==0) {
+            int next=Brief.follow(transcript);
+            if(next!=0){
+                String answer=detailOffer; detailOffer=null;
+                if(next>0){voiceBar("Speaking…");voice.speak(Brief.detail(answer));}
+                else {voice.stop();state("Ready",MINT);}
+                return;
+            }
+        }
+        detailOffer=null; dictated=true;
+        String prefix=input.getText().toString();
+        input.setText(prefix+(prefix.isEmpty()?"":" ")+transcript);input.setSelection(input.length());
+        state("Dictated  ·  review and send",MINT);
+    }
+    private void pcSoon(long delay) {
+        main.removeCallbacks(pollPC);
+        if(visible && api.paired() && !polling) main.postDelayed(pollPC,delay);
+    }
+    private void pollDesktop() {
+        if(!visible || !api.paired() || polling)return;
+        polling=true;
+        final int token=screen;
+        final EchoClient.Chat target=current;
+        side.execute(()->{
+            Desktop result=null;
+            try { result=new Desktop(api.desktop()); } catch(IOException | IllegalArgumentException ignored) {}
+            long found=-1;
+            try{
+                if(target!=null && (result==null || !target.id.equals(result.session) || result.limit<=0))
+                    found=api.contextLimit(target);
+            }catch(IOException ignored){}
+            final long contextMax=found;
+            final Desktop received=result;
+            main.post(()->{
+                polling=false;
+                if(!visible || !api.paired() || isDestroyed())return;
+                if(token!=screen){pcSoon(0);return;}
+                pc=received;if(contextMax>0)capacity=contextMax;
+                updateStats(); followPC();
+                pcSoon(pc==null?45000:panel!=null?2300:4200);
+            });
+        });
+    }
+    private void followPC() {
+        if(!visible || !following || pc==null || pc.session.isEmpty() || sending || creating || reviewing
+            || spokenSession!=null || waitingFor!=null || pending!=null || panel!=null
+            || (current!=null && (current.id.equals(pc.session) || input.length()>0 || input.hasFocus())))return;
+        for(EchoClient.Chat choice:choices)if(choice.id.equals(pc.session)){
+            chat(choice);return;
+        }
+    }
+    private void updateStats() {
+        boolean selected=pc!=null && current!=null && current.id.equals(pc.session);
+        long total=selected && pc.limit>0?pc.limit:capacity;
+        long count=selected && pc.tokens>=0?pc.tokens:used;
+        contextLine=total>0 && count>=0?Math.round(count*100.0/total)+"% context  ·  "+count+" / "+total:
+            count>=0?count+" context tokens":"";
+        if(current!=null && usage!=null){
+            String gpu=pc==null?"":pc.summary;
+            String line=(total>0 && count>=0?Math.round(count*100.0/total)+"% ctx    ":"")+gpu;
+            if(line.isEmpty() && count>=0)line=count+" tokens";
+            if(selected && pc.rate>0 && total>0 && count>=0)
+                line=String.format(Locale.US,"%d%% ctx   %.1f t/s last    › PC",Math.round(100.0*count/total),pc.rate);
+            usage.setText(line);usage.setVisibility(line.isEmpty()?View.GONE:View.VISIBLE);
+        }
+        if(stats!=null) {
+            String msg=pc==null?"Desktop metrics unavailable. Chat still works.":pc.details;
+            if(selected && pc.rate>0)msg=String.format(Locale.US,"Last reply   %.1f tokens/s\n\n",pc.rate)+msg;
+            if(current!=null)msg=current.destination()+"\n"+EchoClient.visible(current.directory)+"\n"+
+                (contextLine.isEmpty()?"":contextLine+"\n")+"\n"+msg;
+            stats.setText(Markdown.render(msg));
+        }
+    }
+    private void openPC() {
+        if(panel!=null)return;
+        ScrollView pane=new ScrollView(this);stats=text("",14,INK,false);pad(stats,20,10);pane.addView(stats);
+        panel=new AlertDialog.Builder(this).setTitle("PC activity").setView(pane)
+            .setNegativeButton("Close",null)
+            .setPositiveButton("Follow PC",(d,w)->{
+                if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
+                following=true;if(current!=null)input.clearFocus();
+                if(pc==null || pc.session.isEmpty())hint("Open a chat in Echo on the PC.");
+                main.post(()->{followPC();pcSoon(0);});
+            }).create();
+        panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        panel.setOnDismissListener(d->{panel=null;stats=null;});
+        updateStats();panel.show();
+        Window win=panel.getWindow();
+        win.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);win.setBackgroundDrawable(bg(SURFACE,9));
+        win.setLayout(Math.min(dp(395),Math.round(getResources().getDisplayMetrics().widthPixels*.94f)),WindowManager.LayoutParams.MATCH_PARENT);
+        win.getDecorView().setTranslationX(dp(110));win.getDecorView().animate().translationX(0).setDuration(160).start();
+        pcSoon(0);
+    }
+    private void newLocalChat() {
+        if(current==null || !current.canTemplate() || sending || creating)return;
+        if(input.length()>0){hint("Send or clear your draft first.");return;}
+        final EchoClient.Chat template=current;
+        final int token=screen;
+        creating=true;state("Starting a local chat…",MINT);
+        io.execute(()->{
+            try {
+                EchoClient.Chat opened=api.newChat(template);
+                main.post(()->{
+                    creating=false;
+                    if(token==screen && visible && input.length()==0 && !sending){following=false;chat(opened);}
+                });
+            }catch(IOException e){main.post(()->{creating=false;if(token==screen)hint(e.getMessage());});}
+        });
+    }
+
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private void pad(View v,int x,int y) { v.setPadding(dp(x),dp(y),dp(x),dp(y)); }
+    private GradientDrawable bg(int color,int radius) {
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
+    private LinearLayout line(boolean horizontal) {
+        LinearLayout l=new LinearLayout(this); l.setOrientation(horizontal?0:1);
+        if(horizontal)l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+    private LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0,-2,1); }
+    private TextView text(String s,int size,int color,boolean bold) {
+        TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);
+        t.setTypeface(Typeface.MONOSPACE,bold?Typeface.BOLD:Typeface.NORMAL);
+        t.setLineSpacing(dp(2),1);return t;
+    }
+    private Button button(String s,int color,Runnable action) {
+        Button b=new Button(this); b.setAllCaps(false); b.setText(s);
+        b.setTextSize(14); b.setTypeface(Typeface.DEFAULT_BOLD); b.setMinWidth(0); b.setMinimumWidth(0);
+        b.setTextColor(color==BG||color==SURFACE?INK:BG); b.setBackground(bg(color,5));
+        b.setMinHeight(dp(48));pad(b,13,8); b.setOnClickListener(v->action.run());return b;
+    }
+    private View gap(int n) { View v=new Space(this);v.setMinimumHeight(dp(n));v.setMinimumWidth(dp(n));return v; }
+    private void hint(String s) { if(visible) Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
+    private void state(String s,int color) { status.setText(s);status.setTextColor(color); }
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        readNew=getPreferences(0).getBoolean("readNew",false);
+        quiet=getPreferences(0).getBoolean("quiet",false);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        api=new EchoClient(getApplicationContext());
+        voice=new Voice(this, transcript->{
+            if(visible && current!=null && current.id.equals(spokenSession) && !reviewing && !sending) {
+                spokenSession=null;
+                voiceBar(null);listenFollow(transcript);
+            }
+        },message->{
+            if(visible && current!=null) {
+                if(message.startsWith("Listening") || message.startsWith("Transcribing")) voiceBar(message);
+                else {voiceBar(null);spokenSession=null;state(message,SOFT);}
+            }
+        });
+        voice.afterSpeech=this::finishedSpeaking;
+        root=line(false);root.setBackgroundColor(BG);
+        if(Build.VERSION.SDK_INT>=30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()|WindowInsets.Type.displayCutout());
+                v.setPadding(i.left,i.top,i.right,i.bottom);
+                return insets;
+            });
+        }
+        setContentView(root);
+        if(api.paired()) home(); else pairing("");
+    }
+    @Override protected void onResume() {
+        super.onResume(); visible=true; if(api.paired()){schedule(0);pcSoon(0);}
+    }
+    @Override protected void onPause() {
+        visible=false;main.removeCallbacks(refresh);main.removeCallbacks(pollPC);silence();
+        if(scanner!=null){ scanner.close();scanner=null; }
+        waitingFor=null;
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        screen++;io.shutdownNow();side.shutdownNow();main.removeCallbacksAndMessages(null);voice.close();super.onDestroy();
+    }
+    private void reset() {
+        main.removeCallbacks(refresh);screen++;updating=false;sending=false;reviewing=false;
+        waitingFor=null;dictated=false;silence();current=null;pending=null;lastRendered="";
+        root.removeAllViews();nextRefresh=0;used=-1;capacity=-1;usage=null;
+    }
+    private void header() {
+        LinearLayout bar=line(true);pad(bar,12,6);
+        bar.addView(new TerminalLogo(this),new LinearLayout.LayoutParams(0,dp(28),1));bar.addView(gap(8),dp(8),1);
+        if(current==null){TextView name=text("Echo",14,ACCENT,true);pad(name,7,0);bar.addView(name,-2,-2);}
+        if(api.paired()){
+            if(current!=null)bar.addView(button("Chats",SURFACE,this::leaveChat));
+            bar.addView(button("PC",BG,this::openPC));
+            Button more=button("•••",BG,()->{});more.setContentDescription("Echo settings");more.setOnClickListener(this::menu);bar.addView(more);
+        }
+        root.addView(bar);
+        status=text("",12,SOFT,false);pad(status,16,5);root.addView(status);
+    }
+    private void menu(View anchor) {
+        PopupMenu menu=new PopupMenu(this,anchor);
+        if(current!=null && current.canTemplate())menu.getMenu().add("New local chat").setOnMenuItemClickListener(i->{newLocalChat();return true;});
+        if(current!=null)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
+            following=!following;
+            if(following){input.clearFocus();followPC();pcSoon(0);}
+            return true;
+        });
+        menu.getMenu().add("Refresh").setOnMenuItemClickListener(i->{schedule(0);return true;});
+        menu.getMenu().add(readNew?"Turn off spoken replies":"Read new replies aloud").setOnMenuItemClickListener(i->{
+            readNew=!readNew;quiet=false;getPreferences(0).edit().putBoolean("readNew",readNew).putBoolean("quiet",false).apply();if(!readNew)silence();hint(readNew?"New replies will play while this chat is open.":"Spoken replies off.");return true;
+        });
+        menu.getMenu().add(quiet?"Speak replies to dictation":"Mute automatic speech").setOnMenuItemClickListener(i->{
+            quiet=!quiet;if(quiet){silence();readNew=false;}
+            getPreferences(0).edit().putBoolean("quiet",quiet).putBoolean("readNew",readNew).apply();return true;
+        });
+        menu.getMenu().add("Stop audio").setOnMenuItemClickListener(i->{silence();return true;});
+        menu.getMenu().add("Connection").setOnMenuItemClickListener(i->{
+            new AlertDialog.Builder(this).setTitle("Paired PC").setMessage(api.host()+
+                "\n\nForgetting this PC removes the saved sign-in from this phone. Use the PC to revoke all sessions.")
+                .setNegativeButton("Close",null).setPositiveButton("Forget PC",(d,w)->{
+                    readNew=false;api.clear(); pairing("");
+                }).show();return true;
+        });
+        menu.show();
+    }
+    private void pairing(String note) {
+        reset();main.removeCallbacks(pollPC);pc=null;choices=Collections.emptyList();following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
+        LinearLayout body=line(false);pad(body,22,12);
+        ScrollView pane=new ScrollView(this);pane.addView(body);root.addView(pane,-1,-1);
+        body.addView(gap(20));
+        body.addView(text("❯  echo connect",15,MINT,false));
+        body.addView(gap(14));body.addView(text("Pair your PC",25,INK,true));body.addView(gap(12));
+        body.addView(text("Pick up your chats, give Echo a task and review requests from your phone.",15,SOFT,false));
+        body.addView(gap(26));
+        LinearLayout help=line(false);help.setBackground(bg(SURFACE,15));pad(help,17,16);
+        help.addView(text("01   On your PC",14,ACCENT,true));help.addView(gap(7));
+        help.addView(text("Open Echo’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
+        help.addView(gap(16));help.addView(text("02   On this phone",14,ACCENT,true));help.addView(gap(7));
+        help.addView(text("Scan here within five minutes. Each code works once.",14,INK,false));
+        body.addView(help);body.addView(gap(22));body.addView(button("Scan pairing QR",MINT,()->permission(true)),-1,-2);
+        body.addView(gap(8));body.addView(button("Enter pairing link",SURFACE,this::manual),-1,-2);
+        body.addView(gap(16));body.addView(text("Only scan a code from your own PC. A paired phone can run tasks there.",12,SOFT,false));
+    }
+    private void manual() {
+        EditText field=new EditText(this);field.setSingleLine(true);field.setHint("HTTPS pairing link");
+        field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Pair with a link").setView(field)
+            .setNegativeButton("Cancel",null).setPositiveButton("Continue",(v,w)->verify(field.getText().toString())).create();
+        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();
+    }
+    private void verify(String raw) {
+        if(!visible||confirming||api.paired())return;
+        try {
+            String host=EchoClient.pairingUri(raw).getAuthority();
+            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Echo server.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->pair(raw)).show();
+        }catch(IOException e){state("Use a fresh Echo HTTPS pairing QR.",AMBER);}
+    }
+    private void pair(String raw) {
+        if(confirming || api.paired())return;
+        confirming=true;state("Connecting securely…",MINT);
+        io.execute(()->{
+            try {
+                api.pair(raw);main.post(()->{if(!isDestroyed()){confirming=false;home();}});
+            }catch(IOException e){main.post(()->{confirming=false;state(e.getMessage(),AMBER);});}
+        });
+    }
+    private void permission(boolean camera) {
+        if(confirming||sending||reviewing)return;
+        String permission=camera?Manifest.permission.CAMERA:Manifest.permission.RECORD_AUDIO;
+        if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{permission},camera?11:12);return;
+        }
+        if(camera && !api.paired())scanner=new QrScanner(this,this::verify);
+        if(!camera && current!=null){
+            spokenSession=current.id;voiceBar("Listening…");voice.listen();
+        }
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants) {
+        super.onRequestPermissionsResult(code,names,grants);
+        if(grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED)
+            main.post(()->{if(!isDestroyed())permission(code==11);});
+        else hint(code==11?"You can still enter the pairing link.":"You can still type.");
+    }
+    private void home() {
+        reset(); header();state("Checking PC…",SOFT);
+        TextView label=text("Recent chats",21,INK,true);pad(label,16,12);root.addView(label);
+        content();schedule(0);pcSoon(0);
+    }
+    private void content() {
+        scroll=new ScrollView(this);scroll.setFillViewport(true);
+        feed=line(false);pad(feed,14,8);scroll.addView(feed);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    }
+    private void sessions(List<EchoClient.Chat> items) {
+        choices=items; followPC(); if(current!=null)return;
+        state("● Connected   ·   "+items.size()+(items.size()==1?" chat":" chats"),MINT);
+        StringBuilder key=new StringBuilder("list");
+        for(EchoClient.Chat c:items)key.append(c.id).append(c.title).append(c.updated).append(c.destination()).append(c.directory);
+        if(key.toString().equals(lastRendered))return;
+        lastRendered=key.toString();feed.removeAllViews();
+        if(items.isEmpty())feed.addView(text("Start a chat in Echo on the PC. It will appear here.",15,SOFT,false));
+        for(EchoClient.Chat c:items) {
+            LinearLayout row=line(false);pad(row,15,13);row.setBackground(bg(SURFACE,3));
+            TextView title=text(c.title,16,INK,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(title);row.addView(gap(6));
+            TextView sub=text(c.destination(),12,MINT,false);sub.setSingleLine(true);row.addView(sub);
+            String dir=c.directory.substring(c.directory.lastIndexOf('/')+1);
+            TextView path=text(dir+"   ·   "+android.text.format.DateUtils.getRelativeTimeSpanString(c.updated),12,SOFT,false);
+            path.setSingleLine(true);path.setEllipsize(TextUtils.TruncateAt.END);row.addView(path);
+            row.setOnClickListener(v->{following=false;chat(c);});feed.addView(row);feed.addView(gap(9));
+        }
+    }
+    private void leaveChat() {
+        if(sending){hint("Finishing the last request…");return;}
+        if(input.length()>0)new AlertDialog.Builder(this).setTitle("Discard this draft?")
+            .setNegativeButton("Keep writing",null).setPositiveButton("Discard",(d,w)->{following=false;home();}).show();
+        else {following=false;home();}
+    }
+    @Override public void onBackPressed() { if(current!=null)leaveChat();else super.onBackPressed(); }
+    private void chat(EchoClient.Chat c) {
+        reset();current=c;header();state("Loading conversation…",SOFT);
+        TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
+        detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
+        usage=text("",11,MINT,false);usage.setSingleLine(true);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
+        updateStats();pcSoon(0);
+        content();
+        review=button("Review permission",AMBER,this::review);review.setVisibility(View.GONE);root.addView(review,-1,-2);
+        voiceLine=line(true);pad(voiceLine,12,0);voiceLine.setBackgroundColor(SURFACE);
+        voiceHint=text("",13,MINT,false);voiceLine.addView(voiceHint,weight());
+        Button done=button("Done",SURFACE,()->{silence();state("Ready",MINT);});
+        done.setTextColor(ACCENT);voiceLine.addView(done);
+        root.addView(voiceLine,-1,-2);voiceBar(null);
+        LinearLayout box=line(false);pad(box,10,6);box.setBackgroundColor(SURFACE);
+        input=new EditText(this);input.setHint("Ask anything…");input.setTypeface(Typeface.MONOSPACE);input.setHintTextColor(SOFT);input.setTextColor(INK);input.setTextSize(16);
+        input.setMaxLines(3);input.setGravity(Gravity.TOP);input.setBackgroundColor(SURFACE);pad(input,6,8);input.setSaveEnabled(false);
+        box.addView(input);LinearLayout buttons=line(true);
+        listen=button("Mic",BG,()->permission(false));listen.setContentDescription("Dictate a message");buttons.addView(listen);
+        buttons.addView(gap(7),dp(7),1);stop=button("Stop",BG,this::interrupt);stop.setVisibility(View.GONE);buttons.addView(stop);
+        buttons.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));send=button("Send  ↑",ACCENT,this::send);buttons.addView(send);
+        box.addView(buttons);
+        LinearLayout prompt=line(true);
+        View edge=new View(this);edge.setBackgroundColor(ACCENT);prompt.addView(edge,dp(3),-1);
+        prompt.addView(box,weight());root.addView(prompt,-1,-2);schedule(0);
+    }
+    private void schedule(long ms) {
+        main.removeCallbacks(refresh);
+        if(visible && api.paired() && !sending) main.postDelayed(refresh,ms);
+    }
+    private void refresh() {
+        if(!visible||updating||sending||!api.paired())return;
+        updating=true;
+        final int token=screen;
+        final EchoClient.Chat chat=current;
+        io.execute(()->{
+            try {
+                if(chat==null) {
+                    List<EchoClient.Chat> result=api.sessions();
+                    main.post(()->{
+                        if(screen!=token)return;
+                        updating=false;nextRefresh=0;
+                        if(visible){sessions(result);if(current==null)schedule(8000);}
+                    });
+                } else {
+                    List<EchoClient.Permission> p=api.permissions(chat.id);
+                    boolean active=api.active(chat.id);
+                    List<EchoClient.Message> fetched=null;
+                    try { fetched=api.messages(chat.id); }
+                    catch(IOException e) {
+                        if(!api.paired())throw e;
+                        // Keep independently verified Stop and Review available if history is too large.
+                    }
+                    final List<EchoClient.Message> messages=fetched;
+                    main.post(()->{
+                        if(screen!=token)return;
+                        updating=false;nextRefresh=0;
+                        if(visible&&!sending) {
+                            if(messages!=null){used=EchoClient.contextTokens(chat,messages);updateStats();}
+                            render(messages,p,active);
+                            schedule(messages==null?10000:pending!=null?5000:active||waitingFor!=null?2000:10000);
+                        }
+                    });
+                }
+            } catch(IOException e) {
+                main.post(()->{
+                    if(screen!=token)return;
+                    updating=false;
+                    if(!api.paired()) { pairing(e.getMessage());return; }
+                    state(e.getMessage(),AMBER);
+                    if(current!=null){pending=null;review.setVisibility(View.GONE);stop.setVisibility(View.GONE);}
+                    nextRefresh=nextRefresh==0?3000:Math.min(30000,nextRefresh*2);
+                    schedule(nextRefresh);
+                });
+            }
+        });
+    }
+    private void render(List<EchoClient.Message> messages,List<EchoClient.Permission> p,boolean busy) {
+        pending=p.isEmpty()?null:p.get(0);
+        review.setVisibility(pending==null?View.GONE:View.VISIBLE);
+        stop.setVisibility(busy?View.VISIBLE:View.GONE);
+        if(pending!=null)state("Review needed   ·   "+p.size()+" pending",AMBER);
+        else if(busy)state("● Echo is working…",MINT);
+        else if(spokenSession==null)state("● Connected   ·   ready",MINT);
+        if(messages==null) {
+            waitingFor=null;
+            if(pending==null)state("History unavailable. Check the PC or refresh.",AMBER);
+            return;
+        }
+        StringBuilder key=new StringBuilder("chat");
+        String lastUser="";
+        for(EchoClient.Message m:messages){
+            key.append(m.id).append(m.role).append(m.text.length()).append(m.text);
+            if(m.role.equals("user"))lastUser=m.id;
+        }
+        if(speakingFor!=null && !lastUser.isEmpty() && !speakingFor.equals(lastUser) && waitingFor==null) silence();
+        if(waitingFor!=null && !busy && pending==null) {
+            EchoClient.Message last=messages.isEmpty()?null:messages.get(messages.size()-1);
+            if(waitingFor.equals(lastUser) && last!=null && "assistant".equals(last.role)) {
+                waitingFor=null;
+                if(speakingFor!=null && speakingFor.equals(lastUser) && !reviewing && spokenSession==null) speakOverview(last.text);
+            } else if(++idleChecks>=3) waitingFor=null;
+        }
+        if(lastRendered.equals(key.toString()))return;
+        boolean follow=lastRendered.isEmpty() || feed.getHeight()-scroll.getHeight()-scroll.getScrollY()<dp(100);
+        lastRendered=key.toString();feed.removeAllViews();
+        if(messages.isEmpty())feed.addView(text("Send a task to start this conversation.",15,SOFT,false));
+        for(EchoClient.Message m:messages) {
+            boolean user="user".equals(m.role);
+            if(!user && !"assistant".equals(m.role)){
+                TextView step=text(("tool".equals(m.role)?"↳ ":"· ")+m.text,13,SOFT,false);
+                pad(step,12,6);feed.addView(step);continue;
+            }
+            LinearLayout block=line(false);pad(block,12,10);
+            if(user)block.setBackground(bg(SURFACE,3));
+            TextView label=text(user?"❯ YOU":"◆ ECHO",12,user?ACCENT:MINT,true);
+            block.addView(label);block.addView(gap(6));
+            TextView body=text(m.text,15,INK,false);
+            if(!user){
+                body.setTypeface(Typeface.DEFAULT);
+                body.setTextSize(16);
+                body.setLineSpacing(dp(3),1);
+                body.setText(Markdown.render(m.text));
+            }
+            body.setTextIsSelectable(true);block.addView(body);
+            if(!user){
+                Button read=button("Quick overview",BG,()->speakOverview(m.text));
+                read.setTextSize(12);read.setTextColor(SOFT);pad(read,1,3);
+                LinearLayout actions=line(true);actions.addView(read,-2,-2);
+                if(Brief.longReply(m.text)){
+                    Button more=button("More detail",BG,()->{detailOffer=null;voiceBar("Speaking…");voice.speak(Brief.detail(m.text));});
+                    more.setTextSize(12);more.setTextColor(ACCENT);actions.addView(more,-2,-2);
+                }
+                block.addView(actions,-1,-2);
+            }
+            feed.addView(block);feed.addView(gap(10));
+        }
+        if(follow)scroll.post(()->scroll.scrollTo(0,feed.getHeight()));
+    }
+    private interface Action {void run() throws IOException;}
+    private void commit(Action action, Runnable success) {
+        if(sending || creating || current==null || !visible)return;
+        final int token=screen;
+        sending=true;spokenSession=null;detailOffer=null;voice.stop();voiceBar(null);main.removeCallbacks(refresh);
+        input.setEnabled(false);listen.setEnabled(false);send.setEnabled(false);
+        review.setEnabled(false);stop.setEnabled(false);state("Sending…",MINT);
+        io.execute(()->{
+            IOException failure=null;
+            try{ action.run(); }catch(IOException e){failure=e;}
+            final IOException error=failure;
+            final String problem=error==null?null:error.getMessage();
+            main.post(()->{
+                if(screen!=token)return;
+                sending=false;input.setEnabled(true);listen.setEnabled(true);send.setEnabled(true);
+                review.setEnabled(true);stop.setEnabled(true);
+                if(!api.paired()){pairing(problem==null?"Please pair again.":problem);return;}
+                if(problem==null){success.run();state("Sent to PC",MINT);}
+                else if(error instanceof EchoClient.TargetChanged && visible) {
+                    EchoClient.Chat next=((EchoClient.TargetChanged)error).latest;
+                    state(problem,AMBER);
+                    new AlertDialog.Builder(this).setTitle("Chat destination changed")
+                        .setMessage("Your draft was not sent.\n\n"+next.destination()+"\n"+EchoClient.visible(next.directory)+
+                                    "\n\nReview the new destination, then tap Send again.")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Use this destination",(d,w)->{
+                            if(screen==token){current=next;detail.setText(next.destination());}
+                        }).show();
+                } else{state(problem,AMBER);hint(problem);}
+                schedule(problem==null?200:3500);
+            });
+        });
+    }
+    private void send() {
+        final String s=input.getText().toString().trim();
+        if(s.isEmpty()){hint("Type a task or tap Mic.");return;}
+        if(pending!=null){review();return;}
+        final EchoClient.Chat shown=current;
+        final boolean shouldSpeak=!quiet && (readNew || dictated);
+        final String messageID="msg_"+UUID.randomUUID();
+        commit(()->api.send(shown,s,messageID),()->{
+            input.setText("");input.clearFocus();dictated=false;
+            ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
+            waitingFor=visible?messageID:null;speakingFor=shouldSpeak&&visible?messageID:null;idleChecks=0;
+            scroll.scrollTo(0,feed.getHeight());
+        });
+    }
+    private void interrupt() {
+        final String id=current.id;
+        new AlertDialog.Builder(this).setTitle("Stop this task on the PC?").setMessage(current.title)
+            .setNegativeButton("Keep running",null).setPositiveButton("Stop task",(d,w)->{
+                if(current!=null && current.id.equals(id)) commit(()->api.interrupt(id),()->waitingFor=null);
+            }).show();
+    }
+    private void review() {
+        if(reviewing||pending==null||sending)return;
+        silence();reviewing=true;
+        final String sid=current.id;
+        final EchoClient.Permission snapshot=pending;
+        ScrollView details=new ScrollView(this);TextView t=text(snapshot.detail,14,INK,false);pad(t,20,12);details.addView(t);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Permission on your PC")
+            .setView(details).setNeutralButton("Later",null)
+            .setNegativeButton("Reject",(d,w)->decide(sid,snapshot,false))
+            .setPositiveButton("Allow once",(d,w)->decide(sid,snapshot,true)).create();
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.setOnDismissListener(d->reviewing=false);dialog.show();
+    }
+    private void decide(String id,EchoClient.Permission request,boolean allow) {
+        if(current==null||!current.id.equals(id)||pending==null||!pending.id.equals(request.id)){
+            hint("The request changed. Refresh and check again.");return;
+        }
+        commit(()->api.decide(id,request,allow),()->{pending=null;review.setVisibility(View.GONE);});
+    }
+}

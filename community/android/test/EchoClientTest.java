@@ -1,0 +1,48 @@
+package app.larpcode.echo;
+
+import java.io.IOException;
+
+/** Run on a JDK with android.jar on the classpath. These boundary tests need no device or network. */
+public final class EchoClientTest {
+    private static final String PATH = "/auth/connect/ABCdefg_123456789-ABCD";
+
+    private static void rejected(String value, boolean link) throws IOException {
+        try {
+            if (link) EchoClient.pairingUri(value);
+            else EchoClient.sessionPath(value);
+            throw new AssertionError("Accepted malformed input");
+        } catch (IOException expected) {
+            if (expected.getMessage().contains(PATH)) throw new AssertionError("Pairing URL in an error");
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (!EchoClient.localModel("ollama", "example:1b") || !EchoClient.localModel("ollama-side", "hf.co/demo/model:q4"))
+            throw new AssertionError("Safe local tag rejected");
+        for (String bad : new String[]{"cloud", "demo:Cloud", "demo-cloud:1b", "cloud/test", "a..b", "demo?test", ""})
+            if (EchoClient.localModel("ollama", bad)) throw new AssertionError("Accepted nonlocal model");
+        if (EchoClient.localModel("other", "demo") || !EchoClient.loopback("http://127.0.0.1:11434/v1"))
+            throw new AssertionError("Incorrect local provider");
+        for (String bad : new String[]{"http://example.org:11434/v1", "http://127.0.0.1:99999/v1", "http://127.0.0.1:11434/v1?x"})
+            if (EchoClient.loopback(bad)) throw new AssertionError("Accepted invalid provider endpoint");
+        if (!"Read file · done".equals(EchoClient.toolLabel("read", "completed"))
+                || !"Tool · running".equals(EchoClient.toolLabel("sensitive", "running"))
+                || !"Tool".equals(EchoClient.toolLabel("sensitive", "private")))
+            throw new AssertionError("Unsafe tool summary");
+        String origin = "https://echo.example:8443";
+        if (!EchoClient.pairingUri("  " + origin + PATH + " ").getHost().equals("echo.example"))
+            throw new AssertionError("Invalid host");
+        for (String bad : new String[]{"http://echo.example", "https://user@echo.example", "https://a:b@echo.example",
+                "file://echo.example", "https://", "https://echo.example:0", "https://echo.example:99999",
+                "https://echo.example/../", "https://echo.example%2F", "https://echo.example\\@evil.example"})
+            rejected(bad + PATH, true);
+        for (String suffix : new String[]{"?copy=1", "#copy", "/..", "%00", "/", "more", "\nsecret"})
+            rejected(origin + PATH + suffix, true);
+        rejected(origin, true);
+        rejected(null, true);
+        if (!EchoClient.sessionPath("ses_123-ab").equals("/api/session/ses_123-ab")) throw new AssertionError();
+        for (String bad : new String[]{null, "not_a_session", "ses_a/../b", "ses_a?copy", "ses_a%2fb", "ses_a#x"})
+            rejected(bad, false);
+        if (!"ok\\u202e\\u0000\nnext".equals(EchoClient.visible("ok\u202e\0\nnext"))) throw new AssertionError();
+    }
+}

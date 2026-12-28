@@ -1,0 +1,22 @@
+package app.larpcode.echo;
+
+/** Parser checks on a JDK with android.jar. No network or Android runtime needed. */
+public final class MarkdownTest {
+    private static void check(String input, String expected) {
+        String result = Markdown.plain(input);
+        if (!expected.equals(result)) throw new AssertionError("Expected <" + expected + ">, got <" + result + ">");
+    }
+    public static void main(String[] args) {
+        check("# **Header**\n\n- **bold**\n* `file.txt`\n2. done","Header\n\n• bold\n• file.txt\n2. done");
+        check("### Try\r\n```sh\n  echo **a**\n# title\n```\nDone","Try\n  echo **a**\n# title\nDone");
+        check("~~~\n**unfinished**","**unfinished**");
+        check("`a_b/c` C:\\app\\__init__.py /app/__init__.py /one_two_three /x/*.zip", "a_b/c C:\\app\\__init__.py /app/__init__.py /one_two_three /x/*.zip");
+        check("[guide](https://example.org/a_(1))", "guide https://example.org/a_(1)");
+        check("![test](file:///private/path)", "test file:///private/path");
+        check("<script>alert(1)</script> **partial", "<script>alert(1)</script> **partial");
+        check("| File | State |\n|:---|---:|\n| `/a_b/c` | **ok** |\n| `x|y` | wait |",
+              "File  /a_b/c\nState  ok\n\nFile  x|y\nState  wait");
+        check("a | b\n---\nx | y", "a | b\n────────\nx | y");
+        check("1. `a**b`\n   - next", "1. a**b\n   • next");
+    }
+}

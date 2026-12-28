@@ -1,0 +1,587 @@
+package app.larpcode.echo;
+
+import android.content.Context;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.SSLException;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+/** A single paired PC. Call network methods on a worker thread. */
+public final class EchoClient {
+    private static final String ALIAS = "echo.pairing.v1";
+    private static final String KEYSTORE = "AndroidKeyStore";
+    private static final String REPAIR = "Open /phone on your PC and use a fresh pairing link.";
+    private final File file;
+    private volatile Account account;
+    private long revision;
+    private volatile String shortHistory;
+    private Chat limitChat;
+    private long limitTime, limitValue;
+
+    private static final class Account {
+        final String origin, token;
+        Account(String origin, String token) {
+            this.origin = origin;
+            this.token = token;
+        }
+    }
+
+    public static final class Chat {
+        public final String id, title, directory, provider, model, agent;
+        private final String variant, revert;
+        private final Account owner;
+        public final long updated, tokens;
+
+        private Chat(Account owner, JSONObject item) throws IOException {
+            this.owner = owner;
+            tokens = usage(item.optJSONObject("tokens"));
+            JSONObject boundary = item.optJSONObject("revert");
+            revert = boundary == null ? "" : boundary.optString("messageID");
+            id = item.optString("id");
+            sessionPath(id);
+            title = item.optString("title", "Untitled chat");
+            directory = object(item, "location").optString("directory");
+            updated = object(item, "time").optLong("updated");
+            JSONObject ref = item.optJSONObject("model");
+            provider = ref == null ? "" : ref.optString("providerID");
+            model = ref == null ? "" : ref.optString("id");
+            variant = ref == null || "default".equals(ref.optString("variant")) ? "" : ref.optString("variant");
+            agent = item.optString("agent");
+        }
+
+        boolean sameTarget(Chat other) {
+            return other != null && owner == other.owner && directory.equals(other.directory)
+                    && provider.equals(other.provider) && model.equals(other.model)
+                    && agent.equals(other.agent) && variant.equals(other.variant);
+        }
+
+        boolean canTemplate() {
+            return !directory.isEmpty() && !agent.trim().isEmpty() && localModel(provider, model);
+        }
+
+        String destination() {
+            String route = provider.isEmpty() || model.isEmpty() ? "PC default (may use cloud)" : provider + " / " + model;
+            return visible(route + (variant.isEmpty() ? "" : " #" + variant) + (agent.isEmpty() ? "" : " · " + agent));
+        }
+    }
+
+    static final class TargetChanged extends IOException {
+        final Chat latest;
+        TargetChanged(Chat latest) {
+            super("Your PC changed this chat. Review the destination before sending.");
+            this.latest = latest;
+        }
+    }
+
+    public static final class Message {
+        public final String id, role, text;
+        public final long tokens;
+        private final String provider, model;
+        private final boolean resetsContext;
+        private Message(JSONObject item, String role, String text, boolean includeUsage) {
+            this.id = item.optString("id");
+            this.role = role;
+            this.text = text;
+            tokens = includeUsage ? usage(item.optJSONObject("tokens")) : -1;
+            JSONObject ref = item.optJSONObject("model");
+            provider = ref == null ? "" : ref.optString("providerID");
+            model = ref == null ? "" : ref.optString("id");
+            resetsContext = "compaction".equals(item.optString("type")) && "completed".equals(item.optString("status"));
+        }
+    }
+
+    public static final class Permission {
+        public final String id, detail;
+        private final String snapshot, sessionId;
+        private final Account owner;
+
+        private Permission(Account owner, String sessionId, JSONObject item) throws IOException {
+            this.owner = owner;
+            this.sessionId = sessionId;
+            id = item.optString("id");
+            if (!id.matches("per[A-Za-z0-9_-]{1,160}") || !sessionId.equals(item.optString("sessionID"))
+                    || item.optString("action").trim().isEmpty() || item.optJSONArray("resources") == null)
+                throw invalid();
+            // Compare all fields, including the originating tool and its metadata, before replying.
+            snapshot = item.toString();
+            StringBuilder body = new StringBuilder("Action: ").append(item.optString("action"));
+            JSONArray resources = item.optJSONArray("resources");
+            for (int i = 0; i < resources.length(); i++)
+                body.append("\nResource: ").append(resources.optString(i));
+            if (item.has("message")) body.append("\n").append(item.optString("message"));
+            if (item.has("metadata")) {
+                try { body.append("\nDetails:\n").append(object(item, "metadata").toString(2)); }
+                catch (JSONException e) { throw invalid(); }
+            }
+            // Make invisible controls, including bidi overrides, visible during review.
+            detail = visible(body.toString());
+        }
+    }
+
+    public EchoClient(Context context) {
+        file = new File(context.getNoBackupFilesDir(), "echo-pairing");
+        if (!file.isFile()) return;
+        try {
+            byte[] bytes = Files.readAllBytes(file.toPath());
+            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+            aes.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, bytes, 0, 12));
+            String[] pair = new String(aes.doFinal(bytes, 12, bytes.length - 12), UTF_8).split("\n", 2);
+            account = new Account(pair[0], pair[1]);
+        } catch (Exception ignored) {
+            // A lost or invalidated Android key requires pairing again. Never fall back to plaintext.
+        }
+    }
+
+    private static SecretKey key(boolean create) throws Exception {
+        KeyStore store = KeyStore.getInstance(KEYSTORE);
+        store.load(null);
+        if (!create || store.containsAlias(ALIAS)) return (SecretKey) store.getKey(ALIAS, null);
+        KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
+        gen.init(new KeyGenParameterSpec.Builder(ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return gen.generateKey();
+    }
+
+    private void save(Account next) throws IOException {
+        File tmp = new File(file.getParentFile(), "echo-pairing.tmp");
+        try {
+            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+            aes.init(Cipher.ENCRYPT_MODE, key(true));
+            byte[] ciphertext = aes.doFinal((next.origin + "\n" + next.token).getBytes(UTF_8));
+            try (OutputStream out = Files.newOutputStream(tmp.toPath())) {
+                out.write(aes.getIV());
+                out.write(ciphertext);
+            }
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            throw new IOException("Android could not securely save this pairing. Unlock your phone and try a fresh link.");
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    public boolean paired() { return account != null; }
+
+    public String host() {
+        Account current = account;
+        return current == null ? "" : URI.create(current.origin).getAuthority();
+    }
+
+    public synchronized void clear() {
+        revision++;
+        account = null;
+        file.delete();
+        try {
+            KeyStore store = KeyStore.getInstance(KEYSTORE);
+            store.load(null);
+            store.deleteEntry(ALIAS);
+        } catch (Exception ignored) {
+            // The key may already have been invalidated by Android.
+        }
+    }
+
+    static URI pairingUri(String input) throws IOException {
+        try {
+            URI uri = new URI(input == null ? "" : input.trim()).parseServerAuthority();
+            if ("https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                    && uri.getRawUserInfo() == null && uri.getRawQuery() == null && uri.getRawFragment() == null
+                    && uri.getPort() != 0 && uri.getPort() <= 65535 && !uri.getRawAuthority().endsWith(":")
+                    && !uri.getRawAuthority().contains("%") && uri.getRawPath().matches("/auth/connect/[A-Za-z0-9_-]{22}"))
+                return uri;
+        } catch (URISyntaxException ignored) { }
+        throw new IOException("Use the full HTTPS pairing link from /phone on your PC.");
+    }
+
+    public void pair(String link) throws IOException {
+        URI uri = pairingUri(link);
+        long attempt;
+        synchronized (this) { attempt = ++revision; }
+        String origin = "https://" + uri.getRawAuthority();
+        String token = request(origin, null, uri.getRawPath(), null).optString("token");
+        if (!token.matches("[0-9]{10,12}\\.[A-Za-z0-9_-]{43}")) throw invalid();
+        Account next = new Account(origin, token);
+        synchronized (this) {
+            if (revision != attempt) throw changed();
+            save(next);
+            shortHistory = null;
+            account = next;
+        }
+    }
+
+    public List<Chat> sessions() throws IOException {
+        Account owner = current();
+        JSONArray items = data(api(owner, "/api/session?parentID=null&archived=false&order=desc&limit=50", null));
+        List<Chat> result = new ArrayList<>();
+        for (int i = 0; i < items.length(); i++) result.add(new Chat(owner, row(items, i)));
+        return result;
+    }
+
+    JSONObject desktop() throws IOException {
+        return api(current(), "/echo-mobile/v1", null);
+    }
+
+    public Chat chat(String sessionId) throws IOException {
+        return chat(current(), sessionId);
+    }
+
+    private Chat chat(Account owner, String sessionId) throws IOException {
+        JSONObject item = object(api(owner, sessionPath(sessionId), null), "data");
+        Chat live = new Chat(owner, item);
+        if (!live.id.equals(sessionId) || !object(item, "time").isNull("archived")) throw changed();
+        return live;
+    }
+
+    private void verify(Account owner, Chat shown) throws IOException {
+        if (shown.owner != owner) throw changed();
+        Chat live = chat(owner, shown.id);
+        if (!shown.sameTarget(live)) throw new TargetChanged(live);
+    }
+
+    static boolean localModel(String provider, String model) {
+        return ("ollama".equals(provider) || "ollama-side".equals(provider)) && model.length() <= 160
+                && model.matches("(?:hf\\.co/)?(?:[A-Za-z0-9][A-Za-z0-9_.-]*/)?[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?")
+                && !model.contains("..") && !model.matches("(?i)(?:.*[:/._-])?cloud(?:[-:._/].*)?");
+    }
+
+    static boolean loopback(String value) {
+        if (!value.matches("http://127\\.0\\.0\\.1:[0-9]{4,5}/v1/?")) return false;
+        int port = URI.create(value).getPort();
+        return port >= 1024 && port <= 65535;
+    }
+
+    private static String location(Chat c) throws IOException {
+        return "?location%5Bdirectory%5D=" + URLEncoder.encode(c.directory, "UTF-8");
+    }
+
+    // Start an empty chat, never copy a transcript, saved approvals or private metadata.
+    public Chat newChat(Chat template) throws IOException {
+        Account owner = current();
+        if (!template.canTemplate() || template.owner != owner) throw new IOException("Choose an existing local Ollama chat.");
+        String query = location(template);
+        JSONObject provider = object(api(owner, "/api/provider/" + template.provider + query, null), "data");
+        if (!template.provider.equals(provider.optString("id")) ||
+                !loopback(object(provider, "settings").optString("baseURL")) || modelInfo(owner, template) == null)
+            throw new IOException("This local model is unavailable. Check the model on your PC.");
+        verify(owner, template);
+        try {
+            JSONObject model = new JSONObject().put("id", template.model).put("providerID", template.provider);
+            if (!template.variant.isEmpty()) model.put("variant", template.variant);
+            JSONObject body = new JSONObject().put("model", model).put("agent", template.agent)
+                    .put("location", new JSONObject().put("directory", template.directory));
+            Chat created = new Chat(owner, object(api(owner, "/api/session", body.toString()), "data"));
+            if (created.id.equals(template.id) || !template.sameTarget(created)) throw changed();
+            return created;
+        } catch (JSONException e) { throw invalid(); }
+    }
+
+    private JSONObject modelInfo(Account owner, Chat c) throws IOException {
+        JSONArray items = data(api(owner, "/api/model" + location(c), null));
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject model = row(items, i);
+            if (model.optBoolean("enabled") && c.provider.equals(model.optString("providerID"))
+                    && c.model.equals(model.optString("id"))) return model;
+        }
+        return null;
+    }
+
+    public long contextLimit(Chat c) throws IOException {
+        Account owner = current();
+        if (c.owner != owner || c.model.isEmpty() || c.provider.isEmpty()) return -1;
+        long now = System.nanoTime();
+        if (c.sameTarget(limitChat) && now - limitTime < 60000000000L) return limitValue;
+        JSONObject info = modelInfo(owner, c);
+        JSONObject limit = info == null ? null : info.optJSONObject("limit");
+        long n = limit == null ? -1 : limit.optLong("context", -1);
+        limitValue = n > 0 ? n : -1;
+        limitChat = c;
+        limitTime = now;
+        return limitValue;
+    }
+
+    // Match Echo's TokenUsage.total and lastAssistantWithUsage. Unknown is never reported as zero.
+    private static long usage(JSONObject value) {
+        if (value == null || value.optJSONObject("cache") == null) return -1;
+        JSONObject cache = value.optJSONObject("cache");
+        long sum = 0;
+        for (Object field : new Object[]{value.opt("input"), value.opt("output"), value.opt("reasoning"),
+                cache.opt("read"), cache.opt("write")}) {
+            if (!(field instanceof Number)) return -1;
+            Number n = (Number)field;
+            if (n.longValue() < 0 || n.doubleValue() != n.longValue() || n.longValue() > Long.MAX_VALUE - sum) return -1;
+            sum += n.longValue();
+        }
+        return sum;
+    }
+
+    static long contextTokens(Chat chat, List<Message> messages) {
+        boolean before = chat.revert.isEmpty();
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            Message message = messages.get(i);
+            if (chat.revert.equals(message.id) && !chat.revert.isEmpty()) { before = true; continue; }
+            if (!before) continue;
+            if (message.resetsContext) return -1;
+            if (message.tokens >= 0)
+                return message.tokens > 0 && message.provider.equals(chat.provider) && message.model.equals(chat.model)
+                        ? message.tokens : -1;
+        }
+        return -1;
+    }
+
+    public List<Message> messages(String sessionId) throws IOException {
+        Account owner = current();
+        String path = sessionPath(sessionId) + "/message?order=desc&limit=";
+        if (!sessionId.equals(shortHistory)) {
+            try {
+                return transcript(data(api(owner, path + "40", null)));
+            } catch (LargeResponse e) {
+                shortHistory = sessionId;
+            }
+        }
+        return transcript(data(api(owner, path + "6", null)));
+    }
+
+    static String toolLabel(String name, String state) {
+        String action;
+        switch (name) {
+            case "read": action = "Read file"; break;
+            case "edit": case "apply_patch": action = "Edit files"; break;
+            case "write": action = "Write file"; break;
+            case "bash": case "shell": action = "Run command"; break;
+            case "grep": case "glob": case "list": action = "Find files"; break;
+            case "websearch": case "webfetch": action = "Check web"; break;
+            case "task": action = "Delegate task"; break;
+            case "test": action = "Run tests"; break;
+            default: action = "Tool";
+        }
+        switch (state) {
+            case "completed": return action + " · done";
+            case "error": return action + " · failed";
+            case "streaming": return action + " · preparing";
+            case "running": return action + " · running";
+            default: return action;
+        }
+    }
+
+    static List<Message> transcript(JSONArray items) throws IOException {
+        List<Message> result = new ArrayList<>();
+        for (int i = items.length() - 1; i >= 0; i--) {
+            JSONObject item = row(items, i);
+            String type = item.optString("type");
+            if ("user".equals(type)) {
+                String text = item.optString("text");
+                result.add(new Message(item, "user", text.trim().isEmpty() ? "Attachment" : text, false));
+            } else if ("assistant".equals(type)) {
+                JSONArray content = item.optJSONArray("content");
+                if (content == null) throw invalid();
+                StringBuilder text = new StringBuilder();
+                StringBuilder tools = new StringBuilder();
+                for (int j = 0; j < content.length(); j++) {
+                    JSONObject part = row(content, j);
+                    if ("text".equals(part.optString("type"))) {
+                        if (text.length() > 0) text.append('\n');
+                        text.append(part.optString("text"));
+                    } else if ("tool".equals(part.optString("type"))) {
+                        JSONObject state = part.optJSONObject("state");
+                        if (tools.length() > 0) tools.append('\n');
+                        tools.append(toolLabel(part.optString("name"), state == null ? "" : state.optString("status")));
+                    }
+                }
+                boolean spoken = !text.toString().trim().isEmpty();
+                if (tools.length() > 0) result.add(new Message(item, "tool", tools.toString(), !spoken));
+                if (spoken) result.add(new Message(item, "assistant", text.toString(), true));
+                if (item.has("error")) result.add(new Message(item, "status", "Step failed. Check your PC.", !spoken && tools.length() == 0));
+            } else if ("compaction".equals(type)) {
+                String state = item.optString("status");
+                String label = "completed".equals(state) ? "Conversation summarized"
+                        : "failed".equals(state) ? "Summary failed" : "Summarizing conversation";
+                result.add(new Message(item, "status", label, false));
+            } else if ("idle".equals(type) && !"succeeded".equals(item.optString("outcome"))) {
+                result.add(new Message(item, "status", "interrupted".equals(item.optString("outcome"))
+                        ? "Task stopped" : "Task failed. Check your PC.", false));
+            }
+        }
+        return result;
+    }
+
+    public boolean active(String sessionId) throws IOException {
+        sessionPath(sessionId);
+        return object(api(current(), "/api/session/active", null), "data").has(sessionId);
+    }
+
+    public void send(Chat shown, String text, String messageID) throws IOException {
+        if (text == null || text.trim().isEmpty()) throw new IOException("Enter a message first.");
+        Account owner = current();
+        String path = sessionPath(shown.id);
+        verify(owner, shown);
+        String body = "{\"metadata\":{\"echoOrigin\":\"android\"},\"id\":" + JSONObject.quote(messageID) + ",\"text\":" + JSONObject.quote(text) + "}";
+        object(api(owner, path + "/prompt", body), "data");
+    }
+
+    public void interrupt(String sessionId) throws IOException {
+        JSONObject result = api(current(), sessionPath(sessionId) + "/interrupt", "{}");
+        if (!result.optBoolean("interrupted")) throw new IOException("This chat is already idle.");
+    }
+
+    public List<Permission> permissions(String sessionId) throws IOException {
+        Account owner = current();
+        JSONArray items = data(api(owner, sessionPath(sessionId) + "/permission", null));
+        List<Permission> result = new ArrayList<>();
+        for (int i = 0; i < items.length(); i++) result.add(new Permission(owner, sessionId, row(items, i)));
+        return result;
+    }
+
+    public void decide(String sessionId, Permission request, boolean once) throws IOException {
+        Account owner = current();
+        if (request == null || owner != request.owner || !request.sessionId.equals(sessionId)) throw changed();
+        String path = sessionPath(sessionId) + "/permission/" + request.id;
+        JSONObject pending = object(api(owner, path, null), "data");
+        if (!request.snapshot.equals(pending.toString())) throw changed();
+        api(owner, path + "/reply", once ? "{\"decision\":\"once\"}" : "{\"decision\":\"reject\"}");
+    }
+
+    static String sessionPath(String id) throws IOException {
+        if (id == null || !id.matches("ses[A-Za-z0-9_-]{1,160}")) throw invalid();
+        return "/api/session/" + id;
+    }
+
+    private static IOException invalid() { return new IOException("Unexpected reply from Echo. Check the PC and link."); }
+    private static IOException changed() { return new IOException("That request changed. Refresh and review it again."); }
+
+    private static JSONObject object(JSONObject item, String key) throws IOException {
+        JSONObject value = item.optJSONObject(key);
+        if (value == null) throw invalid();
+        return value;
+    }
+
+    private static JSONObject row(JSONArray items, int i) throws IOException {
+        JSONObject value = items.optJSONObject(i);
+        if (value == null) throw invalid();
+        return value;
+    }
+
+    private static JSONArray data(JSONObject root) throws IOException {
+        JSONArray value = root.optJSONArray("data");
+        if (value == null) throw invalid();
+        return value;
+    }
+
+    static String visible(String text) {
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((Character.isISOControl(c) && c != '\n') || Character.getType(c) == Character.FORMAT)
+                safe.append(String.format("\\u%04x", (int) c));
+            else safe.append(c);
+        }
+        return safe.toString();
+    }
+
+    private Account current() throws IOException {
+        Account current = account;
+        if (current == null) throw new IOException(REPAIR);
+        return current;
+    }
+
+    private JSONObject api(Account owner, String path, String body) throws IOException {
+        if (owner != account) throw changed();
+        JSONObject value = request(owner.origin, owner, path, body);
+        if (owner != account) throw changed();
+        return value;
+    }
+
+    // Never propagate raw transport/parser exceptions. They can contain the one-use URL or response.
+    private static class Notice extends IOException {
+        Notice(String message) { super(message); }
+    }
+
+    private static final class LargeResponse extends Notice {
+        LargeResponse() { super("This response is too large. Open it on your PC."); }
+    }
+
+    private JSONObject request(String origin, Account owner, String path, String body) throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(origin + path).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setUseCaches(false);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Cache-Control", "no-store");
+            if (path.contains("/message?"))
+                conn.setRequestProperty("X-OpenCode-Capabilities", "experimental-media-uri");
+            if (owner != null) {
+                byte[] value = ("opencode:" + owner.token).getBytes(UTF_8);
+                conn.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString(value));
+            }
+            if (body != null) {
+                byte[] content = body.getBytes(UTF_8);
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.setFixedLengthStreamingMode(content.length);
+                try (OutputStream out = conn.getOutputStream()) { out.write(content); }
+            }
+            int status = conn.getResponseCode();
+            if (status == 401) {
+                if (owner == null) throw new Notice("That link expired or was used. " + REPAIR);
+                synchronized (this) {
+                    if (account == owner) clear();
+                }
+                throw new Notice("Your sign-in expired. " + REPAIR);
+            }
+            if (status >= 300 && status < 400) throw new Notice("Echo refused a redirect. " + REPAIR);
+            if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
+            if (status == 204 && path.endsWith("/reply")) return new JSONObject();
+            if (status != 200) throw new Notice("Echo returned HTTP " + status + ". Check the PC and refresh.");
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            try (InputStream in = conn.getInputStream()) {
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = in.read(chunk)) != -1) {
+                    if (buffer.size() + n > 4 * 1024 * 1024) throw new LargeResponse();
+                    buffer.write(chunk, 0, n);
+                }
+            }
+            return new JSONObject(buffer.toString("UTF-8"));
+        } catch (Notice e) {
+            throw e;
+        } catch (SSLException e) {
+            throw new IOException("Could not verify the secure connection to your PC.");
+        } catch (JSONException e) {
+            throw invalid();
+        } catch (IOException | RuntimeException e) {
+            throw new IOException(body == null ? "Can't reach Echo. Check the PC and its remote connection."
+                    : "Connection lost. Refresh the chat before trying again.");
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+}
