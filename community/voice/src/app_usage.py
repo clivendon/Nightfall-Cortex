@@ -101,9 +101,10 @@ def _size(mib):
 def _normal(q):
     q = re.sub(r"[^a-z0-9]+", " ", q.lower().replace("'", "").replace("’", "")).strip()
     q = re.sub(r'\b([gc])\s*p\s*u\b', r'\1pu', q)
-    q = re.sub(r'\b(?:v\s*ram|video memory|graphics memory|video ram|gpu (?:ram|memory))\b', 'vram', q)
+    # Fold spelled letters before matching phrases like "GPU R A M".
+    q = re.sub(r'\b(?:v ?)?r ?a ?m\b', lambda m: m[0].replace(' ', ''), q)
+    q = re.sub(r'\b(?:video|graphics|gpu) (?:ram|memory)\b', 'vram', q)
     q = re.sub(r'\brune ?(?:lite|light)\b', 'runelite', q)
-    q = re.sub(r'\br a m\b', 'ram', q)
     return q.replace('fifty eighty', '5080').replace('forty sixty', '4060')
 
 
@@ -146,7 +147,7 @@ def answer(q, history):
     # "Use my 5080" delegates work. Only actual sensor questions belong here.
     if re.search(r'\b(?:review|look (?:at|over|through|into)|analy[sz]e|project|code|coding|programming|debug|refactor|compile|inspect|implement|build|develop|improve|audit|route|delegate|offload|switch to|move to|run on)\b',text):
         return None
-    if re.search(r'\buse (?:the |my |both |your |rtx |nvidia ){0,4}(?:[1-9]0[1-9]0|gpus?|graphics cards?)\b',text) and not re.match(r'^(?:how much|how many|which|does|what|who|is|are)\b',text):
+    if re.search(r'\buse (?:the |my |both |your |rtx |nvidia ){0,4}(?:[1-9]0[1-9]0|gpus?|vram|graphics cards?)\b',text) and not re.match(r'^(?:how much|how many|which|does|what|who|is|are)\b',text):
         return None
     if not text or ACTION.search(text):
         return None

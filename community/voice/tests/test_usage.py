@@ -66,6 +66,39 @@ class UsageTests(unittest.TestCase):
             self.assertTrue(all(name in answer for name in ['RuneLite', 'Browser', 'Chat']))
             self.assertIn('RuneLite is using', app.answer('How much RAM is Rune Light using?', []))
 
+    def test_spelled_memory_uses_the_right_device(self):
+        cards = {0: ('5080', '1024', '16384', '15360', '15', '54')}
+        ram = SimpleNamespace(total=32*2**30, available=6*2**30)
+        with patch.object(app, '_cards', return_value=cards) as gpu, \
+             patch.object(app.psutil, 'virtual_memory', return_value=ram) as system:
+            for alias in ['V.R.A.M.', 'v r a m', 'V RAM', 'VR A M', 'video R A M', 'graphics R.A.M.', 'G.P.U. R.A.M.']:
+                with self.subTest(alias=alias):
+                    q = f'How much {alias} is free?'
+                    self.assertEqual(app.answer(q, []), 'The 5080 has 15.0 GiB of VRAM free.')
+                    self.assertEqual(app._normal(q), 'how much vram is free')
+            system.assert_not_called()
+            gpu.reset_mock()
+            self.assertIn('6.0 GiB of RAM available', app.answer('How much R.A.M. is free?', []))
+            gpu.assert_not_called()
+
+    def test_gpu_memory_commands_still_go_to_the_assistant(self):
+        with patch.object(app, '_cards', side_effect=AssertionError), \
+             patch.object(app.psutil, 'virtual_memory', side_effect=AssertionError):
+            for q in ['Use my G.P.U. R.A.M. to run this task', 'Use my GPU R.A.M. to render the landscape',
+                      'Use the VRAM for this task', 'Use my graphics memory to draw a tree']:
+                with self.subTest(q=q):
+                    self.assertIsNone(app.answer(q, []))
+
+    def test_spelled_vram_followup_and_word_boundaries(self):
+        history = [{'role': 'user', 'content': 'How much RAM is available?'}]
+        with patch.object(app, '_cards', return_value={0: ('4060', '4096', '8192', '4096', '8', '47')}), \
+             patch.object(app.psutil, 'virtual_memory', side_effect=AssertionError):
+            self.assertEqual(app.answer('And V. R. A. M.?', history), 'The 4060 has 4.0 GiB of VRAM free.')
+            self.assertEqual(app.answer('How about GPU R A M?', history), 'The 4060 has 4.0 GiB of VRAM free.')
+            self.assertIsNone(app.answer('Use my 5080 to check V.R.A.M.', []))
+            self.assertIsNone(app.answer('How much C.P.U. and V.R.A.M. is free?', []))
+        self.assertEqual(app._normal('program VRAMdisk diagram R.A.Mpage'), 'program vramdisk diagram r a mpage')
+
     def test_device_totals_and_pmon(self):
         def read(*args):
             if args[0] == 'pmon':
