@@ -1,6 +1,6 @@
 # Nightfall Cortex for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Nightfall-Cortex/releases/download/sable-android-v0.2.23/Nightfall-Cortex.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.23)
+[Download the signed APK](https://github.com/clivendon/Nightfall-Cortex/releases/download/sable-android-v0.2.24/Nightfall-Cortex.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.24)
 
 **Updating from 0.2.22 or 0.2.23**
 

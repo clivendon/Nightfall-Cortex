@@ -4,7 +4,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = 'clivendon/Nightfall-Relay'
+REPO = 'clivendon/Nightfall-Cortex'
 
 
 class ReleaseLinks(unittest.TestCase):
