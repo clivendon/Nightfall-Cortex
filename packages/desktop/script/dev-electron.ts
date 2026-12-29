@@ -16,7 +16,7 @@ export async function prepareDevElectron() {
     .slice(0, 16)
 
   const root = join(import.meta.dirname, "../node_modules/.cache/larpcode-dev", hash)
-  const bundle = join(root, "LarpCode Dev.app")
+  const bundle = join(root, "Nightfall Relay Dev.app")
   // Electron uses the executable's name to distinguish development from packaged apps.
   const executable = join(bundle, "Contents/MacOS/Electron")
 
@@ -28,7 +28,7 @@ export async function prepareDevElectron() {
   const plist = join(bundle, "Contents/Info.plist")
 
   for (const key of ["CFBundleName", "CFBundleDisplayName"]) {
-    await $`plutil -replace ${key} -string ${"LarpCode Dev"} ${plist}`
+    await $`plutil -replace ${key} -string ${"Nightfall Relay Dev"} ${plist}`
   }
 
   await $`plutil -replace CFBundleIdentifier -string ai.larpcode.desktop.dev ${plist}`

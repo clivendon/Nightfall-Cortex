@@ -11,15 +11,15 @@
 ; Build with:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" LarpCode-Setup.iss
 ; Output:      dist\LarpCode-Setup.exe
 
-#define AppName       "LarpCode"
+#define AppName       "Nightfall Relay"
 ; AppVersion: injected by the release workflow via ISCC `/DAppVersion=1.1.0`
 ; so Add/Remove Programs and the file VersionInfo match the GitHub release tag
 ; (`v1.1.0`). The fallback covers local builds that never set it.
 #ifndef AppVersion
   #define AppVersion "1.1.0"
 #endif
-#define AppPublisher  "Tazmyan"
-#define AppURL        "https://github.com/Tazmyan/LarpCode"
+#define AppPublisher  "Nightfall Relay"
+#define AppURL        "https://github.com/clivendon/Nightfall-Relay"
 ; The primary launcher is the direct-launch .vbs (fast path: ~5s to window).
 ; The in-app Reset/Rotate action runs the reset in-process; no separate reset
 ; shortcut is installed.
@@ -47,7 +47,7 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 DefaultDirName={autopf}\LarpCode
-DefaultGroupName=LarpCode
+DefaultGroupName=Nightfall Relay
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 DisableReadyPage=no
@@ -63,7 +63,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-UninstallDisplayName=LarpCode
+UninstallDisplayName=Nightfall Relay
 UninstallDisplayIcon={app}\{#AppIconFile}
 SetupIconFile=app\{#AppIconFile}
 AllowNoIcons=yes
@@ -156,16 +156,16 @@ Source: "deps\tor\geoip"; DestDir: "{app}\deps\tor"; Flags: ignoreversion
 
 [Icons]
 ; Primary shortcut - fast direct-launch of Electron, ~5s to window.
-Name: "{group}\LarpCode"; Filename: "{app}\shortcuts\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIconFile}"; Comment: "Launch LarpCode"; AppUserModelID: "ai.larpcode.desktop"
+Name: "{group}\Nightfall Relay"; Filename: "{app}\shortcuts\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIconFile}"; Comment: "Launch Nightfall Relay"; AppUserModelID: "ai.larpcode.desktop"
 ; Command-line launcher for the CLI bundled inside the app. cmd /k keeps the
 ; window open after the TUI exits. larpcode.cmd points XDG at LarpCode's private
 ; roots so this never talks to an installed OpenCode's state. The installer adds
 ; {app}\shortcuts to the per-user PATH, so typing `larpcode` works too.
-Name: "{group}\LarpCode CLI"; Filename: "{cmd}"; Parameters: "/k ""{app}\shortcuts\larpcode.cmd"""; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\{#AppIconFile}"; Comment: "Open the LarpCode command line"
+Name: "{group}\Nightfall Relay CLI"; Filename: "{cmd}"; Parameters: "/k ""{app}\shortcuts\larpcode.cmd"""; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\{#AppIconFile}"; Comment: "Open the Nightfall Relay command line"
 ; The usage reset action lives inside the app; this build installs no separate
 ; reset shortcut.
-Name: "{group}\Uninstall LarpCode"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\LarpCode"; Filename: "{app}\shortcuts\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIconFile}"; Tasks: desktopicon; AppUserModelID: "ai.larpcode.desktop"
+Name: "{group}\Uninstall Nightfall Relay"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Nightfall Relay"; Filename: "{app}\shortcuts\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIconFile}"; Tasks: desktopicon; AppUserModelID: "ai.larpcode.desktop"
 
 [Run]
 ; Egress is app-scoped: the sidecar launches the bundled Tor, wireproxy, wgcf,
@@ -195,7 +195,7 @@ Name: "{autodesktop}\LarpCode"; Filename: "{app}\shortcuts\{#AppExeName}"; Worki
 ; (PrivilegesRequired=lowest), but keeping the flag means a user who
 ; overrides to an elevated install still launches the app under their own
 ; profile (%APPDATA%, %USERPROFILE%, HKCU) instead of the elevated token.
-Filename: "{app}\shortcuts\{#AppExeName}"; Description: "Launch LarpCode now"; WorkingDir: "{app}"; Flags: postinstall nowait shellexec skipifsilent runasoriginaluser
+Filename: "{app}\shortcuts\{#AppExeName}"; Description: "Launch Nightfall Relay now"; WorkingDir: "{app}"; Flags: postinstall nowait shellexec skipifsilent runasoriginaluser
 Filename: "{app}\shortcuts\{#AppExeName}"; WorkingDir: "{app}"; Flags: nowait shellexec runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]

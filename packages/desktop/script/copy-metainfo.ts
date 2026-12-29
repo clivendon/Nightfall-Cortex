@@ -13,8 +13,8 @@ const appId =
 
 const productName =
   channel === "prod" || channel === "local"
-    ? "LarpCode"
-    : `LarpCode ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
+    ? "Nightfall Relay"
+    : `Nightfall Relay ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
 
 const summary = `Open source AI coding app${channel === "dev" || channel === "beta" ? ` (${channel})` : ""}`
 
@@ -28,13 +28,13 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
   <name>${productName}</name>
   <summary>${summary}</summary>
 
-  <developer id="io.github.tazmyan">
-    <name>Tazmyan</name>
+  <developer id="io.github.clivendon">
+    <name>Nightfall Relay contributors</name>
   </developer>
 
   <description>
     <p>
-      LarpCode is an open source AI coding app built on OpenCode. It helps you
+      Nightfall Relay is an open source AI coding app built on OpenCode. It helps you
       write and run code with the AI model and provider you choose.
     </p>
   </description>
@@ -43,13 +43,13 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <content_rating type="oars-1.1" />
 
-  <url type="bugtracker">https://github.com/Tazmyan/LarpCode/issues</url>
-  <url type="homepage">https://github.com/Tazmyan/LarpCode</url>
-  <url type="vcs-browser">https://github.com/Tazmyan/LarpCode</url>
+  <url type="bugtracker">https://github.com/clivendon/Nightfall-Relay/issues</url>
+  <url type="homepage">https://github.com/clivendon/Nightfall-Relay</url>
+  <url type="vcs-browser">https://github.com/clivendon/Nightfall-Relay</url>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Tazmyan/LarpCode/main/packages/web/src/assets/lander/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/packages/web/src/assets/lander/screenshot.png</image>
     </screenshot>
   </screenshots>
 </component>

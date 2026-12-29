@@ -36,7 +36,7 @@ export function sortModelOptions<
   })
 }
 
-export const LARPCODE_GROUP_LABEL = "LarpCode \u00b7 No account"
+export const LARPCODE_GROUP_LABEL = "Kilo \u00b7 No account"
 
 export function isFreeModel(model: {
   providerID?: string

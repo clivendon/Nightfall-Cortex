@@ -31,6 +31,7 @@ class Installer(unittest.TestCase):
         self.connect = self.menu.with_name('larpcode-community-connect.desktop')
         self.tray = self.menu.with_name('larpcode-community-tray.desktop')
         self.cmd = self.home / '.local/bin/larpcode-community'
+        self.nightfall = self.cmd.with_name('nightfall-relay')
         self.env = dict(HOME=str(self.home), PATH='/usr/bin:/bin', LANG='C.UTF-8')
         (self.app / 'sable-relay.png').write_bytes(b'fixture')
         self.publish('v1')
@@ -61,6 +62,7 @@ class Installer(unittest.TestCase):
             self.assertEqual(self.run_cli('desktop-file-validate', self.menu), '')
         self.assertEqual(self.run_cli(self.cmd, 'two words', '$(false)'), 'v1\ntwo words\n$(false)')
         self.assertEqual(self.run_cli(self.cmd, '--setup-voice', 'two words'), 'test voice: two words')
+        self.assertEqual(self.run_cli(self.nightfall), 'v1')
         self.menu.unlink()
         self.run_cli('bash', self.install)
         self.assertTrue(self.menu.is_file())
@@ -72,9 +74,10 @@ class Installer(unittest.TestCase):
             self.assertEqual(self.run_cli(self.cmd), version)
             self.assertEqual(len(list(self.root.glob('release-*'))), 2)
         shutil.rmtree(self.release)
-        self.run_cli(self.cmd, '--rollback')
+        self.run_cli(self.nightfall, '--rollback')
         self.assertEqual(self.run_cli(self.cmd), 'v2')
         self.run_cli(self.cmd, '--uninstall')
+        self.assertEqual(self.nightfall.is_symlink(), False)
         for path in (self.root, self.menu, self.cmd, self.connect):
             self.assertFalse(path.exists() or path.is_symlink())
         self.assertEqual(stock.read_text(),'untouched')

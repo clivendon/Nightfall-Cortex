@@ -1,4 +1,4 @@
-// LarpCode in-app auto-updater.
+// Nightfall Relay in-app auto-updater.
 //
 // Polls the public GitHub release feed for `update.json`, downloads the Inno
 // Setup installer to %TEMP%, verifies its sha256, and surfaces an update action
@@ -35,7 +35,7 @@ const POLL_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 const DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000
 
-const UPDATE_FEED = "https://github.com/Tazmyan/LarpCode/releases/latest/download/update.json"
+const UPDATE_FEED = "https://github.com/clivendon/Nightfall-Relay/releases/latest/download/update.json"
 
 type UpdateMeta = {
   version: string
@@ -187,13 +187,17 @@ export function registerUpdater(): void {
   if (initialTimer) clearTimeout(initialTimer)
   if (pollTimer) clearInterval(pollTimer)
 
-  initialTimer = setTimeout(() => {
-    void tryUpdateCheck().catch(() => undefined)
-  }, POLL_INITIAL_DELAY_MS)
+  // Nightfall's portable bundles are not Inno installers. Leave IPC available
+  // without polling unless the build explicitly ships the matching feed.
+  if (import.meta.env.NIGHTFALL_INNO_UPDATES === "1" && process.platform === "win32") {
+    initialTimer = setTimeout(() => {
+      void tryUpdateCheck().catch(() => undefined)
+    }, POLL_INITIAL_DELAY_MS)
 
-  pollTimer = setInterval(() => {
-    void tryUpdateCheck().catch(() => undefined)
-  }, POLL_INTERVAL_MS)
+    pollTimer = setInterval(() => {
+      void tryUpdateCheck().catch(() => undefined)
+    }, POLL_INTERVAL_MS)
+  }
 
   ipcMain.handle("larpcode:update-status", async () => {
     if (!currentUpdate) return { ready: false }

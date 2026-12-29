@@ -1,16 +1,4 @@
-# LarpCode CLI installer for Windows.
-#
-# Install or update only the command-line interface (no desktop app):
-#   irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1 | iex
-#
-# Install a specific release:
-#   & ([scriptblock]::Create((irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1))) -Version 1.1.0
-#
-# Install a local build:
-#   .\install-cli.ps1 -Binary .\packages\cli\dist-cli\cli-windows-x64\bin\opencode.exe
-#
-# Remove the CLI:
-#   & ([scriptblock]::Create((irm https://github.com/Tazmyan/LarpCode/releases/latest/download/install-cli.ps1))) -Uninstall
+# Local development builds only. Preserve existing executable paths.
 [CmdletBinding()]
 param(
   [string]$Version,
@@ -19,9 +7,6 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-
-$repository = "Tazmyan/LarpCode"
 $localAppData = [Environment]::GetFolderPath("LocalApplicationData")
 $installRoot = Join-Path $localAppData "Programs\LarpCode CLI"
 $binDir = Join-Path $installRoot "bin"
@@ -54,13 +39,13 @@ if ($Uninstall) {
   $remaining = @()
   try { $remaining = @(Get-CimInstance Win32_Process -Filter "Name = 'larpcode.exe'" -ErrorAction Stop) } catch {}
   if ($remaining.Count) {
-    throw "Close every LarpCode window and terminal, then run the uninstall again."
+    throw "Close every window using this CLI, then run the uninstall again."
   }
   if (Test-Path -LiteralPath $executable) {
     try {
       Remove-Item -LiteralPath $executable -Force -ErrorAction Stop
     } catch {
-      throw "Close every LarpCode window and terminal, then run the uninstall again."
+      throw "Close every window using this CLI, then run the uninstall again."
     }
   }
   Remove-FromUserPath
@@ -77,42 +62,19 @@ if ($Uninstall) {
   return
 }
 
-$manifest = $null
-$asset = $null
 $localVersion = $null
-if ($Binary) {
+if ($Binary -and -not $Version) {
   $source = (Resolve-Path -LiteralPath $Binary -ErrorAction Stop).Path
   if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
     throw "The local build was not found at $source."
   }
 } else {
-  $manifestUrl = if ($Version) {
-    "https://github.com/$repository/releases/download/v$($Version.TrimStart('v'))/cli.json"
-  } else {
-    "https://github.com/$repository/releases/latest/download/cli.json"
-  }
-
-  Write-Host "Fetching LarpCode CLI release information..." -ForegroundColor Cyan
-  $manifest = Invoke-RestMethod -Uri $manifestUrl -UseBasicParsing -Headers @{ "User-Agent" = "LarpCode-CLI-Installer" }
-
-  $architecture = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-  $platform = switch ($architecture.ToLowerInvariant()) {
-    "amd64" { "win32-x64" }
-    "arm64" { "win32-arm64" }
-    default { throw "Unsupported Windows architecture: $architecture. LarpCode CLI currently supports 64-bit Windows." }
-  }
-
-  $property = $manifest.assets.PSObject.Properties[$platform]
-  if (-not $property) {
-    throw "LarpCode $($manifest.version) has no CLI download for $platform."
-  }
-  $asset = $property.Value
+  throw "Download Nightfall Relay at https://github.com/clivendon/Nightfall-Relay#start-here"
 }
 
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ("larpcode-cli-" + [Guid]::NewGuid().ToString("N") + ".exe")
 try {
-  if ($Binary) {
-    Write-Host "Installing LarpCode CLI from a local build..." -ForegroundColor Cyan
+    Write-Host "Installing Nightfall CLI from a local build..." -ForegroundColor Cyan
     Copy-Item -LiteralPath $source -Destination $temporary -Force
     $probe = @(& $temporary --version 2>&1)
     $probeExit = $LASTEXITCODE
@@ -120,14 +82,6 @@ try {
     if ($probeExit -ne 0 -or -not $localVersion) {
       throw "The local build did not run. Rebuild it with 'bun run build' and try again."
     }
-  } else {
-    Write-Host "Downloading LarpCode $($manifest.version) CLI..." -ForegroundColor Cyan
-    Invoke-WebRequest -Uri $asset.url -OutFile $temporary -UseBasicParsing
-    $actual = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actual -ne $asset.sha256.ToLowerInvariant()) {
-      throw "The downloaded CLI did not match the published checksum. Download the release again."
-    }
-  }
 
   New-Item -ItemType Directory -Force -Path $binDir | Out-Null
   if (Test-Path -LiteralPath $executable) {
@@ -135,7 +89,7 @@ try {
     try {
       Move-Item -LiteralPath $executable -Destination $backup -Force
     } catch {
-      throw "Close every LarpCode window and terminal, then run this installer again."
+      throw "Close every window using this CLI, then run this installer again."
     }
     try {
       Move-Item -LiteralPath $temporary -Destination $executable -Force
@@ -157,14 +111,8 @@ Add-ToUserPath
 $env:Path = "$binDir;$env:Path"
 
 Write-Host ""
-if ($Binary) {
   Write-Host "$localVersion (local build) installed." -ForegroundColor Green
-} else {
-  Write-Host "LarpCode $($manifest.version) CLI installed." -ForegroundColor Green
-}
 Write-Host "  $executable"
 Write-Host ""
 Write-Host "Open a new terminal, then run:"
 Write-Host "  larpcode --help"
-Write-Host ""
-Write-Host "The CLI checks this release feed for updates. Run 'larpcode upgrade' to install them."

@@ -57,7 +57,7 @@ export const dict = {
   "command.project.open": "Open project",
   "command.project.copyID": "Copy Project ID",
   "command.provider.connect": "Connect an integration",
-  "command.provider.connect.description": "Sign in to LarpCode Go, OpenCode Console, or another model provider",
+  "command.provider.connect.description": "Sign in to OpenCode Go, OpenCode Console, or another model provider",
   "command.settings.open": "Open settings",
   "command.config.reload": "Reload configuration",
   "command.config.reload.description": "Reload agents, commands, skills, MCP servers and plugins from your config",
@@ -65,7 +65,7 @@ export const dict = {
   "command.config.reload.done": "Configuration reloaded",
   "command.config.reload.failed": "Couldn't reload configuration",
   "command.usage.view": "View usage",
-  "command.usage.view.description": "See your LarpCode Go allowance and Console budgets",
+  "command.usage.view.description": "See your OpenCode Go allowance and Console budgets",
   "command.session.location.cycle": "Cycle session location",
   "command.session.branch.choose": "Choose base branch",
   "session.location.toggle": "Toggle session location",
@@ -173,7 +173,7 @@ export const dict = {
   "dialog.model.favorite": "Favorite",
   "dialog.model.unfavorite": "Unfavorite",
 
-  "dialog.model.unpaid.freeModels.title": "Free models provided by LarpCode",
+  "dialog.model.unpaid.freeModels.title": "Free models provided by OpenCode",
   "dialog.model.unpaid.addMore.title": "Add more models from popular providers",
   "dialog.model.unpaid.viewMoreProviders": "See 70+ more providers",
 
@@ -187,9 +187,9 @@ export const dict = {
   "provider.connect.title": "Connect {{provider}}",
   "provider.connect.opencode.name": "OpenCode Console",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.errorTitle": "Connect to LarpCode",
+  "provider.connect.opencode.errorTitle": "Connect to OpenCode",
   "provider.connect.console.title": "Connecting to OpenCode Console",
-  "provider.connect.console.titleGo": "Connecting to LarpCode Go",
+  "provider.connect.console.titleGo": "Connecting to OpenCode Go",
   "provider.connect.console.retry": "Try again",
   "provider.connect.console.serviceKeyDescription": "Connect using a service-account API key from OpenCode Console.",
   "provider.connect.console.instructions":
@@ -222,7 +222,7 @@ export const dict = {
   "provider.connect.chatgptUsageLimit.close": "Close",
   "provider.connect.console.refreshFailed":
     "Your account is connected, but we couldn't load your models. Try again to refresh them.",
-  "provider.connect.console.connected": "LarpCode connected",
+  "provider.connect.console.connected": "OpenCode connected",
   "provider.connect.console.noModels":
     "Your account is connected, but this Console workspace has no available models. Check its setup in Console, then refresh.",
   "provider.connect.console.modelsLoading": "Your models are still loading. Refresh to check again.",
@@ -230,7 +230,7 @@ export const dict = {
   "provider.connect.console.openingBrowser": "Opening browser…",
   "provider.connect.remote.title": "Connecting on “{{server}}”",
   "provider.connect.remote.description":
-    "Your LarpCode credentials will be stored on this server. Models will be available through this server.",
+    "Your OpenCode credentials will be stored on this server. Models will be available through this server.",
   "provider.connect.title.anthropicProMax": "Login with Anthropic",
   "provider.connect.claudeAgent.description":
     "Use your Claude plan or another Claude Code login. Install Claude Code and sign in first.",
@@ -1019,7 +1019,7 @@ export const dict = {
   "larpcode.version.aria": "Current version v{{version}} — click to copy",
   "larpcode.version.label": "v{{version}}",
   "larpcode.version.copied": "copied",
-  "settings.about.website": "github.com/Tazmyan/LarpCode",
+  "settings.about.website": "github.com/clivendon/Nightfall-Relay",
   "settings.about.description": "Nightfall Relay, the open-source coding agent",
   "settings.about.typeset": "Typeset in Inter and IBM Plex Mono",
   "settings.about.notices.title": "Third-party notices",
@@ -1448,7 +1448,7 @@ export const dict = {
   "lab.grid": "Grid",
 
   "usage.title": "Usage",
-  "usage.section.go": "LarpCode Go",
+  "usage.section.go": "OpenCode Go",
   "usage.section.console": "OpenCode Console",
   "usage.workspace.fallback": "your workspace",
   "usage.time": "{{date}} at {{time}} ({{zone}})",

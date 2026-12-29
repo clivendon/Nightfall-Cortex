@@ -160,7 +160,7 @@ export const dict = {
   "dialog.model.manage": "管理模型",
   "dialog.model.manage.description": "自訂模型選擇器中顯示的模型。",
 
-  "dialog.model.unpaid.freeModels.title": "LarpCode 提供的免費模型",
+  "dialog.model.unpaid.freeModels.title": "OpenCode 提供的免費模型",
   "dialog.model.unpaid.addMore.title": "從熱門提供者新增更多模型",
   "dialog.model.unpaid.viewMoreProviders": "查看另外 70 多個提供者",
 
@@ -725,7 +725,7 @@ export const dict = {
   "settings.about.otherContributor.other": "其他{{count}}人",
   "settings.about.firstPublished": "首次在美國密蘇裏州發佈",
   "settings.about.firstIllustrated": "首次在英國倫敦展出",
-  "settings.about.website": "github.com/Tazmyan/LarpCode",
+  "settings.about.website": "github.com/clivendon/Nightfall-Relay",
   "settings.about.description": "Nightfall Relay ，開源編碼代理",
   "settings.about.typeset": "Inter和IBM Plex Mono中的排版",
   "settings.about.tagline": "如果沒有您， AI就無法構建出色的軟件",

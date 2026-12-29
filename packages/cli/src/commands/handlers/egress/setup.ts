@@ -41,7 +41,7 @@ const handler = Effect.fn("cli.egress.setup")(function* () {
       [
         "",
         "Dependencies ready.",
-        "Start LarpCode or run `larpcode serve` to start the tunnel; the server proves readiness before requests use it.",
+        "Start Nightfall Relay or run `larpcode serve` to start the tunnel; the server proves readiness before requests use it.",
       ].join(EOL),
     )
     return

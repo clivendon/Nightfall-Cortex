@@ -1259,7 +1259,7 @@ function App() {
         name: "docs.open",
         title: "Open docs",
         run: () => {
-          openUrl("https://github.com/Tazmyan/LarpCode#readme").catch(() => {})
+          openUrl("https://github.com/clivendon/Nightfall-Relay#start-here").catch(() => {})
           dialog.clear()
         },
         category: "System",

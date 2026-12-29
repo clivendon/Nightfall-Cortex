@@ -53,7 +53,7 @@ const handler = Effect.fn("cli.doctor")(function* (input: Runtime.Input<typeof C
       name: "Server",
       status: "fail",
       detail: errorMessage(server.failure),
-      hint: "Start LarpCode, or run `larpcode serve` and retry.",
+      hint: "Start Nightfall Relay, or run `larpcode serve` and retry.",
       critical: true,
     })
   } else {
@@ -109,7 +109,7 @@ const handler = Effect.fn("cli.doctor")(function* (input: Runtime.Input<typeof C
     detail: dependencies.proxy.value ?? "No HTTPS_PROXY set.",
     hint: dependencies.proxy.configured
       ? undefined
-      : "The egress mode chooses WARP/Tor inside LarpCode; a user proxy env applies only to Direct and to tunnel setup downloads.",
+      : "The egress mode chooses WARP/Tor inside Nightfall Relay; a user proxy env applies only to Direct and to tunnel setup downloads.",
   })
 
   const settings = LarpcodeSettings.resolved()
@@ -142,7 +142,7 @@ const handler = Effect.fn("cli.doctor")(function* (input: Runtime.Input<typeof C
       detail: `${live} live · ${stale} stale${unowned > 0 ? ` · ${unowned} unverified owner` : ""}`,
       hint:
         stale > 0 || unowned > 0
-          ? "The next server start removes stale LarpCode tunnel PIDs after verifying their command line."
+          ? "The next server start removes stale Nightfall Relay tunnel PIDs after verifying their command line."
           : undefined,
     })
   }
@@ -243,7 +243,7 @@ const handler = Effect.fn("cli.doctor")(function* (input: Runtime.Input<typeof C
   })
 
   checks.push({
-    name: "LarpCode CLI",
+    name: "Nightfall Relay CLI",
     status: "ok",
     detail: `${process.execPath} · v${OPENCODE_VERSION}`,
   })
@@ -275,7 +275,7 @@ export default Runtime.handler(Commands.commands.doctor, (input) =>
 )
 
 function render(checks: ReadonlyArray<Check>) {
-  const lines = ["LARPCODE DOCTOR", "", ...checks.map(renderCheck)]
+  const lines = ["NIGHTFALL RELAY DOCTOR", "", ...checks.map(renderCheck)]
   const warnings = checks.filter((check) => check.status === "warn" || check.status === "fail")
   if (warnings.length > 0) {
     lines.push("", "WARNINGS")

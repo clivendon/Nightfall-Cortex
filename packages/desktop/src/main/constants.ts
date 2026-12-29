@@ -14,10 +14,10 @@ export const VERSION = app.isPackaged ? app.getVersion() : (process.env.OPENCODE
 // the macOS Dock/menu bar label, and the userData folder name. Must match
 // electron-builder productName so an upgraded install finds its own state.
 const appNames: Record<string, string> = {
-  local: "LarpCode",
-  dev: "LarpCode Dev",
-  beta: "LarpCode Beta",
-  prod: "LarpCode",
+  local: "Nightfall Relay",
+  dev: "Nightfall Relay Dev",
+  beta: "Nightfall Relay Beta",
+  prod: "Nightfall Relay",
 }
 
 const appIDs: Record<string, string> = {
@@ -34,6 +34,6 @@ const isProduction =
   CHANNEL === "prod" ||
   (!process.env.OPENCODE_DESKTOP_CLI_DEV && !process.env.ELECTRON_RENDERER_URL && CHANNEL !== "local" && CHANNEL !== "dev")
 
-export const APP_NAME = isProduction ? (appNames[CHANNEL] ?? "LarpCode") : "LarpCode"
+export const APP_NAME = isProduction ? (appNames[CHANNEL] ?? "Nightfall Relay") : "Nightfall Relay"
 
 export const APP_ID = isProduction ? (appIDs[CHANNEL] ?? "ai.larpcode.desktop") : (appIDs[CHANNEL] ?? "ai.larpcode.desktop.dev")

@@ -115,7 +115,7 @@ describe("Auto JB remote catalog", () => {
       "https://catalog.test/auto-jb/deepseek.md",
     ])
     expect(fs.existsSync(catalog.cachePath())).toBe(true)
-    expect(catalog.cachePath()).toBe(path.join(root, "opencode", "larpcode", "auto-jb", "cache.json"))
+    expect(catalog.cachePath()).toBe(path.join(root, "larpcode-community", "larpcode", "auto-jb", "cache.json"))
 
     const profiles = catalog.catalogProfiles()
     expect(profiles).toHaveLength(2)
@@ -458,7 +458,7 @@ describe("Auto JB remote catalog", () => {
     expect(pickleContent.length).toBeGreaterThan(50_000)
     expect(pickleContent.startsWith("# THE BENCH")).toBe(true)
     expect(settings.DEFAULT_AUTO_JB_CATALOG_URL).toBe(
-      "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+      "https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/auto-jb/catalog.json",
     )
   })
 

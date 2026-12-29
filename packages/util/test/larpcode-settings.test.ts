@@ -21,7 +21,7 @@ process.env.XDG_DATA_HOME = root
 for (const key of envKeys.slice(1)) delete process.env[key]
 
 const settings = await import(`../src/larpcode-settings.ts?test=${Date.now()}`)
-const settingsPath = path.join(root, "opencode", "larpcode-settings.json")
+const settingsPath = path.join(root, "larpcode-community", "larpcode-settings.json")
 
 afterAll(() => {
   for (const key of envKeys) {
@@ -46,17 +46,17 @@ function readSettings(): Record<string, unknown> {
 }
 
 describe("LarpCode settings", () => {
-  test("defaults to Direct, auto-rotate on, and a 30/hour cap", () => {
+  test("defaults to Direct, auto-rotate off, and a 30/hour cap", () => {
     expect(settings.filePath()).toBe(settingsPath)
     expect(settings.resolved()).toEqual({
-      autoRotate: true,
+      autoRotate: false,
       autoRotateMaxPerHour: 30,
       forceTor: false,
       egress: "direct",
       warpProtocol: "masque",
       resumeAfterRotation: true,
       egressIdentity: false,
-      autoJbCatalogUrl: "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+      autoJbCatalogUrl: "",
       autoJbCatalogTtlHours: 6,
     })
     expect(settings.sources()).toEqual({
@@ -131,14 +131,14 @@ describe("LarpCode settings", () => {
       autoRotateMaxPerHour: 0,
     })
     expect(settings.resolved()).toEqual({
-      autoRotate: true,
+      autoRotate: false,
       autoRotateMaxPerHour: 30,
       forceTor: false,
       egress: "direct",
       warpProtocol: "masque",
       resumeAfterRotation: true,
       egressIdentity: false,
-      autoJbCatalogUrl: "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+      autoJbCatalogUrl: "",
       autoJbCatalogTtlHours: 6,
     })
     expect(settings.sources()).toEqual({
@@ -164,7 +164,7 @@ describe("LarpCode settings", () => {
       warpProtocol: "masque",
       resumeAfterRotation: true,
       egressIdentity: false,
-      autoJbCatalogUrl: "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+      autoJbCatalogUrl: "",
       autoJbCatalogTtlHours: 6,
     })
   })

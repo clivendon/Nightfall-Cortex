@@ -7,14 +7,14 @@
 **Install Nightfall Relay on your computer first.** Choose your download below. You can skip the green Code button and the source files above.
 
 <p align="center">
-<a href="https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.27/Nightfall-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
-<a href="https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.27/Nightfall-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
+<a href="https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
+<a href="https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
 <a href="https://github.com/clivendon/Nightfall-Relay/releases/download/sable-android-v0.2.21/Nightfall-Relay.apk"><img src="community/brand/download-android.svg" alt="Get the experimental Android app" width="255"></a>
 </p>
 
-**Experimental downloads** · Desktop 1.1.27 for x64 PCs · Android 0.2.21 for Android 8 and up
+**Experimental downloads** · Desktop 1.1.28 for x64 PCs · Android 0.2.21 for Android 8 and up
 
-The desktop installers are unsigned. Native Windows testing is pending. The Android app is signed and needs a paired computer. [Desktop checksums](https://github.com/clivendon/Nightfall-Relay/releases/tag/nightfall-v1.1.27) · [Android checksums](https://github.com/clivendon/Nightfall-Relay/releases/tag/sable-android-v0.2.21)
+The desktop installers are unsigned. Native Windows testing is pending. The Android app is signed and needs a paired computer. [Desktop checksums](https://github.com/clivendon/Nightfall-Relay/releases/tag/nightfall-v1.1.28) · [Android checksums](https://github.com/clivendon/Nightfall-Relay/releases/tag/sable-android-v0.2.21)
 
 ### Windows 10 or 11
 
@@ -28,7 +28,7 @@ The desktop installers are unsigned. Native Windows testing is pending. The Andr
 
 1. Extract **Nightfall-Relay-Linux-x64.tar.gz**. Open the folder containing **install.sh**.
 2. Right-click an empty space in that folder, choose **Open Terminal Here** and run `bash install.sh`.
-3. Open **Nightfall Relay** from the application menu. You can also run `~/.local/bin/larpcode-community`.
+3. Open **Nightfall Relay** from the application menu.
 
 [Linux help](community/install/linux/README.md) · Requires 64-bit x86 Linux with glibc, Bash and Python 3.8 or later.
 
@@ -71,10 +71,10 @@ Keep your PC awake and your pairing code private. A paired phone can run tasks w
 
 ## Updating your PC
 
-Before updating, finish active tasks, close the chat window, stop the server and quit the tray if you use it. Earlier Echo and Community installations keep their chats and settings. Some commands and folders still use `larpcode-community` so upgrades find the same profile. A separate upstream installation keeps its own data. See the [Linux rollback guide](community/install/linux/README.md) or [Windows installer guide](community/install/windows/README.md).
+Before updating, finish active tasks, close the chat window, stop the server and quit the tray if you use it. Run the new installer under the same user account to keep your chats, settings and phone pairing. See the [Linux rollback guide](community/install/linux/README.md) or [Windows installer guide](community/install/windows/README.md).
 
 This repository excludes personal profiles, recordings, credentials and model weights. Voice setup downloads additional assets with [separate licenses](community/voice/docs/audio-assets.md), including models limited to noncommercial use. Review [voice privacy](community/voice/SECURITY.md) before enabling hands-free actions.
 
 ## Development
 
-Nightfall Relay is an independent fork of [Tazmyan/LarpCode v1.1.1](https://github.com/Tazmyan/LarpCode/tree/v1.1.1), built on OpenCode. Follow the [build guide](community/BUILD.md) to compile and package the fork. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Nightfall Relay builds from this repository. The [build guide](community/BUILD.md) covers Windows and Linux packaging. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

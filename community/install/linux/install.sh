@@ -27,11 +27,12 @@ ROOT = LOCAL / 'opt' / NAME
 CURRENT = ROOT / 'current'
 PREVIOUS = ROOT / 'previous'
 BIN = LOCAL / 'bin' / NAME
+NIGHTFALL = BIN.with_name('nightfall-relay')
 MENU = LOCAL / 'share/applications' / (NAME + '.desktop')
 CONNECT = MENU.with_name(NAME + '-connect.desktop')
 TRAY = MENU.with_name(NAME + '-tray.desktop')
 TRAY_PATH = 'community/install/linux/tray/'
-LINKS = {BIN: CURRENT / '.launch', MENU: CURRENT / '.desktop', CONNECT: CURRENT / '.connect.desktop',
+LINKS = {NIGHTFALL: CURRENT / '.launch', BIN: CURRENT / '.launch', MENU: CURRENT / '.desktop', CONNECT: CURRENT / '.connect.desktop',
          TRAY: CURRENT / '.tray.desktop'}
 MARKER = ROOT / '.managed'
 # Keep the first release's on-disk ownership marker for upgrades and rollbacks.
@@ -39,7 +40,7 @@ OWNER = b'LarpCode Community Linux installer v1\n'
 INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
-Start with ~/.local/bin/larpcode-community or the Nightfall Relay app menu entry.
+Start with ~/.local/bin/nightfall-relay or the Nightfall Relay app menu entry.
 Optional commands: --connect, --tray, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
@@ -317,14 +318,14 @@ def manage(action, bundle):
         if release not in (selected, previous):
             shutil.rmtree(release)
     print('Nightfall Relay is ready. Open it from the app menu or run:')
-    print('  ~/.local/bin/larpcode-community')
+    print('  ~/.local/bin/nightfall-relay')
     if (selected / '.connect.desktop').is_file():
         print('Open Nightfall Relay Connect for Android or Google apps, or run the launcher with --connect.')
     if TRAY.is_symlink():
         print('Open Nightfall Relay Tray on a desktop with a system tray and systemd user session.')
     elif (selected / '.tray.desktop').is_file():
         print('Optional tray: install PyQt6, psutil, gio and systemd-run, then rerun the installer.')
-    print('For optional voice setup, run ~/.local/bin/larpcode-community --setup-voice')
+    print('For optional voice setup, run ~/.local/bin/nightfall-relay --setup-voice')
 
 
 def main():

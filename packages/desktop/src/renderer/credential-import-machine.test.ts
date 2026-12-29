@@ -56,7 +56,7 @@ describe("OpenCode credential import", () => {
   })
 
   test.each([
-    ["LarpCode already has a sign-in", { existing: 1, list }, "already-connected"],
+    ["Nightfall Relay already has a sign-in", { existing: 1, list }, "already-connected"],
     ["OpenCode saved none", { existing: 0, list: { ...list, credentials: [] } }, "no-source"],
   ] satisfies [string, { existing: number; list: OpenCodeCredentialList }, CredentialDecision][])(
     "records %s without opening the offer",

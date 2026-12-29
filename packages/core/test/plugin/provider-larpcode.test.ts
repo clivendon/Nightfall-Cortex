@@ -53,14 +53,14 @@ describe("LarpcodePlugin", () => {
       const provider = yield* providers.get(providerID)
       expect(provider).toMatchObject({
         id: providerID,
-        name: "LarpCode",
+        name: "Kilo",
         activation: "enabled",
         package: "@opencode/ai/providers/openai-compatible",
         settings: { baseURL: "https://api.kilo.ai/api/gateway", apiKey: false },
-        headers: { "X-Title": "LarpCode" },
+        headers: { "X-Title": "Nightfall Relay" },
       })
       expect(provider?.settings?.apiKey).toBe(false)
-      expect(provider?.headers).toEqual({ "X-Title": "LarpCode" })
+      expect(provider?.headers).toEqual({ "X-Title": "Nightfall Relay" })
       expect(provider?.headers).not.toHaveProperty("Authorization")
       expect(provider?.headers).not.toHaveProperty("HTTP-Referer")
 
@@ -117,7 +117,7 @@ describe("LarpcodePlugin", () => {
 
       yield* addKilo()
 
-      expect((yield* providers.get(providerID))?.headers).toEqual({ "X-Title": "LarpCode" })
+      expect((yield* providers.get(providerID))?.headers).toEqual({ "X-Title": "Nightfall Relay" })
       expect((yield* providers.get(providerID))?.headers).not.toHaveProperty("HTTP-Referer")
       expect((yield* providers.get(Provider.ID.make("custom-kilo")))?.headers).toEqual({
         Existing: "value",
@@ -163,7 +163,7 @@ describe("LarpcodePlugin", () => {
         apiKey: false,
         timeout: 1000,
       })
-      expect(provider?.headers).toEqual({ "X-Title": "LarpCode", "X-Extra": "1" })
+      expect(provider?.headers).toEqual({ "X-Title": "Nightfall Relay", "X-Extra": "1" })
 
       const model = yield* models.get(providerID, modelID)
       expect(model?.name).toBe("Custom Free")

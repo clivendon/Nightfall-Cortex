@@ -366,7 +366,7 @@ story("hides the centered breadcrumb and shows the session title in the content 
   await expect(page.locator('[data-slot="larpcode-titlebar-center"]')).toBeHidden()
   await expect(page.locator(".larpcode-brand-name")).toBeHidden()
   await expect(page.locator('[data-action="titlebar-network"]')).toBeVisible()
-  await expect(page.locator('[data-slot="story-session"]').getByText("Refine the LarpCode shell")).toBeVisible()
+  await expect(page.locator('[data-slot="story-session"]').getByText("Refine the Nightfall Relay shell")).toBeVisible()
   await expect(page.locator('[data-slot="story-timeline"]')).toBeVisible()
   await expect(page.locator('[data-component="composer"]')).toBeVisible()
 })

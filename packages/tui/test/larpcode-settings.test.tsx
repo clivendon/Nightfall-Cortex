@@ -6,7 +6,7 @@ import { tmpdir } from "./fixture/fixture"
 const location = { directory, project: { id: "project", directory, canonical: directory } }
 const session = {
   id: "ses_larpcode",
-  title: "LarpCode session",
+  title: "Nightfall Relay session",
   projectID: "project",
   location: { directory },
   agent: "build",
@@ -31,7 +31,7 @@ function payload(autoJb: boolean, selection: string, overrides: SettingsOverride
       warpProtocol: "masque",
       resumeAfterRotation: true,
       egressIdentity: false,
-      autoJbCatalogUrl: "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+      autoJbCatalogUrl: "https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/auto-jb/catalog.json",
       autoJbCatalogTtlHours: 6,
       ...overrides,
     },
@@ -46,7 +46,7 @@ function payload(autoJb: boolean, selection: string, overrides: SettingsOverride
       length: active.length,
       max: 750000,
       catalog: {
-        url: "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json",
+        url: "https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/auto-jb/catalog.json",
         ttlHours: 6,
         localDir: "C:\\data\\auto-jb\\local",
         remoteCount: 3,
@@ -60,14 +60,14 @@ function payload(autoJb: boolean, selection: string, overrides: SettingsOverride
         name: "wireproxy",
         installed: false,
         detail: "wireproxy was not found (bundled, managed install, or PATH).",
-        hint: "LarpCode auto-installs pinned wireproxy 1.1.3 on setup.",
+        hint: "Nightfall Relay auto-installs pinned wireproxy 1.1.3 on setup.",
       },
       {
         id: "usque",
         name: "usque",
         installed: false,
         detail: "usque was not found (bundled, managed install, or PATH).",
-        hint: "LarpCode auto-installs pinned usque 5.0.0 on setup.",
+        hint: "Nightfall Relay auto-installs pinned usque 5.0.0 on setup.",
       },
       { id: "tor", name: "Tor", installed: true, path: "C:\\tor\\tor.exe", detail: "installed", hint: "Optional." },
       {
@@ -202,7 +202,7 @@ async function render(state: string, options: RenderOptions = {}) {
 }
 
 async function openMenu(setup: Awaited<ReturnType<typeof render>>["setup"]) {
-  await setup.waitForFrame((frame) => frame.includes("LarpCode session"))
+  await setup.waitForFrame((frame) => frame.includes("Nightfall Relay session"))
   const marked = await setup.waitForFrame((frame) => frame.includes("⚙!"))
   const row = marked.split("\n").findIndex((line) => line.includes("⚙!"))
   const column = marked.split("\n")[row]!.indexOf("⚙!") + 1
@@ -210,7 +210,7 @@ async function openMenu(setup: Awaited<ReturnType<typeof render>>["setup"]) {
   await setup.waitForFrame((frame) => frame.includes("Dependencies missing"))
 }
 
-test("the LarpCode menu opens from the top-right control and toggles Auto JB", async () => {
+test("the Nightfall Relay menu opens from the top-right control and toggles Auto JB", async () => {
   await using state = await tmpdir()
   const rendered = await render(state.path, {
     reset: {

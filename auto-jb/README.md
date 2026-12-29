@@ -1,14 +1,14 @@
 # Auto JB catalog
 
-This folder is LarpCode's remote Auto JB catalog. LarpCode fetches
+This folder is Nightfall Relay's remote Auto JB catalog. Nightfall Relay fetches
 `catalog.json` from the default URL
 
 ```text
-https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json
+https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/auto-jb/catalog.json
 ```
 
 so instruction sets can be added or updated here without shipping a new
-LarpCode build. The catalog URL and TTL can be changed in **Settings → General
+Nightfall Relay build. The catalog URL and TTL can be changed in **Settings → General
 → Auto JB** (`autoJbCatalogUrl`, `autoJbCatalogTtlHours`) or with
 `LARPCODE_AUTO_JB_CATALOG_URL` / `LARPCODE_AUTO_JB_CATALOG_TTL_HOURS`; set the
 URL to empty to disable the remote catalog. Files committed to `main` become
@@ -88,7 +88,7 @@ catalog profiles with the same id.
 
 ## Matching and precedence
 
-Under **Automatic**, LarpCode scores all model-scoped profiles against the
+Under **Automatic**, Nightfall Relay scores all model-scoped profiles against the
 current model key:
 
 1. Exact model key match (for example `opencode/deepseek-v4.1-flash-free`)
@@ -102,7 +102,7 @@ current model key:
    no instructions until a set is added or the catalog provides one.
 
 An explicit profile selection always wins, even when the model does not match.
-Custom sets saved in LarpCode remain server-side in the Custom group.
+Custom sets saved in Nightfall Relay remain server-side in the Custom group.
 
 ## Refresh and offline behavior
 

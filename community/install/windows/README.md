@@ -1,8 +1,8 @@
 # Nightfall Relay for Windows
 
-These instructions cover the **experimental Nightfall Relay 1.1.27** desktop release.
+These instructions cover the **experimental Nightfall Relay 1.1.28** desktop release.
 
-1. [Download Nightfall Relay 1.1.27 for Windows](https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.27/Nightfall-Relay-Windows-x64.zip). Open **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
+1. [Download Nightfall Relay 1.1.28 for Windows](https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Windows-x64.zip). Open **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
 2. In the extracted folder, double-click **Install.cmd**. Type **Y** and press **Enter** if you want a desktop shortcut. Press **Enter** alone to skip it.
 3. After the installer says **Installed**, open **Start → Nightfall Relay**. Use the arrow keys and **Enter** to choose **Choose a free cloud model**. Select a model marked **OpenCode · free** if available, then type a message and press **Enter**.
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { DEFAULT_THEME, KITS, KIT_SEEDS, LEGACY_THEME_MAP, desktopBackground, palette, themeKit } from "./larpcode-themes"
 
-describe("LarpCode theme kits", () => {
+describe("Nightfall Relay theme kits", () => {
   test("ships the six curated kits with the locked metadata", () => {
     expect(
       KITS.map(({ id, label, family, tagline, bg, accent }) => ({ id, label, family, tagline, bg, accent })),

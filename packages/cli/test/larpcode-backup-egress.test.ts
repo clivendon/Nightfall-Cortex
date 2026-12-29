@@ -145,7 +145,7 @@ describe("CLI backup commands", () => {
       ])
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe("")
-      expect(result.stdout).toContain("LarpCode backup exported")
+      expect(result.stdout).toContain("Nightfall Relay backup exported")
       expect(result.stdout).toContain(`file        ${outFile}`)
       expect(result.stdout).toContain("settings    egress=warp keys=4")
       expect(result.stdout).toContain("auto jb     enabled=yes sets=2 local=1")
@@ -206,7 +206,7 @@ describe("CLI backup commands", () => {
       ])
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe("")
-      expect(result.stdout).toContain("LarpCode backup restored")
+      expect(result.stdout).toContain("Nightfall Relay backup restored")
       expect(result.stdout).toContain("settings    egress=direct keys=2")
       expect(result.stdout).toContain("auto jb     enabled=yes sets=1 local=2")
       expect(result.stdout).toContain(

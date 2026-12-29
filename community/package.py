@@ -63,7 +63,7 @@ open the app folder and run larpcode-community.exe directly.
 """,
     'linux': """
 1. Open a terminal in the extracted folder and run bash install.sh.
-2. Open Nightfall Relay in your application menu or run ~/.local/bin/larpcode-community.
+2. Open Nightfall Relay in your application menu or run ~/.local/bin/nightfall-relay.
 For voice setup, see app/community/voice/docs/install.md.
 Optional: open Nightfall Relay Tray in the application menu for server controls.
 For requirements, see app/community/install/linux/README.md.

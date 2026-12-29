@@ -16,11 +16,11 @@ export const LarpcodePlugin = define({
       providers.add({
         info: {
           id: providerID,
-          name: "LarpCode",
+          name: "Kilo",
           activation: "enabled",
           package: PACKAGE,
           settings: { baseURL: BASE_URL, apiKey: false },
-          headers: { "X-Title": "LarpCode" },
+          headers: { "X-Title": "Nightfall Relay" },
         },
         models: [
           {

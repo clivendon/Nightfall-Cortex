@@ -1,10 +1,10 @@
 # Linux release installer
 
-These instructions cover the **experimental Nightfall Relay 1.1.27** desktop release.
+These instructions cover the **experimental Nightfall Relay 1.1.28** desktop release.
 
-1. [Download Nightfall Relay 1.1.27 for Linux](https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.27/Nightfall-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
+1. [Download Nightfall Relay 1.1.28 for Linux](https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
 2. Open the folder containing **install.sh**. Right-click in the folder, open a terminal there and run `bash install.sh` as your regular user.
-3. Open **Nightfall Relay** in your application menu or run `~/.local/bin/larpcode-community`. Follow the [first message guide](https://github.com/clivendon/Nightfall-Relay#send-your-first-message).
+3. Open **Nightfall Relay** in your application menu. Follow the [first message guide](https://github.com/clivendon/Nightfall-Relay#send-your-first-message).
 
 You need x86-64 Linux with glibc, Bash and Python 3.8 or later. The optional voice setup has [additional requirements](../../voice/docs/install.md).
 

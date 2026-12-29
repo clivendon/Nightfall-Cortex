@@ -88,7 +88,7 @@ function renderUsage(
     lines.push(
       "",
       `  ${style("no Go allowance or budgets on this workspace", "2", options.color)}`,
-      `  ${style("free models use opencode.ai's shared pool; the LarpCode provider's Kilo Free model is a separate no-key option", "2", options.color)}`,
+      `  ${style("free OpenCode models use a shared pool and may have availability limits", "2", options.color)}`,
     )
   }
 
@@ -99,7 +99,7 @@ function renderUsage(
       `  ${metric(stats.sessions, "session", options.color)} · ${metric(stats.prompts, "prompt", options.color)} · ${metric(TokenUsage.total(stats.tokens), "token", options.color)} · ${metric(stats.activeDays, "active day", options.color)} · best streak ${style(stats.streak.toString(), `1;${primary}`, options.color)} day${stats.streak === 1 ? "" : "s"}`,
       `  ${style(sparkline(stats, options.days), primary, options.color)}`,
       "",
-      `  ${style("github.com/Tazmyan/LarpCode", "2", options.color)}`,
+      `  ${style("github.com/clivendon/Nightfall-Relay", "2", options.color)}`,
     )
 
   return lines.join(EOL)

@@ -14,7 +14,7 @@ export type Key = "autoRotate" | "forceTor" | "egress" | "warpProtocol"
 export type Source = "env" | "file" | "default"
 
 export const DEFAULT_AUTO_JB_CATALOG_URL =
-  "https://raw.githubusercontent.com/Tazmyan/LarpCode/main/auto-jb/catalog.json"
+  "https://raw.githubusercontent.com/clivendon/Nightfall-Relay/main/auto-jb/catalog.json"
 
 export type Stored = {
   autoRotate?: boolean

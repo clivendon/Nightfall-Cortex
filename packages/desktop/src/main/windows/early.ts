@@ -124,7 +124,7 @@ export function createEarlyWindow() {
     height: state.height,
     show: !deferReveal,
     autoHideMenuBar: true,
-    title: "LarpCode",
+    title: "Nightfall Relay",
     icon: path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`),
     // The first window is adopted by the full window manager and starts on
     // the opaque stored base, matching windowAppearance().

@@ -22,7 +22,7 @@ bun install --filter '@opencode/cli' --filter '@opencode/tui' --filter '@opencod
 for os in linux windows; do
   (
     cd packages/cli
-    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.27 LARPCODE_RELEASE=1 \
+    OPENCODE_CHANNEL=community OPENCODE_VERSION=1.1.28 LARPCODE_RELEASE=1 \
       OPENCODE_TARGET="$os-x64-baseline" \
       bun run script/build.ts --skip-install --outdir="$work/$os"
   )

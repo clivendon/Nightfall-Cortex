@@ -4,7 +4,6 @@ import { EffectFlock } from "@opencode/util/effect-flock"
 import { OPENCODE_ARTIFACT, OPENCODE_CHANNEL, OPENCODE_LOCAL, OPENCODE_VERSION } from "../version"
 import { Context, Duration, Effect, FileSystem, Layer, Option, Ref, Schema } from "effect"
 import { ChildProcess } from "effect/process"
-import { createHash } from "node:crypto"
 import { parse, type ParseError } from "jsonc-parser"
 import path from "node:path"
 import { stripVTControlCharacters } from "node:util"
@@ -14,9 +13,7 @@ import { errorMessage } from "../util/error"
 
 export const methods = ["curl", "npm", "pnpm", "bun", "yarn", "vp", "brew", "winget"] as const
 
-// "standalone" is detected from a release build's compile-time marker instead of
-// a package manager. It is not offered as a --method value: a standalone CLI
-// always updates itself from LarpCode's release feed.
+// Legacy standalone markers identify bundled CLI builds for uninstall detection.
 export type Method = (typeof methods)[number] | "standalone"
 export type RunResult = { readonly type: "available" | "installed"; readonly version: string }
 export type CheckResult = RunResult | { readonly type: "unavailable"; readonly message: string }
@@ -47,27 +44,19 @@ export class UpgradeError extends Error {
 
 declare const LARPCODE_DESKTOP_DISTRIBUTION: string | undefined
 declare const LARPCODE_CLI_DISTRIBUTION: string | undefined
-// Release builds ship either inside the LarpCode desktop installer or as a
-// standalone CLI. The desktop manages its own bundled copy, so that updater
-// must never reach OpenCode's npm, Homebrew, WinGet or curl channels. The
-// standalone CLI updates from LarpCode's release feed instead.
-const desktopDistribution = typeof LARPCODE_DESKTOP_DISTRIBUTION === "string"
+// Nightfall ships the CLI and companion in one package. Never replace its
+// binary independently via a legacy manifest or an unrelated package manager.
 const standaloneDistribution = typeof LARPCODE_CLI_DISTRIBUTION === "string"
+const desktopDistribution =
+  OPENCODE_CHANNEL === "community" || typeof LARPCODE_DESKTOP_DISTRIBUTION === "string" || standaloneDistribution
+const installerUrl = "https://github.com/clivendon/Nightfall-Relay#start-here"
 const desktopUpdate = () =>
   new UpgradeError({
-    title: "LarpCode updates through the desktop app",
-    detail:
-      "This CLI was installed with the LarpCode desktop app. Use the app's update prompt, or download and run the latest LarpCode installer.",
-    command: "https://github.com/Tazmyan/LarpCode/releases/latest",
-    retry: "Install the new version, then open a new terminal.",
+    title: "Update Nightfall Relay",
+    detail: "Finish active tasks, then download and run the Nightfall Relay installer for your computer.",
+    command: installerUrl,
+    retry: "After installation, reopen Nightfall Relay.",
   })
-
-const standaloneManifestUrl = (version?: string) =>
-  version
-    ? `https://github.com/Tazmyan/LarpCode/releases/download/v${encodeURIComponent(version)}/cli.json`
-    : "https://github.com/Tazmyan/LarpCode/releases/latest/download/cli.json"
-
-const standaloneAssetKey = `${process.platform}-${process.arch}`
 
 const decodeVpPackages = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Array(Schema.Struct({ name: Schema.String }))),
@@ -75,23 +64,8 @@ const decodeVpPackages = Schema.decodeUnknownOption(
 const decodeManifestVersion = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
 )
-const decodeStandaloneManifest = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({
-      version: Schema.String,
-      assets: Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          url: Schema.String,
-          sha256: Schema.String,
-        }),
-      ),
-    }),
-  ),
-)
-
 const installNames: Record<Method, string> = {
-  curl: "The LarpCode installer",
+  curl: "The Nightfall Relay installer",
   npm: "npm",
   pnpm: "pnpm",
   bun: "Bun",
@@ -99,7 +73,7 @@ const installNames: Record<Method, string> = {
   vp: "Vite+",
   brew: "Homebrew",
   winget: "WinGet",
-  standalone: "The LarpCode CLI installer",
+  standalone: "The Nightfall Relay CLI installer",
 }
 
 const wingetPackage = "Anomaly.OpenCode"
@@ -446,7 +420,6 @@ const make = Effect.gen(function* () {
   })
 
   const latest = (selected?: Method) => {
-    if (standaloneDistribution) return standaloneManifest().pipe(Effect.map((data) => data.version))
     if (desktopDistribution) return Effect.fail(desktopUpdate())
     return (selected ? Effect.succeed(selected) : method()).pipe(
       Effect.flatMap((method) =>
@@ -477,194 +450,6 @@ const make = Effect.gen(function* () {
     Effect.acquireRelease(fs.makeTempDirectory({ directory: global.cache, prefix }), (directory) =>
       fs.remove(directory, { recursive: true, force: true }).pipe(Effect.ignore),
     )
-
-  const standaloneManifest = Effect.fnUntraced(function* (version?: string) {
-    const response = yield* Effect.tryPromise({
-      try: (signal) =>
-        fetch(standaloneManifestUrl(version), {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-        }),
-      catch: (cause) =>
-        new UpgradeError(
-          {
-            title: "Could not check for LarpCode updates",
-            detail: errorDetail(cause),
-            retry: "Check your network, then run larpcode upgrade again.",
-          },
-          { cause },
-        ),
-    })
-    if (!response.ok)
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: "Could not check for LarpCode updates",
-          detail: `The LarpCode release feed returned HTTP ${response.status}.`,
-          retry: "Try again in a few minutes.",
-        }),
-      )
-    const text = yield* Effect.tryPromise({
-      try: () => response.text(),
-      catch: (cause) =>
-        new UpgradeError(
-          {
-            title: "Could not read the LarpCode update information",
-            detail: errorDetail(cause),
-            retry: "Try again in a few minutes.",
-          },
-          { cause },
-        ),
-    })
-    const manifest = Option.getOrUndefined(decodeStandaloneManifest(text))
-    if (!manifest || !parseReleaseVersion(manifest.version))
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: "Could not read the LarpCode update information",
-          detail: "The LarpCode release feed returned incomplete release information.",
-          retry: "Try again in a few minutes.",
-        }),
-      )
-    if (version && manifest.version !== version)
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: `LarpCode ${version} is not available`,
-          detail: `The release tagged v${version} published CLI version ${manifest.version}.`,
-          command: "https://github.com/Tazmyan/LarpCode/releases",
-          retry: "Choose a version from the releases page, then run larpcode upgrade again.",
-        }),
-      )
-    return manifest
-  })
-
-  // Standalone CLI releases are a single executable plus a manifest hosted on
-  // the GitHub release. Windows allows renaming a running image, so the old
-  // file moves aside while the new one takes its place.
-  const standaloneUpgrade = Effect.fnUntraced(function* (version: string) {
-    const manifest = yield* standaloneManifest(version)
-    const asset = manifest.assets[standaloneAssetKey]
-    if (!asset)
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: `LarpCode ${version} does not support this platform`,
-          detail: `No CLI download is published for ${standaloneAssetKey}.`,
-          command: "https://github.com/Tazmyan/LarpCode/releases",
-          retry: "Download a release that matches your operating system and architecture.",
-        }),
-      )
-    const response = yield* Effect.tryPromise({
-      try: (signal) =>
-        fetch(asset.url, {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(5 * 60_000)]),
-        }),
-      catch: (cause) =>
-        new UpgradeError(
-          {
-            title: "Could not download the LarpCode CLI",
-            detail: errorDetail(cause),
-            command: "https://github.com/Tazmyan/LarpCode/releases",
-            retry: "Check your network, then run larpcode upgrade again.",
-          },
-          { cause },
-        ),
-    })
-    if (!response.ok)
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: "Could not download the LarpCode CLI",
-          detail: `The release download returned HTTP ${response.status}.`,
-          command: "https://github.com/Tazmyan/LarpCode/releases",
-          retry: "Try again in a few minutes.",
-        }),
-      )
-    const bytes = yield* Effect.tryPromise({
-      try: () => response.arrayBuffer().then((data) => new Uint8Array(data)),
-      catch: (cause) =>
-        new UpgradeError(
-          {
-            title: "Could not download the LarpCode CLI",
-            detail: errorDetail(cause),
-            retry: "Check your network, then run larpcode upgrade again.",
-          },
-          { cause },
-        ),
-    })
-    const sha256 = createHash("sha256").update(bytes).digest("hex")
-    if (sha256 !== asset.sha256.toLowerCase())
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: "The LarpCode CLI download did not match its checksum",
-          detail: "The downloaded file was incomplete or had been modified.",
-          command: "https://github.com/Tazmyan/LarpCode/releases",
-          retry: "Download the release again from the official releases page.",
-        }),
-      )
-    const directory = yield* temporaryDirectory("update-")
-    const download = path.join(directory, process.platform === "win32" ? "larpcode.exe" : "larpcode")
-    yield* fs.writeFile(download, bytes).pipe(
-      Effect.mapError(
-        (cause) =>
-          new UpgradeError(
-            {
-              title: "Could not prepare the LarpCode CLI update",
-              detail: errorDetail(cause),
-              retry: "Check that your cache directory is writable, then run larpcode upgrade again.",
-            },
-            { cause },
-          ),
-      ),
-    )
-    if (process.platform !== "win32") {
-      yield* fs.chmod(download, 0o755).pipe(Effect.ignore)
-      yield* fs.rename(download, executable).pipe(
-        Effect.mapError(
-          (cause) =>
-            new UpgradeError(
-              {
-                title: "Could not replace the LarpCode CLI",
-                detail: errorDetail(cause),
-                retry: "Check the permissions on the LarpCode executable, then run larpcode upgrade again.",
-              },
-              { cause },
-            ),
-        ),
-      )
-    } else {
-      const backup = `${executable}.old-${process.pid}`
-      yield* fs.rename(executable, backup).pipe(
-        Effect.mapError(
-          (cause) =>
-            new UpgradeError(
-              {
-                title: "Could not replace the LarpCode CLI",
-                detail: errorDetail(cause),
-                retry: "Close every LarpCode window and terminal, then run larpcode upgrade again.",
-              },
-              { cause },
-            ),
-        ),
-      )
-      yield* fs.copyFile(download, executable).pipe(
-        Effect.catch((cause) =>
-          fs.rename(backup, executable).pipe(
-            Effect.ignore,
-            Effect.andThen(
-              Effect.fail(
-                new UpgradeError(
-                  {
-                    title: "Could not replace the LarpCode CLI",
-                    detail: errorDetail(cause),
-                    retry: "Close every LarpCode window and terminal, then run larpcode upgrade again.",
-                  },
-                  { cause },
-                ),
-              ),
-            ),
-          ),
-        ),
-      )
-      yield* fs.remove(backup).pipe(Effect.ignore)
-    }
-    yield* Ref.set(installedVersion, version)
-  })
 
   // On Windows the installer must delete or replace the running binary, which only works
   // while another link to it exists (see RetainedImage). Upgrades keep that link in the
@@ -719,11 +504,6 @@ const make = Effect.gen(function* () {
   }
 
   const upgrade = Effect.fnUntraced(function* (method: Method, input: string) {
-    if (standaloneDistribution) {
-      if (!parseReleaseVersion(input)) return yield* Effect.fail(new Error(`Invalid version: ${input}`))
-      yield* Effect.scoped(standaloneUpgrade(input.trim().replace(/^v/, "")))
-      return
-    }
     if (desktopDistribution) return yield* Effect.fail(desktopUpdate())
     if (method === "standalone")
       return yield* Effect.fail(new Error("The standalone installation method cannot be selected directly."))
@@ -880,7 +660,7 @@ const make = Effect.gen(function* () {
       yield* Effect.logInfo("update check done", { action: "up-to-date" })
       return undefined
     }
-    yield* Effect.logInfo("LarpCode update available", { current, latest: version, action: next })
+    yield* Effect.logInfo("Nightfall Relay update available", { current, latest: version, action: next })
     return { policy, version }
   })
 
@@ -893,7 +673,7 @@ const make = Effect.gen(function* () {
     const current = yield* Ref.get(installedVersion)
     yield* upgrade(detected, version)
     yield* Ref.set(installedVersion, version)
-    yield* Effect.logInfo("updated LarpCode", { from: current, to: version, method: detected })
+    yield* Effect.logInfo("updated Nightfall Relay", { from: current, to: version, method: detected })
     return true
   })
 
@@ -914,25 +694,12 @@ const make = Effect.gen(function* () {
     if (desktopDistribution)
       return {
         type: "unavailable" as const,
-        message:
-          "LarpCode updates through the desktop app. Use the app's update prompt, or download the latest installer from the LarpCode releases page.",
+        message: `Download the Nightfall Relay installer for your computer from ${installerUrl}`,
       }
-    if (standaloneDistribution) {
-      const version = yield* latest()
-      if (!parseReleaseVersion(version)) return yield* Effect.fail(new Error(`Invalid version: ${version}`))
-      const current = yield* Ref.get(installedVersion)
-      if (action(current, version, "auto") === "none") {
-        // An earlier check may have installed the update while this client is still running.
-        return action(OPENCODE_VERSION, current, "auto") === "none"
-          ? undefined
-          : { type: "installed" as const, version: current }
-      }
-      return { type: "available" as const, version }
-    }
     if (OPENCODE_LOCAL)
       return {
         type: "unavailable" as const,
-        message: "This build runs from a source checkout. Use an installed LarpCode release to check for updates.",
+        message: "This build runs from a source checkout. Use an installed Nightfall Relay release to check for updates.",
       }
     const detected = yield* method()
     if (!detected && installedOwner) {

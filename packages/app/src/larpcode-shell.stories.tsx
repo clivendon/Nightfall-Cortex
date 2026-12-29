@@ -42,7 +42,7 @@ const STORY_SESSION = {
   cost: 0,
   tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: 1, updated: 1 },
-  title: "Refine the LarpCode shell",
+  title: "Refine the Nightfall Relay shell",
   location: { directory: STORY_DIRECTORY },
 }
 const storyFetch: typeof fetch = Object.assign(
@@ -267,7 +267,7 @@ function SessionStory() {
   return (
     <div ref={root} data-slot="story-session" class="flex min-h-0 w-full flex-1 flex-col">
       <SessionPreview
-        title="Refine the LarpCode shell"
+        title="Refine the Nightfall Relay shell"
         description="packages/app/src/shell"
         document={editThenTestDocument}
         draft="Verify the composer does not overlap the last message"

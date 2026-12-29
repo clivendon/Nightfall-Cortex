@@ -181,7 +181,7 @@ export const dict = {
   "dialog.model.manage": "Керувати моделями",
   "dialog.model.manage.description": "Налаштуйте, які моделі відображатимуться у виборі моделей.",
 
-  "dialog.model.unpaid.freeModels.title": "Безкоштовні моделі від LarpCode",
+  "dialog.model.unpaid.freeModels.title": "Безкоштовні моделі від OpenCode",
   "dialog.model.unpaid.addMore.title": "Додати більше моделей від популярних провайдерів",
   "dialog.model.unpaid.viewMoreProviders": "Переглянути ще понад 70 провайдерів",
 
@@ -765,7 +765,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} іншого",
   "settings.about.firstPublished": "Вперше опубліковано в Міссурі, США",
   "settings.about.firstIllustrated": "Вперше проілюстровано в Лондоні, Англія",
-  "settings.about.website": "github.com/Tazmyan/LarpCode",
+  "settings.about.website": "github.com/clivendon/Nightfall-Relay",
   "settings.about.description": "Nightfall Relay, агент кодування з відкритим кодом",
   "settings.about.typeset": "Набір на Inter та IBM Plex Mono",
   "settings.about.tagline": "AI не може створити чудове програмне забезпечення без вас",

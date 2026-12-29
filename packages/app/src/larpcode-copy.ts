@@ -53,7 +53,7 @@ export const LARPCODE_COPY = {
   "dialog.provider.larpcode.note": "No account needed",
   "dialog.provider.larpcode.details": "Details",
   "dialog.provider.larpcode.badge": "NO KEY",
-  "dialog.provider.larpcode.sublabel": "LarpCode · no key",
+  "dialog.provider.larpcode.sublabel": "Kilo · no key",
   "dialog.provider.larpcode.privacy":
     "Prompts may be logged by Kilo and used to improve their services. Not suitable for production or sensitive data work.",
   "dialog.provider.larpcode.tagline": "Free with no account",
@@ -82,8 +82,8 @@ export const LARPCODE_COPY = {
   "user.autoJb.customOverride": "Custom override",
   "user.autoJb.saveSet": "Save as custom set",
 
-  "home.providerTipFree": "Start free with LarpCode",
-  "home.larpcodeCard.title": "Start free with LarpCode",
+  "home.providerTipFree": "Start free with Kilo",
+  "home.larpcodeCard.title": "Start free with Kilo",
   "home.larpcodeCard.description": "No account needed",
   "home.larpcodeCard.privacy":
     "Prompts may be logged by Kilo and used to improve their services. Not suitable for production or sensitive data work.",
@@ -98,7 +98,7 @@ export const LARPCODE_COPY = {
     "Prompts may be logged by Kilo and used to improve their services. Not suitable for production or sensitive data work.",
   "settings.providers.larpcode.details": "Kilo auto-model details",
   "settings.providers.larpcode.use": "Use this model",
-  "settings.providers.larpcode.unavailableHint": "The LarpCode provider is disabled in your configuration.",
+  "settings.providers.larpcode.unavailableHint": "The Kilo free provider is disabled in your configuration.",
 
   "settings.tab.network": "Network",
   "settings.autoJb.title": "Auto JB",

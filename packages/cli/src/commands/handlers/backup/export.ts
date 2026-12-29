@@ -50,7 +50,7 @@ const handler = Effect.fn("cli.backup.export")(function* (input: Runtime.Input<t
   const resolved = path.resolve(process.cwd(), target)
   writeFileSync(resolved, body.content, { encoding: "utf8", mode: 0o600 })
   const lines = [
-    "LarpCode backup exported",
+    "Nightfall Relay backup exported",
     `  file        ${resolved}`,
     `  bytes       ${body.bytes ?? body.content.length}`,
     `  created     ${body.created ?? "-"}`,

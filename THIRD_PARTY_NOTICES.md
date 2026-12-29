@@ -1,6 +1,6 @@
 # Third-party notices
 
-LarpCode is an independent community project built on OpenCode and olliEcode.
+Nightfall Relay incorporates code from [LarpCode v1.1.1](https://github.com/Tazmyan/LarpCode/tree/v1.1.1), built on OpenCode and olliEcode. The original notices follow.
 It also downloads or bundles third-party binaries and talks to third-party
 services. This file lists those components and where to find their terms.
 

@@ -194,7 +194,7 @@ export const SettingsAppearance: Component = () => {
               description={
                 <>
                   {language.t("settings.general.row.theme.description")}{" "}
-                  <ExternalLink class="settings-link" href="https://github.com/Tazmyan/LarpCode#readme">
+                  <ExternalLink class="settings-link" href="https://github.com/clivendon/Nightfall-Relay#readme">
                     {language.t("common.learnMore")}
                   </ExternalLink>
                 </>

@@ -83,7 +83,7 @@ export function SettingsAbout(props: { active: boolean }) {
       void platform.larpcode.openWebsite()
       return
     }
-    platform.openExternal("https://github.com/Tazmyan/LarpCode")
+    platform.openExternal("https://github.com/clivendon/Nightfall-Relay")
   }
 
   const [otherContributors] = createResource(
@@ -229,7 +229,7 @@ export function SettingsAbout(props: { active: boolean }) {
       </div>
 
       <p class="settings-about-faint">
-        <ExternalLink href="https://github.com/Tazmyan/LarpCode">
+        <ExternalLink href="https://github.com/clivendon/Nightfall-Relay">
           <bdi dir="ltr">{language.t("settings.about.website")}</bdi>
         </ExternalLink>
       </p>

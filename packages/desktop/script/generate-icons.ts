@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Regenerates every committed LarpCode icon from the single 1024px mark in
-// packages/ui/src/assets/brand/larpcode-mark.svg:
+// Regenerates every committed Nightfall Relay icon from the single 1024px mark in
+// community/brand/mark.svg:
 //
 //   bun run script/generate-icons.ts
 //
@@ -20,7 +20,7 @@ import sharp from "sharp"
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const desktopDir = path.resolve(scriptDir, "..")
 const repoDir = path.resolve(desktopDir, "../..")
-const sourcePath = path.join(repoDir, "packages/ui/src/assets/brand/larpcode-mark.svg")
+const sourcePath = path.join(repoDir, "community/brand/mark.svg")
 const desktopIconsDir = path.join(desktopDir, "icons")
 const faviconDir = path.join(repoDir, "packages/ui/src/assets/favicon")
 
@@ -188,8 +188,8 @@ await emit(
   path.join(faviconDir, "site.webmanifest"),
   `${JSON.stringify(
     {
-      name: "LarpCode",
-      short_name: "LarpCode",
+      name: "Nightfall Relay",
+      short_name: "Nightfall Relay",
       id: "/",
       start_url: "/",
       scope: "/",
@@ -216,4 +216,4 @@ await emit(
   )}\n`,
 )
 
-console.log(`Generated LarpCode icons from ${path.relative(repoDir, sourcePath)}`)
+console.log(`Generated Nightfall Relay icons from ${path.relative(repoDir, sourcePath)}`)

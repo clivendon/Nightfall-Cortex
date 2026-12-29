@@ -12,7 +12,7 @@ export default Runtime.handler(
   Effect.fn("cli.upgrade")(
     function* (input) {
       if (OPENCODE_CHANNEL === "community") {
-        log.info("Install the latest Nightfall Relay package from https://github.com/clivendon/Nightfall-Relay/releases")
+        log.info("Install the latest Nightfall Relay package from https://github.com/clivendon/Nightfall-Relay#start-here")
         return
       }
       // The update feed and installer are external fetches: use the running
