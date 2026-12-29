@@ -301,7 +301,13 @@ def manage(action, bundle):
         selected = previous
     else:
         selected = unpack(bundle)
+    # Rolling back to a pre-alias installer must not leave a command that
+    # its own uninstaller cannot remove.
+    supports_alias = b"nightfall-relay" in (selected / '.installer.sh').read_bytes()
     for link, target in LINKS.items():
+        if link == NIGHTFALL and not supports_alias:
+            link.unlink(missing_ok=True)
+            continue
         # Older releases may lack either menu. A headless install remains usable.
         if ((link in (CONNECT, TRAY) and not (selected / target.name).is_file())
                 or (link == TRAY and not tray_available())):
@@ -318,14 +324,15 @@ def manage(action, bundle):
         if release not in (selected, previous):
             shutil.rmtree(release)
     print('Nightfall Relay is ready. Open it from the app menu or run:')
-    print('  ~/.local/bin/nightfall-relay')
+    print('  ~/.local/bin/' + (NIGHTFALL if supports_alias else BIN).name)
     if (selected / '.connect.desktop').is_file():
         print('Open Nightfall Relay Connect for Android or Google apps, or run the launcher with --connect.')
     if TRAY.is_symlink():
         print('Open Nightfall Relay Tray on a desktop with a system tray and systemd user session.')
     elif (selected / '.tray.desktop').is_file():
         print('Optional tray: install PyQt6, psutil, gio and systemd-run, then rerun the installer.')
-    print('For optional voice setup, run ~/.local/bin/nightfall-relay --setup-voice')
+    if supports_alias:
+        print('For optional voice setup, run ~/.local/bin/nightfall-relay --setup-voice')
 
 
 def main():

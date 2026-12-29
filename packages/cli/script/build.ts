@@ -218,7 +218,7 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
     },
     define: {
       OPENCODE_VERSION: `'${Script.version}'`,
-      OPENCODE_CLI_NAME: "'larpcode'",
+      OPENCODE_CLI_NAME: Script.channel === "community" ? "'nightfall-relay'" : "'larpcode'",
       ...(process.env.LARPCODE_CLI_DISTRIBUTION === "1"
         ? { LARPCODE_CLI_DISTRIBUTION: "'1'" }
         : process.env.LARPCODE_DESKTOP_DISTRIBUTION === "1"
