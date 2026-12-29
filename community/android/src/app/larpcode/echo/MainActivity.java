@@ -64,9 +64,8 @@ public final class MainActivity extends Activity {
     private long nextRefresh;
     private final ExecutorService side=Executors.newSingleThreadExecutor();
     private final Runnable pollPC=this::pollDesktop;
-    private boolean following=true, polling, creating;
+    private boolean following=true, polling, creating, archivedList, changingArchive;
     private Desktop pc;
-    private List<EchoClient.Chat> choices=Collections.emptyList();
     private TextView usage, stats, historySpeed;
     private final Runnable expireRates=()->{
         if(pc!=null && pc.generating){ pc=null; updateStats(); }
@@ -110,6 +109,7 @@ public final class MainActivity extends Activity {
         polling=true;
         final int token=screen;
         final EchoClient.Chat target=current;
+        final boolean followAtStart=following;
         final long requested=SystemClock.elapsedRealtime();
         side.execute(()->{
             Desktop result=null;
@@ -119,6 +119,12 @@ public final class MainActivity extends Activity {
                 if(target!=null && (result==null || !target.id.equals(result.session) || result.limit<=0))
                     found=api.contextLimit(target);
             }catch(IOException ignored){}
+            // Resolve the selected ID independently of the phone's last 50 recent chats.
+            EchoClient.Chat match=null;
+            if(followAtStart && result!=null)try {
+                match=api.followTarget(result.session,target);
+            } catch(IOException ignored) {}
+            final EchoClient.Chat selected=match;
             final long contextMax=found;
             final Desktop received=result;
             main.post(()->{
@@ -131,18 +137,16 @@ public final class MainActivity extends Activity {
                 if(pc!=null && pc.generating)main.postDelayed(expireRates,remaining);
                 voice.preferHeart=pc!=null && pc.heart && getPreferences(0).getBoolean("heart",true);
                 if(contextMax>0)capacity=contextMax;
-                updateStats(); followPC();
+                updateStats(); followPC(selected);
                 pcSoon(pc==null?(received==null?45000:1500):pc.generating?1500:panel!=null?2300:4200);
             });
         });
     }
-    private void followPC() {
-        if(!visible || !following || fetchingPage || !pageStack.isEmpty() || pc==null || pc.session.isEmpty() || sending || creating || reviewing
+    private void followPC(EchoClient.Chat selected) {
+        if(!visible || !following || archivedList || changingArchive || fetchingPage || !pageStack.isEmpty() || pc==null || pc.session.isEmpty() || sending || creating || reviewing
             || spokenSession!=null || waitingFor!=null || pending!=null || panel!=null
             || (current!=null && (current.id.equals(pc.session) || input.length()>0 || input.hasFocus())))return;
-        for(EchoClient.Chat choice:choices)if(choice.id.equals(pc.session)){
-            chat(choice);return;
-        }
+        if(selected!=null && selected.id.equals(pc.session) && api.attached(selected))chat(selected);
     }
     private String liveSummary() {
         if(pc==null)return "Live speed unavailable";
@@ -187,9 +191,9 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Close",null)
             .setPositiveButton("Follow PC",(d,w)->{
                 if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
-                following=true;if(current!=null)input.clearFocus();
+                following=true;if(archivedList){home();return;}if(current!=null)input.clearFocus();
                 if(pc==null || pc.session.isEmpty())hint("Open a chat in Sable Relay on the PC.");
-                main.post(()->{followPC();pcSoon(0);});
+                main.post(()->{pcSoon(0);});
             }).create();
         panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         History history=new History(panel,pane,tabs);
@@ -416,9 +420,9 @@ public final class MainActivity extends Activity {
         if(current!=null && pc!=null && pc.requests)menu.getMenu().add("Send to Swarm").setOnMenuItemClickListener(i->{queueDraft();return true;});
         menu.getMenu().add("Check for updates").setOnMenuItemClickListener(i->{Updates.check(this);return true;});
         if(current!=null && current.canTemplate())menu.getMenu().add("New local chat").setOnMenuItemClickListener(i->{newLocalChat();return true;});
-        if(current!=null)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
+        if(current!=null || !following)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
             following=!following;
-            if(following){input.clearFocus();followPC();pcSoon(0);}
+            if(following){if(archivedList)home();else {if(current!=null)input.clearFocus();pcSoon(0);}}
             return true;
         });
         menu.getMenu().add("Refresh").setOnMenuItemClickListener(i->{nextChildren=0;schedule(0);return true;});
@@ -452,7 +456,7 @@ public final class MainActivity extends Activity {
     }
     private void pairing(String note) {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        reset();main.removeCallbacks(pollPC);pc=null;voice.preferHeart=false;choices=Collections.emptyList();following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
+        reset();main.removeCallbacks(pollPC);pc=null;voice.preferHeart=false;following=true;header();state(note.isEmpty()?"ANDROID   /   CONNECT":note,note.isEmpty()?SOFT:AMBER);
         LinearLayout body=line(false);pad(body,22,12);
         ScrollView pane=new ScrollView(this);pane.addView(body);root.addView(pane,-1,-1);
         body.addView(gap(20));
@@ -512,9 +516,18 @@ public final class MainActivity extends Activity {
             main.post(()->{if(!isDestroyed())permission(code==11);});
         else hint(code==11?"You can still enter the pairing link.":"You can still type.");
     }
-    private void home() {
+    private void home() { showList(false); }
+    private void showList(boolean archived) {
+        archivedList=archived;
+        if(archived)following=false;
         reset(); header();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);state("Checking PC…",SOFT);
-        TextView label=text("Recent chats",21,INK,true);pad(label,16,12);root.addView(label);
+        LinearLayout tabs=line(true);pad(tabs,12,6);
+        TextView label=text(archived?"Archived chats":"Recent chats",18,INK,true);
+        tabs.addView(label,weight());
+        tabs.addView(button(archived?"Recent":"Archived",SURFACE,()->showList(!archived)));
+        root.addView(tabs);
+        TextView scope=text("All projects · Synced with PC",12,SOFT,false);
+        pad(scope,16,2);root.addView(scope);
         content();schedule(0);pcSoon(0);
     }
     private void content() {
@@ -523,23 +536,59 @@ public final class MainActivity extends Activity {
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     }
     private void sessions(List<EchoClient.Chat> items) {
-        choices=items; followPC(); if(current!=null)return;
+        if(current!=null)return;
         state("● Connected   ·   "+items.size()+(items.size()==1?" chat":" chats"),MINT);
         StringBuilder key=new StringBuilder("list");
         for(EchoClient.Chat c:items)key.append(c.id).append(c.title).append(c.updated).append(c.destination()).append(c.directory);
         if(key.toString().equals(lastRendered))return;
         lastRendered=key.toString();feed.removeAllViews();
-        if(items.isEmpty())feed.addView(text("Start a chat in Sable Relay on the PC. It will appear here.",15,SOFT,false));
+        if(items.isEmpty())feed.addView(text(archivedList?"No archived chats.":"Start a chat in Sable Relay on the PC. It will appear here.",15,SOFT,false));
         for(EchoClient.Chat c:items) {
             LinearLayout row=line(false);pad(row,15,13);row.setBackground(bg(SURFACE,3));
             TextView title=text(c.title,16,INK,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
             row.addView(title);row.addView(gap(6));
             TextView sub=text(c.destination(),12,MINT,false);sub.setSingleLine(true);row.addView(sub);
-            String dir=c.directory.substring(c.directory.lastIndexOf('/')+1);
+            String dir=c.directory.substring(Math.max(c.directory.lastIndexOf('/'),c.directory.lastIndexOf('\\'))+1);
             TextView path=text(dir+"   ·   "+android.text.format.DateUtils.getRelativeTimeSpanString(c.updated),12,SOFT,false);
             path.setSingleLine(true);path.setEllipsize(TextUtils.TruncateAt.END);row.addView(path);
-            row.setOnClickListener(v->{following=false;chat(c);});feed.addView(row);feed.addView(gap(9));
+            LinearLayout card=line(true);card.setBackground(bg(SURFACE,4));
+            if(!archivedList)row.setOnClickListener(v->{following=false;chat(c);});
+            card.addView(row,weight());
+            Button action=button(archivedList?"Restore":"Archive",SURFACE,()->archivePrompt(c));
+            action.setTextColor(archivedList?MINT:ACCENT);
+            action.setContentDescription((archivedList?"Restore ":"Archive ")+c.title);
+            card.addView(action);
+            feed.addView(card,-1,-2);feed.addView(gap(9));
         }
+    }
+    private void archivePrompt(EchoClient.Chat c) {
+        if(changingArchive || current!=null || !api.attached(c) || c.archived!=archivedList)return;
+        final int token=screen;
+        final boolean archive=!archivedList;
+        following=false;
+        String action=archive?"Archive":"Restore";
+        String explanation=archive?"Hide this chat on your phone and PC? You can restore it from Archived."
+                                  :"Return this chat to Recent on your phone and PC?";
+        new AlertDialog.Builder(this).setTitle(action+" chat?")
+            .setMessage(EchoClient.visible(c.title)+"\n"+EchoClient.visible(c.directory)+"\n\n"+explanation)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton(action,(dialog,which)->{
+                if(!visible || token!=screen || changingArchive || !api.attached(c))return;
+                changingArchive=true;
+                state(archive?"Archiving…":"Restoring…",SOFT);
+                io.execute(()->{
+                    String result=archive?"Chat archived on both devices.":"Chat restored on both devices.";
+                    try {api.setArchived(c,archive);}
+                    catch(IOException error){result="Could not confirm the change. "+error.getMessage();}
+                    String notice=result;
+                    main.post(()->{
+                        changingArchive=false;
+                        if(isDestroyed() || !api.attached(c))return;
+                        hint(notice);
+                        if(current==null && visible)schedule(0);
+                    });
+                });
+            }).show();
     }
     private void leaveChat() {
         if(sending){hint("Finishing the last request…");return;}
@@ -547,7 +596,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Keep writing",null).setPositiveButton("Discard",(d,w)->{following=false;home();}).show();
         else {following=false;home();}
     }
-    @Override public void onBackPressed() { if(current!=null)leaveChat();else super.onBackPressed(); }
+    @Override public void onBackPressed() { if(current!=null)leaveChat();else if(archivedList)home();else super.onBackPressed(); }
     private void chat(EchoClient.Chat c) {
         reset();current=c;header();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -584,10 +633,11 @@ public final class MainActivity extends Activity {
         updating=true;
         final int token=screen;
         final EchoClient.Chat chat=current;
+        final boolean archived=archivedList;
         io.execute(()->{
             try {
                 if(chat==null) {
-                    List<EchoClient.Chat> result=api.sessions();
+                    List<EchoClient.Chat> result=api.sessions(archived);
                     main.post(()->{
                         if(screen!=token)return;
                         updating=false;nextRefresh=0;

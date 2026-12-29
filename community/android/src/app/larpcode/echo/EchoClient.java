@@ -56,6 +56,8 @@ public final class EchoClient {
         private final String variant, revert, parent, project;
         private final Account owner;
         public final long updated, tokens;
+        public final boolean archived;
+        private final long archivedAt;
 
         private Chat(Account owner, JSONObject item) throws IOException {
             this.owner = owner;
@@ -68,7 +70,11 @@ public final class EchoClient {
             project = item.optString("projectID", "");
             title = item.optString("title", "Untitled chat");
             directory = object(item, "location").optString("directory");
-            updated = object(item, "time").optLong("updated");
+            JSONObject time = object(item, "time");
+            updated = time.optLong("updated");
+            archived = !time.isNull("archived");
+            if (archived && !(time.opt("archived") instanceof Number)) throw invalid();
+            archivedAt = time.optLong("archived");
             JSONObject ref = item.optJSONObject("model");
             provider = ref == null ? "" : ref.optString("providerID");
             model = ref == null ? "" : ref.optString("id");
@@ -257,11 +263,68 @@ public final class EchoClient {
     }
 
     public List<Chat> sessions() throws IOException {
+        return sessions(false);
+    }
+
+    public List<Chat> sessions(boolean archived) throws IOException {
         Account owner = current();
-        JSONArray items = data(api(owner, "/api/session?parentID=null&archived=false&order=desc&limit=50", null));
+        JSONArray items = data(api(owner, "/api/session?parentID=null&archived=" + archived + "&order=desc&limit=50", null));
         List<Chat> result = new ArrayList<>();
-        for (int i = 0; i < items.length(); i++) result.add(new Chat(owner, row(items, i)));
+        for (int i = 0; i < items.length(); i++) {
+            Chat chat = new Chat(owner, row(items, i));
+            if (chat.archived == archived && chat.parent.isEmpty()) result.add(chat);
+        }
         return result;
+    }
+
+    private void verifyArchiveTarget(Account owner, Chat shown) throws IOException {
+        Chat live = new Chat(owner, object(api(owner, sessionPath(shown.id), null), "data"));
+        if (!shown.id.equals(live.id) || !live.parent.isEmpty() || !shown.project.equals(live.project)
+                || !shown.sameTarget(live) || !shown.title.equals(live.title) || shown.updated != live.updated
+                || shown.archived != live.archived || shown.archivedAt != live.archivedAt
+                || !shown.revert.equals(live.revert)) throw changed();
+    }
+
+    private void requireQuiet(Chat root) throws IOException {
+        Account owner = root.owner;
+        JSONObject active = object(api(owner, "/api/session/active", null), "data");
+        List<Chat> tree = new ArrayList<>();
+        tree.add(root);
+        for (int i = 0; i < tree.size(); i++) {
+            Chat chat = tree.get(i);
+            String path = sessionPath(chat.id);
+            if (active.has(chat.id)) throw new IOException("Wait until this chat and its agents finish.");
+            for (String key : new String[]{"permission", "form", "inbox"}) {
+                if (data(api(owner, path + "/" + key, null)).length() != 0)
+                    throw new IOException("Resolve pending requests and queued work before archiving.");
+            }
+            // Check delegated sessions too. Stop safely on oversized or malformed trees.
+            JSONObject page = api(owner, "/api/session?parentID=" + chat.id + "&archived=false&order=desc&limit=50", null);
+            JSONArray children = data(page);
+            if (tree.size() + children.length() > 50)
+                throw new IOException("Too many agent sessions to check here. Review this chat on your PC.");
+            for (int j = 0; j < children.length(); j++) {
+                Chat child = new Chat(owner, row(children,j));
+                if (!chat.id.equals(child.parent) || child.archived) throw changed();
+                for (Chat seen : tree) if (seen.id.equals(child.id)) throw changed();
+                tree.add(child);
+            }
+        }
+        active = object(api(owner, "/api/session/active", null), "data");
+        for (Chat chat : tree) if (active.has(chat.id)) throw changed();
+    }
+
+    public void setArchived(Chat shown, boolean archive) throws IOException {
+        Account owner = current();
+        if (shown == null || shown.owner != owner || !shown.parent.isEmpty() || shown.archived == archive) throw changed();
+        verifyArchiveTarget(owner,shown);
+        if (archive) {
+            requireQuiet(shown);
+            verifyArchiveTarget(owner,shown);
+        }
+        if (owner != account) throw changed();
+        request(owner.origin, owner, sessionPath(shown.id), "{\"archived\":" + archive + "}", true);
+        if (owner != account) throw changed();
     }
 
     JSONObject desktop() throws IOException {
@@ -391,6 +454,14 @@ public final class EchoClient {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    Chat followTarget(String sessionId, Chat shown) throws IOException {
+        if(sessionId.isEmpty() || (shown!=null && shown.id.equals(sessionId)))return null;
+        Account owner=current();
+        if(shown!=null && shown.owner!=owner)throw changed();
+        Chat candidate=chat(owner,sessionId);
+        return candidate.parent.isEmpty()?candidate:null;
     }
 
     public Chat chat(String sessionId) throws IOException {
@@ -857,6 +928,10 @@ public final class EchoClient {
     }
 
     private JSONObject request(String origin, Account owner, String path, String body) throws IOException {
+        return request(origin, owner, path, body, false);
+    }
+
+    private JSONObject request(String origin, Account owner, String path, String body, boolean patch) throws IOException {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(origin + path).openConnection();
@@ -874,7 +949,7 @@ public final class EchoClient {
             }
             if (body != null) {
                 byte[] content = body.getBytes(UTF_8);
-                conn.setRequestMethod("POST");
+                conn.setRequestMethod(patch ? "PATCH" : "POST");
                 conn.setRequestProperty("Content-Type", "application/json");
                 conn.setDoOutput(true);
                 conn.setFixedLengthStreamingMode(content.length);
@@ -898,6 +973,10 @@ public final class EchoClient {
             if ((status == 404 || (status >= 500 && status < 600)) && path.endsWith("/permission"))
                 throw new UnavailableList();
             if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
+            if (patch) {
+                if (status == 204) return new JSONObject();
+                throw new Notice("Archive change was not confirmed. Refresh the chat list.");
+            }
             if (status == 204 && path.endsWith("/reply")) return new JSONObject();
             if (status >= 500 && status < 600 && path.equals("/api/session/active"))
                 throw new IOException("Activity unavailable.");

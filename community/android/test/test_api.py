@@ -102,6 +102,14 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
             self.assertNotEqual(created["id"], template["id"])
             self.assertEqual({key: created[key] for key in saved}, {key: current[key] for key in saved})
             self.assertNotIn("permissions", created)
+            # A single server-side state change must be visible to both chat lists.
+            for archived in (True, False):
+                self.request(base, 204, headers=headers, method="PATCH", data={"archived": archived})
+                for flag in ("true", "false"):
+                    rows = api("/api/session?parentID=null&archived=" + flag + "&order=desc&limit=50")["data"]
+                    self.assertEqual(chat["id"] in {row["id"] for row in rows}, archived == (flag == "true"))
+                self.assertEqual(api(base + "/message?order=desc&limit=2")["data"][1]["text"], "Example")
+                self.assertEqual(bool(api(base)["data"]["time"].get("archived")), archived)
             # Park this synthetic input. Never start a model.
             draft = {"id": "msg_2194cba2-148f-4658-b68e-8e118289820d", "text": "Hello", "metadata": {"echoOrigin": "android"}, "resume": False}
             self.assertEqual(api(base + "/prompt", draft)["data"]["payload"]["text"], "Hello")

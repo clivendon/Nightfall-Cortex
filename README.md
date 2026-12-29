@@ -11,7 +11,7 @@
 <p align="center">
 <a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.6/Sable-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
 <a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.6/Sable-Relay-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
-<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.14/Sable-Relay.apk"><img src="community/brand/download-android.svg" alt="Get the experimental Android app" width="255"></a>
+<a href="https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.15/Sable-Relay.apk"><img src="community/brand/download-android.svg" alt="Get the experimental Android app" width="255"></a>
 </p>
 
 ### Windows 10 or 11
@@ -71,7 +71,7 @@ This first coding mode supports two self-contained files up to 24 KiB each on Li
 
 ## Add your Android phone
 
-**Experimental Android 0.2.14** · Open [Sable-Relay.apk](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.14/Sable-Relay.apk) on Android 8 or later. Tap **Install** or **Update**. Keep the original app installed during an update.
+**Experimental Android 0.2.15** · Open [Sable-Relay.apk](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.15/Sable-Relay.apk) on Android 8 or later. Tap **Install** or **Update**. Keep the original app installed during an update.
 
 On the PC, finish any active tasks and open **Sable Relay Connect**. Choose **1** to pair a phone. Review the remote access prompt. On the phone, open **Sable Relay → Scan pairing QR** and scan the code on the PC. Check the computer name and tap **Pair**. Open **Chats** to find your first message.
 
@@ -79,7 +79,7 @@ Keep the PC awake and connected. A paired phone can run tasks with your account�
 
 If you have Android 0.2.7 or later, tap **••• → Check for updates**. Confirm the version before installing an experimental build.
 
-**••• → Stats** is a preview in Android 0.2.14. The live GPU total and history require a private desktop bridge currently installed only on the maintainer’s PC. You can still chat and approve tasks if history is unavailable.
+**••• → Stats** is a preview in Android 0.2.15. The live GPU total and history require a private desktop bridge currently installed only on the maintainer’s PC. You can still chat and approve tasks if history is unavailable.
 
 [Android guide and private network setup](community/android/README.md) · [Disconnect a phone](community/PHONE.md#disconnect-or-revoke-access)
 
@@ -107,7 +107,7 @@ See [Windows tray help](community/install/windows/README.md#control-the-server-f
 
 ## Downloads and updates
 
-[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.5/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.6) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.14)
+[Quick start PDF](https://github.com/clivendon/Sable-Relay/releases/download/sable-v1.1.5/Sable-Relay-Guide.pdf) · [Desktop release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-v1.1.6) · [Android release notes and checksums](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.15)
 
 The desktop downloads are unsigned previews for 64-bit PCs. The Android APK is signed. Native Windows installation and microphone testing are still pending.
 

@@ -19,6 +19,7 @@ public final class ChildApprovalTest {
 
     static class Reply {
         String path, decision;
+        Boolean archive;
         JSONObject result;
         int status = 200;
         Runnable during;
@@ -38,6 +39,11 @@ public final class ChildApprovalTest {
     static class Transport extends HttpURLConnection {
         ByteArrayOutputStream body=new ByteArrayOutputStream();
         Transport(URL url) { super(url); }
+        // Android supports PATCH, while the JDK base class rejects it before reaching this test transport.
+        public void setRequestMethod(String verb) throws ProtocolException {
+            if ("PATCH".equals(verb)) method=verb;
+            else super.setRequestMethod(verb);
+        }
         public boolean usingProxy() { return false; }
         public void connect() { throw new AssertionError("No sockets"); }
         public void disconnect() {}
@@ -45,11 +51,16 @@ public final class ChildApprovalTest {
         public int getResponseCode() throws IOException {
             Reply next=script.remove();
             assert next.path.equals(url.getFile()) : url;
-            if ("POST".equals(method)) {
+            if ("PATCH".equals(method)) {
+                writes++;
+                assert next.archive!=null && next.decision==null;
+                assert CHAT.equals(url.getFile());
+                assert body.toString("UTF-8").equals("{\"archived\":"+next.archive+"}");
+            } else if ("POST".equals(method)) {
                 writes++;
                 assert next.decision!=null;
                 assert body.toString("UTF-8").equals("{\"decision\":\""+next.decision+"\"}");
-            } else assert next.decision==null;
+            } else assert "GET".equals(method) && next.decision==null && next.archive==null;
             if(next.during!=null)next.during.run();
             if(next.status==0)throw new IOException("Synthetic outage");
             JSONObject.reply=next.result;
@@ -91,6 +102,61 @@ public final class ChildApprovalTest {
         send(CHAT,chat(ROOT,null));
         send(SUB,chat(CHILD,ROOT));
     }
+    static JSONObject archivedRoot() {
+        return chat(ROOT,null).put("time",new JSONObject().put("archived",5));
+    }
+    static void quiet(JSONObject latest) {
+        send(CHAT,chat(ROOT,null));
+        send("/api/session/active",new JSONObject());
+        for (String key:new String[]{"permission","form","inbox"}) send(CHAT+"/"+key,new JSONArray());
+        send("/api/session?parentID="+ROOT+"&archived=false&order=desc&limit=50",new JSONArray());
+        send("/api/session/active",new JSONObject());
+        send(CHAT,latest);
+    }
+    static void archives(EchoClient api) throws IOException {
+        signIn(api);
+        final String active="/api/session/active";
+        send("/api/session?parentID=null&archived=false&order=desc&limit=50",
+                new JSONArray(chat(ROOT,null),archivedRoot(),chat(CHILD,ROOT)));
+        List<EchoClient.Chat> shown=api.sessions(false);
+        assert shown.size()==1 && !shown.get(0).archived;
+        EchoClient.Chat root=shown.get(0);
+        Action archive=()->api.setArchived(root,true);
+        rejected(()->api.setArchived(root,false));
+        for(JSONObject stale:new JSONObject[]{archivedRoot(),chat(ROOT,CHILD),chat(CHILD,null),
+                chat(ROOT,null).put("projectID","other"),chat(ROOT,null).put("agent","other"),
+                chat(ROOT,null).put("time",new JSONObject().put("updated",1))}) {
+            send(CHAT,stale);rejected(archive);
+        }
+        send(CHAT,chat(ROOT,null));send(active,new JSONObject().put(ROOT,true));rejected(archive);
+        send(CHAT,chat(ROOT,null));send(active,null).status=503;rejected(archive);
+        for (String key:new String[]{"permission","form","inbox"}) {
+            send(CHAT,chat(ROOT,null));send(active,new JSONObject());
+            for(String item:new String[]{"permission","form","inbox"}) {
+                if(item.equals(key)){send(CHAT+"/"+item,new JSONArray(ask(ROOT)));break;}
+                send(CHAT+"/"+item,new JSONArray());
+            }
+            rejected(archive);
+        }
+        send(CHAT,chat(ROOT,null));send(active,new JSONObject());
+        for(String key:new String[]{"permission","form","inbox"})send(CHAT+"/"+key,new JSONArray());
+        send("/api/session?parentID="+ROOT+"&archived=false&order=desc&limit=50",new JSONArray(chat(CHILD,ROOT)));
+        send(SUB+"/permission",new JSONArray(ask(CHILD)));rejected(archive);
+        quiet(chat(ROOT,null).put("title","Changed"));rejected(archive);
+        quiet(chat(ROOT,null));Reply yes=send(CHAT,null);yes.archive=true;yes.status=204;
+        api.setArchived(root,true);
+        send("/api/session?parentID=null&archived=true&order=desc&limit=50",new JSONArray(archivedRoot(),chat(ROOT,null)));
+        List<EchoClient.Chat> hidden=api.sessions(true);
+        assert hidden.size()==1 && hidden.get(0).archived;
+        EchoClient.Chat saved=hidden.get(0);
+        send(CHAT,chat(ROOT,null));rejected(()->api.setArchived(saved,false));
+        send(CHAT,archivedRoot());Reply no=send(CHAT,null);no.archive=false;no.status=204;
+        api.setArchived(saved,false);
+        send(CHAT,chat(ROOT,null)).during=()->signIn(api);rejected(archive);
+        rejected(archive);
+        assert writes==6 && script.isEmpty();
+    }
+
     public static void main(String[] args) throws Exception {
         if(!ChildApprovalTest.class.desiredAssertionStatus())throw new AssertionError("Use -ea");
         URL.setURLStreamHandlerFactory(protocol -> new URLStreamHandler() {
@@ -144,6 +210,18 @@ public final class ChildApprovalTest {
         assert previous.next.isEmpty() && previous.messages.get(0).text.equals("hello");
         send(CHAT,chat(ROOT,null));
         EchoClient.Chat parent=api.chat(ROOT);
+        // Follow a new PC session that was absent when the list opened.
+        send("/api/session?parentID=null&archived=false&order=desc&limit=50",new JSONArray(chat(ROOT,null)));
+        assert api.sessions().size()==1;
+        send("/api/session/ses_newpc",chat("ses_newpc",null));
+        assert api.followTarget("ses_newpc",parent).id.equals("ses_newpc");
+        assert api.followTarget(ROOT,parent)==null && api.followTarget("",parent)==null;
+        send(SUB,chat(CHILD,ROOT));
+        assert api.followTarget(CHILD,parent)==null;
+        send(SUB,chat(CHILD,null).put("time",new JSONObject().put("archived",1)));
+        rejected(()->api.followTarget(CHILD,parent));
+        send(SUB,chat(ROOT,null));
+        rejected(()->api.followTarget(CHILD,parent));
         send(CHAT+"/permission",new JSONArray());
         assert api.permissions(parent).isEmpty();
         send(KIDS,new JSONArray(chat("ses_other","ses_foreign"),chat("ses_archived",ROOT).put("time",
@@ -241,6 +319,8 @@ public final class ChildApprovalTest {
         send("/api/session/active",null).status=401;
         rejected(()->api.activity(fresh));
         assert !api.paired() && writes==4 && script.isEmpty();
+        archives(api);
+        System.out.println("Archive, restore, stale and busy protection passed");
         System.out.println("Child approval routing, scope, stale requests, account changes and activity fallback passed");
     }
 }
