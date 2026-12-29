@@ -23,12 +23,13 @@ final class Desktop {
     /** Only current, distinct local workers contribute. Never add past or chat rates. */
     static final class LocalRates {
         private final java.util.Set<String> seen=new java.util.HashSet<>();
+        private final java.util.Set<String> measuredSet=new java.util.HashSet<>();
         private int active, measured;
         private double total;
         void add(String gpu,String state,double speed) {
-            if(!gpu.matches("[0-9]{3,5}") || !"reviewing".equals(state) || !seen.add(gpu))return;
-            active++;
-            if(speed>0 && speed<1000000){measured++;total+=speed;}
+            if(!gpu.matches("[0-9]{3,5}") || !"reviewing".equals(state))return;
+            if(seen.add(gpu)){active++;}
+            if(speed>0 && speed<1000000 && measuredSet.add(gpu)){measured++;total+=speed;}
         }
         String line(String last){
             if(active==0)return "Local total · idle"+(last.isEmpty()?"":"  ·  Last "+last);

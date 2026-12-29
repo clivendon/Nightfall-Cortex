@@ -115,6 +115,10 @@ public final class EchoClientTest {
         if(!partial.line("prior").contains("waiting for tokens")) throw new AssertionError("Replayed stale speed");
         partial.add("5080","reviewing",130);
         if(!partial.line("").contains("1/2 reporting")) throw new AssertionError("Missing partial label");
+        partial.add("4060","reviewing",0);
+        partial.add("4060","reviewing",46.5);
+        partial.add("4060","reviewing",99);
+        if(!partial.line("").equals("Local total ≈ 176.5 tok/s"))throw new AssertionError("Missing delayed GPU speed: "+partial.line(""));
         Desktop.LocalRates idle=new Desktop.LocalRates();
         idle.add("4060","loaded",42.2);
         if(!idle.line("5080 130.0 tok/s").equals("Local total · idle  ·  Last 5080 130.0 tok/s"))

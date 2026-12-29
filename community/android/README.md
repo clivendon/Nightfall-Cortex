@@ -1,10 +1,12 @@
 # Sable Relay for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.13/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.13)
+[Download the signed APK](https://github.com/clivendon/Sable-Relay/releases/download/sable-android-v0.2.14/Sable-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Sable-Relay/releases/tag/sable-android-v0.2.14)
 
 Your computer runs Sable. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
-**Experimental 0.2.13 preview** — Scroll to the top of a chat and tap **↑ Older**. Tap **Newer** to go forward a page or **Latest ↓** to return to live messages. Sending always goes to the live chat. Large conversations load in smaller pages. A single entry over 4 MiB may still require the PC.
+**Experimental 0.2.14 preview** — Scroll to the top of a chat and tap **↑ Older**. Tap **Newer** to go forward a page or **Latest ↓** to return to live messages. Sending always goes to the live chat. Large conversations load in smaller pages. A single entry over 4 MiB may still require the PC.
+
+This update recognizes “No thanks, I’m good” when Sable offers more detail. Stats now includes a GPU that starts reporting its speed late, without counting it twice.
 
 Tap **+ Thoughts** to expand text shared by a local model, or tap a blue activity row to inspect tool updates. Green means done, amber means running, and red means failed. Thoughts stay collapsed until you open them and are excluded from voice playback.
 
