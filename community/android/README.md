@@ -1,6 +1,6 @@
 # Nightfall Cortex for Android · Experimental
 
-[Download the signed APK](https://github.com/clivendon/Nightfall-Relay/releases/download/sable-android-v0.2.21/Nightfall-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Relay/releases/tag/sable-android-v0.2.21)
+[Download the signed APK](https://github.com/clivendon/Nightfall-Cortex/releases/download/sable-android-v0.2.23/Nightfall-Cortex.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.23)
 
 **Updating from 0.2.20 or earlier?** Download the APK above once and tap **Update**. Older versions check the previous repository address and may show an error. Keep the current app installed to preserve your pairing.
 
@@ -24,12 +24,12 @@ Chat activity can show file paths, changed line counts, test runners, exit codes
 
 ## 1. Install the app
 
-- **On your PC**, [install Nightfall Relay](https://github.com/clivendon/Nightfall-Relay#start-here). Send one message and wait for the reply. This gives you a chat to open on your phone.
+- **On your PC**, [install Nightfall Cortex](https://github.com/clivendon/Nightfall-Cortex#start-here). Send one message and wait for the reply. This gives you a chat to open on your phone.
 - **On your phone**, tap **Download the signed APK** above. Open the downloaded file. If Android asks, allow your browser to install the app, then turn that permission off again. Tap **Update** if you have an older version. Uninstalling it first erases your saved pairing.
 
 ### Get the next update
 
-In Android 0.2.21 or later, open the paired app and tap **••• → Check for updates**. The app checks GitHub for a newer Android release, including experimental builds. Check the version before you download. Nightfall verifies the download and signing key. Android asks you to confirm installation. If asked, allow installs from Nightfall Relay for this update, then turn that permission off again. Keep the old app installed so you keep your pairing.
+In Android 0.2.21 or later, open the paired app and tap **••• → Check for updates**. The app checks GitHub for a newer Android release, including experimental builds. Check the version before you download. Nightfall verifies the download and signing key. Android asks you to confirm installation. If asked, allow installs from Nightfall Cortex for this update, then turn that permission off again. Keep the old app installed so you keep your pairing.
 
 ## 2. Show the pairing code on your PC
 
@@ -37,7 +37,7 @@ Choose **one** connection method. Anyone who uses the code first can run tasks t
 
 **Built-in remote access**
 
-1. Finish any active task. In the Windows Start menu or Linux application menu, open **Nightfall Relay Connect**.
+1. Finish any active task. In the Windows Start menu or Linux application menu, open **Nightfall Cortex Connect**.
 2. Choose **1** to pair an Android phone. Type **Y** and press **Enter** to continue.
 3. Read the warning. Enabling the tunnel restarts the background server and makes its sign-in page reachable over the internet. If you agree, choose **Yes** at **Enable remote access?** Wait for the QR code.
 
@@ -52,11 +52,11 @@ If you already use a private HTTPS address for Nightfall, connect both devices t
 
 ## 3. Connect on your phone
 
-1. Open **Nightfall Relay** and tap **Scan pairing QR**. Allow camera access while scanning. Keep the phone’s regular Camera app closed so your browser doesn’t use the code.
+1. Open **Nightfall Cortex** and tap **Scan pairing QR**. Allow camera access while scanning. Keep the phone’s regular Camera app closed so your browser doesn’t use the code.
 2. Check that the address matches your PC, then tap **Pair**. Without a camera, use **Enter pairing link → Continue → Pair**.
 3. Look for **Connected**. Open **Chats**, choose your first conversation and send a message. Before leaving home, try the same test with phone Wi-Fi off and mobile data on.
 
-Each code works once for five minutes. If your browser used the code or the link expired, generate a new one. If you see **Can’t reach Nightfall Relay**, verify the PC is awake, check your network, then select **Refresh** in the app menu. If you lose your phone, [revoke paired sessions](../PHONE.md#disconnect-or-revoke-access) and remove the phone from your private network.
+Each code works once for five minutes. If your browser used the code or the link expired, generate a new one. If you see **Can’t reach Nightfall Cortex**, verify the PC is awake, check your network, then select **Refresh** in the app menu. If you lose your phone, [revoke paired sessions](../PHONE.md#disconnect-or-revoke-access) and remove the phone from your private network.
 
 ## Voice and controls
 
@@ -92,7 +92,7 @@ The private desktop bridge that supplies these measurements is currently install
 
 Use JDK 21, Android SDK platform 35 and build-tools 35.0.0. Install Bash, Python 3, curl, OpenSSL and flock. Set ANDROID_HOME and JAVA_HOME, then run `bash community/android/build.sh`. The script verifies pinned ZXing files and signs and verifies the APK. The state directory defaults to `~/.local/state/larp-personal-lab`. Set ECHO_ANDROID_STATE to change it.
 
-For updates, keep the original Android app installed. Its display name changes to Nightfall Relay. The app is written to `android-build/Nightfall-Relay.apk` under that directory. Back up the private `android-signing` directory securely outside the repository. A self-built APK uses your own signing key and cannot update the published build in place.
+For updates, keep the original Android app installed. Its display name changes to Nightfall Cortex. The app is written to `android-build/Nightfall-Cortex.apk` under that directory. Back up the private `android-signing` directory securely outside the repository. A self-built APK uses your own signing key and cannot update the published build in place.
 
 Run `LARPCODE_TEST_BINARY=/path/to/larpcode-community python3 -IB community/android/test/test_api.py -v` with bubblewrap to test the desktop protocol in isolation. Java test entry points are in `test/`. The APK includes ZXing’s license and notices.
 

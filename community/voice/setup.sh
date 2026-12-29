@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Nightfall Relay terminal already includes F9. Install only the optional worker.
+# The Nightfall Cortex terminal already includes F9. Install only the optional worker.
 set -eu
 umask 077
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"

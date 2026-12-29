@@ -183,7 +183,7 @@ export function renderLocal(report: LocalReport): string {
   for (const dependency of report.dependencies) {
     lines.push(row(dependency.name, dependency.installed ? dependency.detail : `MISSING · ${dependency.detail}`))
   }
-  lines.push("", "Start Nightfall Relay or run `larpcode serve` to apply the selected mode.")
+  lines.push("", "Start Nightfall Cortex or run `larpcode serve` to apply the selected mode.")
   return lines.join(EOL)
 }
 

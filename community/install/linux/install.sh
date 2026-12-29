@@ -40,7 +40,7 @@ OWNER = b'LarpCode Community Linux installer v1\n'
 INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
-Start with ~/.local/bin/nightfall-relay or the Nightfall Relay app menu entry.
+Start with ~/.local/bin/nightfall-relay or the Nightfall Cortex app menu entry.
 Optional commands: --connect, --tray, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
@@ -50,10 +50,10 @@ case ${1-} in
     --rollback|--uninstall) exec bash "$app/.installer.sh" "$@" ;;
     --connect)
         if [ ! -t 0 ] || [ ! -t 1 ]; then
-            echo "Open Nightfall Relay Connect in an interactive terminal." >&2
+            echo "Open Nightfall Cortex Connect in an interactive terminal." >&2
             exit 1
         fi
-        echo "Nightfall Relay Connect"
+        echo "Nightfall Cortex Connect"
         echo "  1  Pair an Android phone"
         echo "  2  Gmail     3  Calendar     4  Drive"
         echo "  5  All three Google apps (read only)"
@@ -114,20 +114,32 @@ def require(check, message):
 
 def desktop(option=""):
     # Freedesktop parses desktop string escapes before its Exec argument syntax.
-    command = ''.join(('\\' if c in '\\"$'+chr(96) else '') + c for c in str(BIN))
-    command = command.replace('\\', '\\\\').replace('%', '%%')
+    def quoted(value):
+        escaped = ''.join(('\\' if c in '\\"$'+chr(96) else '') + c for c in str(value))
+        return '"' + escaped.replace('\\', '\\\\').replace('%', '%%') + '"'
+    command = quoted(BIN) + option
+    terminal = option != ' --tray'
     icon = str(CURRENT / 'sable-relay.png').replace('\\', '\\\\')
     title, comment = {
-        '': ('', 'Open the Nightfall Relay terminal'),
+        '': ('', 'Open the Nightfall Cortex terminal'),
         ' --connect': (' Connect', 'Pair Android or connect Gmail, Calendar and Drive'),
-        ' --tray': (' Tray', 'Control the Nightfall Relay server from the system tray'),
+        ' --tray': (' Tray', 'Control the Nightfall Cortex server from the system tray'),
     }[option]
+    if terminal and 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':') and os.access('/usr/bin/konsole', os.X_OK):
+        entry = CONNECT if option else MENU
+        label = 'Nightfall Cortex' + title
+        command = ('/usr/bin/konsole --separate --desktopfile ' + entry.stem
+                   + ' -p ' + quoted('LocalTabTitleFormat=' + label)
+                   + ' -p ' + quoted('RemoteTabTitleFormat=' + label)
+                   + ' -p ' + quoted('Icon=' + str(CURRENT / 'sable-relay.png'))
+                   + ' -e ' + command)
+        terminal = False
     return f"""[Desktop Entry]
 Type=Application
-Name=Nightfall Relay{title}
+Name=Nightfall Cortex{title}
 Comment={comment}
-Exec="{command}"{option}
-Terminal={'false' if option == ' --tray' else 'true'}
+Exec={command}
+Terminal={'true' if terminal else 'false'}
 Icon={icon}
 Categories=Development;
 """.encode()
@@ -294,7 +306,7 @@ def manage(action, bundle):
         MARKER.unlink()
         if not any(ROOT.iterdir()):
             ROOT.rmdir()
-        print('Removed Nightfall Relay. Settings, chats and separate voice data were kept.')
+        print('Removed Nightfall Cortex. Settings, chats and separate voice data were kept.')
         return
     if action == '--rollback':
         require(previous and active and previous != active, 'No earlier release is available.')
@@ -323,12 +335,12 @@ def manage(action, bundle):
     for release in releases:
         if release not in (selected, previous):
             shutil.rmtree(release)
-    print('Nightfall Relay is ready. Open it from the app menu or run:')
+    print('Nightfall Cortex is ready. Open it from the app menu or run:')
     print('  ~/.local/bin/' + (NIGHTFALL if supports_alias else BIN).name)
     if (selected / '.connect.desktop').is_file():
-        print('Open Nightfall Relay Connect for Android or Google apps, or run the launcher with --connect.')
+        print('Open Nightfall Cortex Connect for Android or Google apps, or run the launcher with --connect.')
     if TRAY.is_symlink():
-        print('Open Nightfall Relay Tray on a desktop with a system tray and systemd user session.')
+        print('Open Nightfall Cortex Tray on a desktop with a system tray and systemd user session.')
     elif (selected / '.tray.desktop').is_file():
         print('Optional tray: install PyQt6, psutil, gio and systemd-run, then rerun the installer.')
     if supports_alias:
@@ -349,7 +361,7 @@ def main():
     directory(HOME)
     bundle = package() if action == 'install' else None
     if action == '--uninstall' and not os.path.lexists(ROOT):
-        print('Nightfall Relay is already uninstalled.')
+        print('Nightfall Cortex is already uninstalled.')
         return
     for path in (LOCAL, LOCAL / 'opt', BIN.parent, LOCAL / 'share', MENU.parent):
         if action == 'install' or os.path.lexists(path):
@@ -361,5 +373,5 @@ def main():
 try:
     main()
 except (ValueError, OSError, TypeError, RecursionError) as error:
-    sys.exit('Nightfall Relay: ' + str(error))
+    sys.exit('Nightfall Cortex: ' + str(error))
 PY

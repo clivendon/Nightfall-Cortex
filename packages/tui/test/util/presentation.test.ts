@@ -13,18 +13,18 @@ test("prints nothing without a session or update", () => {
 test("formats session continuation summary", () => {
   expect(rows(epilogue({ session: { title: "A session", sessionID: "ses_123" } }))).toEqual([
     "  Session   A session",
-    "  Continue  Open Nightfall Relay and type /sessions",
+    "  Continue  Open Nightfall Cortex and type /sessions",
   ])
 })
 
-test("tells the user to start Nightfall Relay again after an update", () => {
-  expect(rows(epilogue({ updatedVersion: "2.0.0" }))).toEqual(["  Run Nightfall Relay to use 2.0.0"])
+test("tells the user to start Nightfall Cortex again after an update", () => {
+  expect(rows(epilogue({ updatedVersion: "2.0.0" }))).toEqual(["  Run Nightfall Cortex to use 2.0.0"])
 })
 
 test("keeps the session continuation after an update", () => {
   expect(rows(epilogue({ session: { title: "A session", sessionID: "ses_123" }, updatedVersion: "2.0.0" }))).toEqual([
-    "  Run Nightfall Relay to use 2.0.0",
+    "  Run Nightfall Cortex to use 2.0.0",
     "  Session   A session",
-    "  Continue  Open Nightfall Relay and type /sessions",
+    "  Continue  Open Nightfall Cortex and type /sessions",
   ])
 })

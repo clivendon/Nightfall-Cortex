@@ -46,7 +46,7 @@ def overview(text):
                  r'recovery[ _-]?code)\b["\x27]?\s*[:=]|-----BEGIN |\b(?:gh[pousr]_|sk-|AKIA|xox[baprs]-)'
                  r'[\w-]{8,}|\b(?:confirm|approve|reject)(?: number)? (?:\d|one |two |three |four |five |six |seven |eight |nine )',
                  text):
-        return 'The reply may include private details. Check the Nightfall Relay tab.'
+        return 'The reply may include private details. Check the Nightfall Cortex tab.'
     text = re.sub(r'\x60[^\x60\n]*(?:\x60|$)', 'the item in chat', text, flags=re.M)
     text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text)
     text = re.sub(r'https?://\S+', 'the link in chat', text)

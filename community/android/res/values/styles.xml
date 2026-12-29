@@ -3,7 +3,10 @@
         <item name="android:windowBackground">#0A0A0A</item>
         <item name="android:statusBarColor">#0A0A0A</item>
         <item name="android:navigationBarColor">#0A0A0A</item>
-        <item name="android:colorAccent">#FAB283</item>
+        <item name="android:colorAccent">@color/nr_bg</item>
         <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="Echo.Launch" parent="Echo">
+        <item name="android:windowBackground">@drawable/nr_launch</item>
     </style>
 </resources>

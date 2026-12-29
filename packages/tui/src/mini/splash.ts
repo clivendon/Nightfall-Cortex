@@ -241,9 +241,9 @@ export function entrySplashLayout(input: { width: number; version: string; detai
     .map((_, index) => ellipsis + slash + segments.slice(index + 1).join(slash))
     .reverse()
     .filter((path) => stringWidth(path) < stringWidth(detail))
-  let layout = { label: Locale.takeWidth("Nightfall Relay mini", input.width), version: "", path: "", metadata: "" }
+  let layout = { label: Locale.takeWidth("Nightfall Cortex mini", input.width), version: "", path: "", metadata: "" }
   const stages = [
-    { label: `${input.mono ? "[S]" : "▪"} Nightfall Relay mini` },
+    { label: `${input.mono ? "[S]" : "▪"} Nightfall Cortex mini` },
     ...(leaf ? [{ path: leaf }] : []),
     ...(input.version ? [{ version: input.version }] : []),
     ...paths.concat(detail ? [detail] : []).map((path) => ({ path })),

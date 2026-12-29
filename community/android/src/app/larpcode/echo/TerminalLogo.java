@@ -7,7 +7,7 @@ import android.widget.ImageView;
 final class TerminalLogo extends ImageView {
     TerminalLogo(Context context) {
         super(context);
-        setContentDescription("Nightfall Relay");
+        setContentDescription("Nightfall Cortex");
         setImageResource(R.drawable.nr_header);
         setScaleType(ScaleType.FIT_START);
     }

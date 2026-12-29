@@ -46,7 +46,7 @@ test.each([
   { width: 45, mono: false, detail: "/home/研究/長いディレクトリ/画面/設定/界e\u0301🙂", metadata: " vlocal · …/画面/設定/界e\u0301🙂" },
 ])("entry renders metadata with distinct foreground roles (%o)", async (input) => {
   const result = await renderSplash(entrySplash({ ...input, version: "local", theme }), input.width)
-  const label = `${input.mono ? "[S]" : marker} Nightfall Relay mini`
+  const label = `${input.mono ? "[S]" : marker} Nightfall Cortex mini`
   expect(result.rows).toEqual(["", label + input.metadata])
   const labelStyle = result.spans.find((span) => span.text === label)
   expect(labelStyle?.width).toBe(stringWidth(label))
@@ -59,14 +59,14 @@ test.each([
 })
 
 test.each([
-  { width: 20, mono: false, version: "local", expected: `${marker} Nightfall Relay mini` },
-  { width: 31, mono: false, version: "local", expected: `${marker} Nightfall Relay mini · oc-mini-v2` },
-  { width: 38, mono: false, version: "local", expected: `${marker} Nightfall Relay mini vlocal · oc-mini-v2` },
-  { width: 45, mono: false, version: "local", expected: `${marker} Nightfall Relay mini vlocal · …/wt/oc-mini-v2` },
-  { width: 20, mono: false, version: preview, expected: `${marker} Nightfall Relay mini` },
-  { width: 31, mono: false, version: preview, expected: `${marker} Nightfall Relay mini · oc-mini-v2` },
-  { width: 33, mono: true, version: preview, expected: "[S] Nightfall Relay mini - oc-mini-v2" },
-  { width: 33, mono: false, version: preview, expected: `${marker} Nightfall Relay mini · oc-mini-v2` },
+  { width: 20, mono: false, version: "local", expected: `${marker} Nightfall Cortex mini` },
+  { width: 31, mono: false, version: "local", expected: `${marker} Nightfall Cortex mini · oc-mini-v2` },
+  { width: 38, mono: false, version: "local", expected: `${marker} Nightfall Cortex mini vlocal · oc-mini-v2` },
+  { width: 45, mono: false, version: "local", expected: `${marker} Nightfall Cortex mini vlocal · …/wt/oc-mini-v2` },
+  { width: 20, mono: false, version: preview, expected: `${marker} Nightfall Cortex mini` },
+  { width: 31, mono: false, version: preview, expected: `${marker} Nightfall Cortex mini · oc-mini-v2` },
+  { width: 33, mono: true, version: preview, expected: "[S] Nightfall Cortex mini - oc-mini-v2" },
+  { width: 33, mono: false, version: preview, expected: `${marker} Nightfall Cortex mini · oc-mini-v2` },
 ])("entry progressively admits the basename, whole version, and parent directories (%o)", (input) => {
   const layout = entrySplashLayout({ ...input, detail: "~/src/wt/oc-mini-v2" })
   expect(layout.label + layout.metadata).toBe(input.expected)
@@ -111,8 +111,8 @@ test.each([false, true])("entry layout preserves admitted information at every w
         }
         if (layout.version && detail) expect(layout.path).not.toBe("")
         if (layout.path) expect(suffix(detail!)).toEndWith(suffix(layout.path))
-        const marked = `${mono ? "[S]" : marker} Nightfall Relay mini`
-        expect(layout.label).toBe(stringWidth(marked) <= width ? marked : "Nightfall Relay mini".slice(0, width))
+        const marked = `${mono ? "[S]" : marker} Nightfall Cortex mini`
+        expect(layout.label).toBe(stringWidth(marked) <= width ? marked : "Nightfall Cortex mini".slice(0, width))
         previous = layout
       }
       expect(previous.path).toBe(detail ?? "")
@@ -122,7 +122,7 @@ test.each([false, true])("entry layout preserves admitted information at every w
 })
 
 test.each([false, true])("entry skips abbreviated paths that are longer than the full path (mono=%s)", (mono) => {
-  const label = `${mono ? "[S]" : marker} Nightfall Relay mini`
+  const label = `${mono ? "[S]" : marker} Nightfall Cortex mini`
   const metadata = mono ? " vlocal - a/b/c" : " vlocal · a/b/c"
   expect(
     entrySplashLayout({ width: stringWidth(label + metadata), version: "local", detail: "a/b/c", mono }),

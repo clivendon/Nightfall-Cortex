@@ -1,4 +1,4 @@
-# Optional GPU routing for Nightfall Relay
+# Optional GPU routing for Nightfall Cortex
 
 Use the [one or two GPU setup guide](../../docs/gpu-setup.md) for Linux configuration, installation, verification and rollback. The installer leaves Auto disabled. It needs two local NVIDIA cards, two user-owned Ollama servers pinned to different full GPU UUIDs and the dedicated `local-auto` provider. Use the same saved assistant chat for typing and [Voice](../../README.md).
 

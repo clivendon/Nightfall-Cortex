@@ -60,7 +60,7 @@ export function AppBaseProviders(
 ) {
   return (
     <MetaProvider>
-      <Title>Nightfall Relay</Title>
+      <Title>Nightfall Cortex</Title>
       <Font />
       <ThemeProvider onThemeApplied={(mode, scheme) => props.onThemeApplied?.(mode, scheme)}>
         <LarpcodeThemeProvider />

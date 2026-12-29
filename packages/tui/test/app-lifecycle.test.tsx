@@ -253,7 +253,7 @@ test("SIGHUP clears title and disposes scoped resources once", async () => {
   })
   const setTitle = setup.renderer.setTerminalTitle.bind(setup.renderer)
   setup.renderer.setTerminalTitle = (title) => {
-    if (title === "Nightfall Relay") started()
+    if (title === "Nightfall Cortex") started()
     setTitle(title)
   }
   const listeners = new Set(process.listeners("SIGHUP"))
@@ -366,7 +366,7 @@ test("session lifecycle updates the terminal title and prints the epilogue after
     await task
 
     expect(stdout).toContain("Renamed session")
-    expect(stdout).toContain("Open Nightfall Relay and type /sessions")
+    expect(stdout).toContain("Open Nightfall Cortex and type /sessions")
     expect(promptRequests).toBe(0)
   } finally {
     process.stdout.write = originalWrite
@@ -454,7 +454,7 @@ test("session title generated while an untitled session is loading remains visib
 
     const generated = titles.lastIndexOf("SR | Generated title")
     expect(generated).toBeGreaterThan(-1)
-    expect(titles.slice(generated + 1)).not.toContain("Nightfall Relay")
+    expect(titles.slice(generated + 1)).not.toContain("Nightfall Cortex")
     setup.renderer.destroy()
     await task
   } finally {

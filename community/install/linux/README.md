@@ -1,10 +1,10 @@
 # Linux release installer
 
-These instructions cover the **experimental Nightfall Relay 1.1.28** desktop release.
+These instructions cover the **experimental Nightfall Cortex 1.1.29** desktop release.
 
-1. [Download Nightfall Relay 1.1.28 for Linux](https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
+1. [Download Nightfall Cortex 1.1.29 for Linux](https://github.com/clivendon/Nightfall-Cortex/releases/download/nightfall-v1.1.29/Nightfall-Cortex-Linux-x64.tar.gz). Choose **Extract Here** in your file manager.
 2. Open the folder containing **install.sh**. Right-click in the folder, open a terminal there and run `bash install.sh` as your regular user.
-3. Open **Nightfall Relay** in your application menu. Follow the [first message guide](https://github.com/clivendon/Nightfall-Relay#send-your-first-message).
+3. Open **Nightfall Cortex** in your application menu. Follow the [first message guide](https://github.com/clivendon/Nightfall-Cortex#send-your-first-message).
 
 You need x86-64 Linux with glibc, Bash and Python 3.8 or later. The optional voice setup has [additional requirements](../../voice/docs/install.md).
 
@@ -16,15 +16,15 @@ You need x86-64 Linux with glibc, Bash and Python 3.8 or later. The optional voi
 | `--rollback` | Switch to the previous verified release. |
 | `--uninstall` | Remove managed package files and launch links. Keep chats, preferences and separate voice data. |
 
-For optional connections, open **Nightfall Relay Connect** in the application menu. Choose **1** for [Android pairing](../../PHONE.md). Finish active work first. You must confirm before the remote tunnel starts. Keep the QR code private. Closing this window leaves the tunnel running.
+For optional connections, open **Nightfall Cortex Connect** in the application menu. Choose **1** for [Android pairing](../../PHONE.md). Finish active work first. You must confirm before the remote tunnel starts. Keep the QR code private. Closing this window leaves the tunnel running.
 
-Choose **2** for Gmail, **3** for Calendar, **4** for Drive or **5** for all three. Follow [Google setup](../../integrations/README.md) to create your own OAuth client. Choose **6** to check local settings. Press Enter at the menu to leave without changes. After setup, open `/mcps` inside Nightfall Relay to connect and sign in.
+Choose **2** for Gmail, **3** for Calendar, **4** for Drive or **5** for all three. Follow [Google setup](../../integrations/README.md) to create your own OAuth client. Choose **6** to check local settings. Press Enter at the menu to leave without changes. After setup, open `/mcps` inside Nightfall Cortex to connect and sign in.
 
 ## Control the server from the tray
 
-Open **Nightfall Relay Tray** from the application menu. Right-click its icon beside the clock. Opening the tray checks the server without starting it.
+Open **Nightfall Cortex Tray** from the application menu. Right-click its icon beside the clock. Opening the tray checks the server without starting it.
 
-- **Open Nightfall Relay** opens the terminal or tries to bring an existing Konsole window forward.
+- **Open Nightfall Cortex** opens the terminal or tries to bring an existing Konsole window forward.
 - **Start server** can restore remote access if you enabled it earlier. Review the prompt before confirming.
 - **Stop server** disconnects phones. Finish your tasks and approvals, close the chat window, then confirm. Saved chats and pairings stay on the PC.
 - **Quit tray** closes the icon and leaves the server as it is. The tray does not start automatically at login.

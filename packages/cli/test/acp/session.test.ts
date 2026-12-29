@@ -24,19 +24,19 @@ describe("acp session lifecycle over the wire", () => {
         sessionCapabilities: { additionalDirectories: {}, close: {}, delete: {}, fork: {}, list: {}, resume: {} },
         _meta: { "opencode/child-session-updates": true },
       },
-      agentInfo: { name: "Nightfall Relay" },
+      agentInfo: { name: "Nightfall Cortex" },
       _meta: { steering: { supported: true } },
     })
     expect(plain.authMethods).toEqual([
-      { id: "opencode-login", name: "Login with Nightfall Relay", description: "Run `larpcode auth login` in the terminal" },
+      { id: "opencode-login", name: "Login with Nightfall Cortex", description: "Run `larpcode auth login` in the terminal" },
     ])
     expect(terminal.authMethods?.[0]?._meta).toEqual({
-      "terminal-auth": { command: "larpcode", args: ["auth", "login"], label: "Nightfall Relay Login" },
+      "terminal-auth": { command: "larpcode", args: ["auth", "login"], label: "Nightfall Cortex Login" },
     })
     expect(standard.authMethods).toEqual([
       {
         id: "opencode-login",
-        name: "Login with Nightfall Relay",
+        name: "Login with Nightfall Cortex",
         description: "Run `larpcode auth login` in the terminal",
         type: "terminal",
         args: ["--login"],

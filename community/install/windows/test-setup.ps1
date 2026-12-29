@@ -83,11 +83,11 @@ try {
     $null = [IO.Directory]::CreateDirectory($desktop)
     $legacy = Shortcut-Paths $programs $desktop $LegacyName
     $current = Shortcut-Paths $programs $desktop $Name
-    Assert ($current.Start -eq (Join-Path $programs 'Nightfall Relay.lnk'))
-    Assert ($current.Connect -eq (Join-Path $programs 'Nightfall Relay Connect.lnk'))
-    Assert ($current.Remove -eq (Join-Path $programs 'Uninstall Nightfall Relay.lnk'))
-    Assert ($current.Icon -eq (Join-Path $desktop 'Nightfall Relay.lnk'))
-    Assert ($current.Tray -eq (Join-Path $programs 'Nightfall Relay Tray.lnk'))
+    Assert ($current.Start -eq (Join-Path $programs 'Nightfall Cortex.lnk'))
+    Assert ($current.Connect -eq (Join-Path $programs 'Nightfall Cortex Connect.lnk'))
+    Assert ($current.Remove -eq (Join-Path $programs 'Uninstall Nightfall Cortex.lnk'))
+    Assert ($current.Icon -eq (Join-Path $desktop 'Nightfall Cortex.lnk'))
+    Assert ($current.Tray -eq (Join-Path $programs 'Nightfall Cortex Tray.lnk'))
     Assert (!$legacy.Tray)
     Assert ($LegacyName -eq 'LarpCode Community')
     Assert ($Exe -eq 'larpcode-community.exe')
@@ -126,9 +126,15 @@ try {
     $item.TargetPath = 'powershell.exe'
     $item.Arguments = Tray-Arguments $first
     $item.Save()
-    $groups = @($legacy, $previous, $sable)
+    $relay = Shortcut-Paths $programs $desktop $RelayName
+    $item = $shell.CreateShortcut($relay.Tray)
+    $item.Description = 'Nightfall Relay per-user installer v1'
+    $item.TargetPath = 'powershell.exe'
+    $item.Arguments = Tray-Arguments $first
+    $item.Save()
+    $groups = @($legacy, $previous, $sable, $relay)
     $old = @(Owned-Links $shell $groups 'powershell.exe' $builds -Legacy)
-    Assert ($old.Count -eq 6)
+    Assert ($old.Count -eq 7)
     # A conflict at a new name must block replacement and keep the old links.
     $blocked = $shell.CreateShortcut($current.Start)
     $blocked.Description = 'Unrelated'
@@ -151,7 +157,10 @@ try {
     $tray.Arguments = Tray-Arguments $second
     Assert (![IO.File]::Exists($previous.Icon))
     Assert (![IO.File]::Exists($sable.Tray))
-    Assert ($shell.CreateShortcut($current.Start).IconLocation -eq ((Join-Path $second 'app\sable-relay.ico') + ',0'))
+    Assert (![IO.File]::Exists($relay.Tray))
+    foreach ($path in $newPaths) {
+        Assert ($shell.CreateShortcut($path).IconLocation -eq ((Join-Path $second 'app\sable-relay.ico') + ',0'))
+    }
     Assert ([IO.File]::Exists($legacy.Connect))
     Assert (@(Owned-Links $shell $legacy 'powershell.exe' $builds -Legacy).Count -eq 0)
     foreach ($path in @($legacy.Start,$legacy.Remove,$legacy.Icon)) {

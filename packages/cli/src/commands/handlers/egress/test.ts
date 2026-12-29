@@ -8,7 +8,7 @@ import { attempt, discover, fetchJson, isEgressState, renderState, write, writeD
 
 const handler = Effect.fn("cli.egress.test")(function* () {
   const target = yield* discover()
-  if (!target) return yield* Effect.fail(new Error("No Nightfall Relay server is running. Start Nightfall Relay first."))
+  if (!target) return yield* Effect.fail(new Error("No Nightfall Cortex server is running. Start Nightfall Cortex first."))
   const { status, body } = yield* attempt(() =>
     fetchJson(target, "/_larpcode/egress/test", { method: "POST", timeoutMs: 60_000 }),
   )

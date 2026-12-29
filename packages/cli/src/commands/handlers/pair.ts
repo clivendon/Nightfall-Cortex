@@ -36,7 +36,7 @@ export default Runtime.handler(
     process.stdout.write(
       [
         "",
-        phone ? "  On Android, open Nightfall Relay and tap Scan pairing QR." : "  Open a link to connect.",
+        phone ? "  On Android, open Nightfall Cortex and tap Scan pairing QR." : "  Open a link to connect.",
         ...(phone ? ["  To use a browser instead, scan with your camera. Each code works once."] : []),
         `  Keep it private. The first use pairs a device. The code expires in ${minutes} minutes.`,
         "",
@@ -79,7 +79,7 @@ export default Runtime.handler(
 )
 
 export const remoteWarning = [
-  "The HTTPS tunnel exposes your Nightfall Relay server to the internet.",
+  "The HTTPS tunnel exposes your Nightfall Cortex server to the internet.",
   "Anyone with the unused link can pair and control the server. Keep the QR code private.",
   "Enabling the tunnel restarts the service. It stays enabled until you turn it off.",
   `To disconnect, run ${command} service unset remote`,

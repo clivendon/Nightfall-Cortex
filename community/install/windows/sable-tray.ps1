@@ -29,7 +29,7 @@ function New-SableCommand([string]$Exe, [ValidateSet('status','start','stop')] [
 
 function Set-SableStatus($UI, [string]$Status) {
     $UI.Status.Text = "Server: $Status"
-    $UI.Icon.Text = "Nightfall Relay - Server: $Status"
+    $UI.Icon.Text = "Nightfall Cortex - Server: $Status"
     $free = !$UI.Work -and !$UI.Dialog
     $UI.Refresh.Enabled = $free
     $UI.Start.Enabled = $free -and $Status -eq 'Not detected'
@@ -38,7 +38,7 @@ function Set-SableStatus($UI, [string]$Status) {
 }
 
 function Show-SableNote($UI, [string]$Message) {
-    $UI.Icon.ShowBalloonTip(5000, 'Nightfall Relay', $Message, [Windows.Forms.ToolTipIcon]::Info)
+    $UI.Icon.ShowBalloonTip(5000, 'Nightfall Cortex', $Message, [Windows.Forms.ToolTipIcon]::Info)
 }
 
 function Start-SableCommand($UI, [ValidateSet('status','start','stop')] [string]$Action) {
@@ -114,7 +114,7 @@ function Update-SableTray($UI) {
     Set-SableStatus $UI $status
     if ($pending) { Show-SableNote $UI 'Server status changed or is unavailable. No action taken.' }
     if ($UI.Expected) {
-        if ($UI.Expected -ne $status) { Show-SableNote $UI 'Could not confirm the change. Refresh status and check Nightfall Relay.' }
+        if ($UI.Expected -ne $status) { Show-SableNote $UI 'Could not confirm the change. Refresh status and check Nightfall Cortex.' }
         elseif ($status -eq 'Running') { Show-SableNote $UI 'Server is running.' }
         else { Show-SableNote $UI 'Server stopped.' }
         $UI.Expected = $null
@@ -130,7 +130,7 @@ function Confirm-SableChange($UI, [ValidateSet('start','stop')] [string]$Action)
     }
     $UI.Dialog = $true
     try {
-        $answer = [Windows.Forms.MessageBox]::Show($question, 'Nightfall Relay', 'YesNo', 'Warning', 'Button2')
+        $answer = [Windows.Forms.MessageBox]::Show($question, 'Nightfall Cortex', 'YesNo', 'Warning', 'Button2')
     } finally { $UI.Dialog = $false }
     if ($answer -eq 'Yes') {
         $UI.Pending = $Action
@@ -143,7 +143,7 @@ function Open-SableWindow($UI) {
     try {
         Start-Process -FilePath $UI.Exe -WindowStyle Normal -WorkingDirectory ([Environment]::GetFolderPath('UserProfile'))
         if (!$UI.Work) { $UI.Timer.Interval = 4000 }
-    } catch { Show-SableNote $UI 'Could not open Nightfall Relay. Check the installed files.' }
+    } catch { Show-SableNote $UI 'Could not open Nightfall Cortex. Check the installed files.' }
 }
 
 function Show-SableTray {
@@ -156,7 +156,7 @@ function Show-SableTray {
     try {
         try { $held = $gate.WaitOne(0) } catch [Threading.AbandonedMutexException] { $held = $true }
         if (!$held) {
-            [void][Windows.Forms.MessageBox]::Show('Nightfall Relay Tray is already running. Look beside the clock or in hidden icons.', 'Nightfall Relay')
+            [void][Windows.Forms.MessageBox]::Show('Nightfall Cortex Tray is already running. Look beside the clock or in hidden icons.', 'Nightfall Cortex')
             return
         }
         [Windows.Forms.Application]::EnableVisualStyles()
@@ -170,7 +170,7 @@ function Show-SableTray {
         $ui.Status.Enabled = $false
         $ui.Refresh = $ui.Menu.Items.Add('Refresh status')
         [void]$ui.Menu.Items.Add([Windows.Forms.ToolStripSeparator]::new())
-        $ui.Open = $ui.Menu.Items.Add('Open Nightfall Relay')
+        $ui.Open = $ui.Menu.Items.Add('Open Nightfall Cortex')
         $ui.Start = $ui.Menu.Items.Add('Start server...')
         $ui.Stop = $ui.Menu.Items.Add('Stop server...')
         [void]$ui.Menu.Items.Add([Windows.Forms.ToolStripSeparator]::new())
@@ -189,7 +189,7 @@ function Show-SableTray {
         $ui.Timer.Start()
         [Windows.Forms.Application]::Run()
     } catch {
-        [void][Windows.Forms.MessageBox]::Show('Nightfall Relay Tray could not start. Check the installed files or open Nightfall Relay from Start.', 'Nightfall Relay')
+        [void][Windows.Forms.MessageBox]::Show('Nightfall Cortex Tray could not start. Check the installed files or open Nightfall Cortex from Start.', 'Nightfall Cortex')
     } finally {
         if ($ui.Timer) { $ui.Timer.Stop(); $ui.Timer.Dispose() }
         if ($ui.Icon) { $ui.Icon.Visible = $false; $ui.Icon.Dispose() }

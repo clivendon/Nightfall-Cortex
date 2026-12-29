@@ -1,4 +1,4 @@
-"""Voice commands for Nightfall Relay. Only spoken user input enters the decision parser."""
+"""Voice commands for Nightfall Cortex. Only spoken user input enters the decision parser."""
 import json,os,queue,re,secrets,threading,time
 from dataclasses import dataclass
 import larp_link as link
@@ -6,7 +6,7 @@ import pengvin_report,rgb_control
 import standby
 import voice_result as result
 
-LEARN='In Nightfall Relay, press F nine and choose Train my voice to enable voice actions.'
+LEARN='In Nightfall Cortex, press F nine and choose Train my voice to enable voice actions.'
 WORDS='zero one two three four five six seven eight nine'.split()
 NAME=r"(?:nightfall(?: relay)?|sable(?: relay)?|larp\s*code|lark\s*code|lar\s*code|larp\s*coat|larp\s*co|l a r p code)"
 SECRET=re.compile(r'(?i)\b(?:password|passphrase|private key|secret key|api[_ -]?key|access[_ -]?token|authorization|bearer|session cookie)\b|(?:sk-|ghp_)[a-z0-9_-]{12,}|[a-z0-9+/_=-]{48,}')
@@ -54,7 +54,7 @@ def summary(t):
                     text=prior
                     break
     if not text:return 'There’s no text answer yet.'
-    if SECRET.search(text):return 'The reply may include private details. Check the Nightfall Relay tab.'
+    if SECRET.search(text):return 'The reply may include private details. Check the Nightfall Cortex tab.'
     return result.overview(text)
 
 def activity(t):

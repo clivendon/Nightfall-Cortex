@@ -1,4 +1,4 @@
-// Nightfall Relay on a 110x14 grid. 1 = shadow, 2 = Nightfall, 3 = Relay.
+// Nightfall Cortex on a 110x14 grid. 1 = shadow, 2 = Nightfall, 3 = Relay.
 export const PIN_BOARD_COLS = 110
 
 export const PIN_BOARD_ROWS = 14

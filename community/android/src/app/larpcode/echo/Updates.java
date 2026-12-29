@@ -22,7 +22,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class Updates {
     private static final String REPO="clivendon/Nightfall-Relay";
     private static final String API="https://api.github.com/repos/"+REPO+"/releases?per_page=30";
-    private static final String TAG="sable-android-v", APK="Sable-Relay.apk";
+    private static final String TAG="sable-android-v", APK="Nightfall-Cortex.apk";
     private static final int MAX_APK=32*1024*1024;
     private static final int SIGNING=Build.VERSION.SDK_INT>=28?
         PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
@@ -77,7 +77,7 @@ final class Updates {
             JSONArray assets=release.getJSONArray("assets");
             for(int j=0;j<assets.length();j++){
                 JSONObject asset=assets.getJSONObject(j);
-                if((!APK.equals(asset.getString("name")) && !"Nightfall-Relay.apk".equals(asset.getString("name"))) || !"uploaded".equals(asset.getString("state")))continue;
+                if((!"Sable-Relay.apk".equals(asset.getString("name")) && !APK.equals(asset.getString("name")) && !"Nightfall-Relay.apk".equals(asset.getString("name"))) || !"uploaded".equals(asset.getString("state")))continue;
                 found=true;
                 if(newer(v,best==null?current:best.version))
                     best=new Release(v,release.getBoolean("prerelease"),asset);
@@ -157,13 +157,13 @@ final class Updates {
         run(activity,"Checking GitHub for Android updates…",()->{
             String current=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
             Release update=latest(current);
-            if(update==null)return ()->notice(activity,"Nightfall Relay "+current+" is up to date.");
+            if(update==null)return ()->notice(activity,"Nightfall Cortex "+current+" is up to date.");
             return ()->offer(activity,current,update);
         },"Couldn’t check GitHub releases. Check your connection and try again later.");
     }
     private static void offer(Activity activity,String current,Release update) {
         String label=update.version+(update.experimental?" (Experimental)":"");
-        new AlertDialog.Builder(activity).setTitle("Nightfall Relay "+label)
+        new AlertDialog.Builder(activity).setTitle("Nightfall Cortex "+label)
             .setMessage("Installed version "+current+". Download the update from GitHub? Android will ask before installing.")
             .setNegativeButton("Cancel",null)
             .setPositiveButton("Download",(d,w)->run(activity,"Downloading and verifying "+label+"…",()->{
@@ -174,7 +174,7 @@ final class Updates {
     }
     private static void install(Activity activity,String label) {
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Install "+label+"?")
-            .setMessage("The download and signing certificate match. If Android asks, allow installs from Nightfall Relay, then return and tap Install again.")
+            .setMessage("The download and signing certificate match. If Android asks, allow installs from Nightfall Cortex, then return and tap Install again.")
             .setNegativeButton("Cancel",null).setPositiveButton("Install",null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             try {
@@ -198,7 +198,7 @@ final class Updates {
         });
     }
     private static void notice(Activity activity,String message) {
-        new AlertDialog.Builder(activity).setTitle("Nightfall Relay updates").setMessage(message)
+        new AlertDialog.Builder(activity).setTitle("Nightfall Cortex updates").setMessage(message)
             .setPositiveButton("OK",null).show();
     }
     private static void run(Activity activity,String message,Callable<Runnable> task,String failure) {

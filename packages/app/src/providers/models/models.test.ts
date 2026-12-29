@@ -39,7 +39,7 @@ test("groups free models apart from their paid twin", () => {
   ])
 })
 
-test("isFreeModel includes the Nightfall Relay provider but not paid or third-party models", () => {
+test("isFreeModel includes the Nightfall Cortex provider but not paid or third-party models", () => {
   expect(isFreeModel({ provider: { id: "larpcode" }, cost: { input: 0 } })).toBe(true)
   expect(isFreeModel({ provider: { id: "larpcode" } })).toBe(true)
   expect(isFreeModel({ provider: { id: "larpcode" }, cost: { input: 1 } })).toBe(false)

@@ -1,4 +1,4 @@
-"""Local voice assistant. Explicit device selection, local inference and an optional Nightfall Relay bridge."""
+"""Local voice assistant. Explicit device selection, local inference and an optional Nightfall Cortex bridge."""
 import contextlib, collections, http.client, json, math, os, re, select, shutil
 import subprocess as sp, threading, time
 from pathlib import Path
@@ -237,7 +237,7 @@ class Listener:
                 self.post('matching')
                 try:accepted=speaker_match.verify(pcm,confirming=checking,wake=wake_audio)
                 except Exception:
-                    self.post('note','Voice match unavailable. Press F9 in Nightfall Relay to check voice settings.')
+                    self.post('note','Voice match unavailable. Press F9 in Nightfall Cortex to check voice settings.')
                     return
                 if self.stop.is_set():return
                 if not accepted:
@@ -293,7 +293,7 @@ class Listener:
             if self.voice:
                 from larp_link import Problem
                 self.voice.cancel()
-                reply=str(exc) if isinstance(exc,Problem) else 'I couldn’t confirm that request. Check the Nightfall Relay tab before trying again.'
+                reply=str(exc) if isinstance(exc,Problem) else 'I couldn’t confirm that request. Check the Nightfall Cortex tab before trying again.'
                 self.post('reply',q,reply)
                 return self.speaker.say(reply,self.stop,self.post) if self.speaker else False
             self.post('note','Local model unavailable or busy. Try again shortly.');return

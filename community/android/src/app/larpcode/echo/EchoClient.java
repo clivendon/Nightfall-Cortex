@@ -982,7 +982,7 @@ public final class EchoClient {
         return "/api/session/" + id;
     }
 
-    private static IOException invalid() { return new IOException("Unexpected reply from Nightfall Relay. Check the PC and link."); }
+    private static IOException invalid() { return new IOException("Unexpected reply from Nightfall Cortex. Check the PC and link."); }
     private static IOException changed() { return new IOException("That request changed. Refresh and review it again."); }
 
     private static JSONObject object(JSONObject item, String key) throws IOException {
@@ -1082,7 +1082,7 @@ public final class EchoClient {
                 }
                 throw new Notice("Your sign-in expired. " + REPAIR);
             }
-            if (status >= 300 && status < 400) throw new Notice("Nightfall Relay refused a redirect. " + REPAIR);
+            if (status >= 300 && status < 400) throw new Notice("Nightfall Cortex refused a redirect. " + REPAIR);
             if ((status == 404 || (status >= 500 && status < 600)) && path.endsWith("/permission"))
                 throw new UnavailableList();
             if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
@@ -1093,7 +1093,7 @@ public final class EchoClient {
             if (status == 204 && (path.endsWith("/reply") || path.endsWith("/model"))) return new JSONObject();
             if (status >= 500 && status < 600 && path.equals("/api/session/active"))
                 throw new IOException("Activity unavailable.");
-            if (status != 200) throw new Notice("Nightfall Relay returned HTTP " + status + ". Check the PC and refresh.");
+            if (status != 200) throw new Notice("Nightfall Cortex returned HTTP " + status + ". Check the PC and refresh.");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             try (InputStream in = conn.getInputStream()) {
                 byte[] chunk = new byte[8192];
@@ -1111,7 +1111,7 @@ public final class EchoClient {
         } catch (JSONException e) {
             throw invalid();
         } catch (IOException | RuntimeException e) {
-            throw new IOException(body == null ? "Can't reach Nightfall Relay. Check the PC and its remote connection."
+            throw new IOException(body == null ? "Can't reach Nightfall Cortex. Check the PC and its remote connection."
                     : "Connection lost. Refresh the chat before trying again.");
         } finally {
             if (conn != null) conn.disconnect();

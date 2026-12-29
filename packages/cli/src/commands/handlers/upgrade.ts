@@ -12,7 +12,7 @@ export default Runtime.handler(
   Effect.fn("cli.upgrade")(
     function* (input) {
       if (OPENCODE_CHANNEL === "community") {
-        log.info("Install the latest Nightfall Relay package from https://github.com/clivendon/Nightfall-Relay#start-here")
+        log.info("Install the latest Nightfall Cortex package from https://github.com/clivendon/Nightfall-Cortex#start-here")
         return
       }
       // The update feed and installer are external fetches: use the running
@@ -27,14 +27,14 @@ export default Runtime.handler(
       if (!method)
         return yield* Effect.fail(
           (yield* updater.managed(Option.getOrUndefined(input.target))) ??
-            new Error("Could not detect the installation method. Pass --method to choose how to upgrade Nightfall Relay."),
+            new Error("Could not detect the installation method. Pass --method to choose how to upgrade Nightfall Cortex."),
         )
 
       log.info(`Using method: ${method}`)
       const target = Option.getOrUndefined(input.target) ?? (yield* updater.latest(method))
       const version = target.trim().replace(/^v/, "")
       if (version === OPENCODE_VERSION) {
-        log.warn(`Nightfall Relay upgrade skipped: ${version} is already installed`)
+        log.warn(`Nightfall Cortex upgrade skipped: ${version} is already installed`)
         outro("Done")
         return
       }

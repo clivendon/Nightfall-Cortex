@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 /** Native phone companion. Only the PC runs tools and models. */
 public final class MainActivity extends Activity {
     private static final int BG=0xff0a0a0a, SURFACE=0xff1e1e1e, INK=0xffeeeeee, SOFT=0xffaaaaaa,
-        MINT=0xff7fd88f, ACCENT=0xfffab283, AMBER=0xffe5c07b;
+        MINT=0xff7fd88f, ACCENT=0xff36f575, AMBER=0xffe5c07b;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Runnable refresh = this::refresh;
@@ -194,7 +194,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Follow PC",(d,w)->{
                 if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
                 following=true;if(archivedList){home();return;}if(current!=null)input.clearFocus();
-                if(pc==null || pc.session.isEmpty())hint("Open a chat in Nightfall Relay on the PC.");
+                if(pc==null || pc.session.isEmpty())hint("Open a chat in Nightfall Cortex on the PC.");
                 main.post(()->{pcSoon(0);});
             }).create();
         protect(panel.getWindow());
@@ -534,6 +534,7 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         readNew=getPreferences(0).getBoolean("readNew",false);
         quiet=getPreferences(0).getBoolean("quiet",false);
+        if(Build.VERSION.SDK_INT<31)getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         api=new EchoClient(getApplicationContext());
         voice=new Voice(this, api, transcript->{
@@ -585,7 +586,7 @@ public final class MainActivity extends Activity {
         if(api.paired()){
             if(current!=null)bar.addView(button("Chats",SURFACE,this::leaveChat));
             bar.addView(button("PC",BG,this::openPC));
-            Button more=button("•••",BG,()->{});more.setContentDescription("Nightfall Relay settings");more.setOnClickListener(this::menu);bar.addView(more);
+            Button more=button("•••",BG,()->{});more.setContentDescription("Nightfall Cortex settings");more.setOnClickListener(this::menu);bar.addView(more);
         }
         root.addView(bar);
         status=text("",12,SOFT,false);pad(status,16,5);root.addView(status);
@@ -631,7 +632,7 @@ public final class MainActivity extends Activity {
         });
         try {
             String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-            menu.getMenu().add("Nightfall Relay v"+version+" · Experimental").setEnabled(false);
+            menu.getMenu().add("Nightfall Cortex v"+version+" · Experimental").setEnabled(false);
         } catch (PackageManager.NameNotFoundException ignored) {}
         menu.show();
     }
@@ -647,7 +648,7 @@ public final class MainActivity extends Activity {
         body.addView(gap(26));
         LinearLayout help=line(false);help.setBackground(bg(SURFACE,15));pad(help,17,16);
         help.addView(text("01   On your PC",14,ACCENT,true));help.addView(gap(7));
-        help.addView(text("Open Nightfall Relay’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
+        help.addView(text("Open Nightfall Cortex’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
         help.addView(gap(16));help.addView(text("02   On this phone",14,ACCENT,true));help.addView(gap(7));
         help.addView(text("Scan here within five minutes. Each code works once.",14,INK,false));
         body.addView(help);body.addView(gap(22));body.addView(button("Scan pairing QR",MINT,()->permission(true)),-1,-2);
@@ -667,9 +668,9 @@ public final class MainActivity extends Activity {
         if(!visible||confirming||api.paired())return;
         try {
             String host=EchoClient.pairingUri(raw).getAuthority();
-            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Nightfall Relay server.")
+            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Nightfall Cortex server.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->pair(raw)).show();
-        }catch(IOException e){state("Use a fresh Nightfall Relay HTTPS pairing QR.",AMBER);}
+        }catch(IOException e){state("Use a fresh Nightfall Cortex HTTPS pairing QR.",AMBER);}
     }
     private void pair(String raw) {
         if(confirming || api.paired())return;
@@ -723,7 +724,7 @@ public final class MainActivity extends Activity {
         for(EchoClient.Chat c:items)key.append(c.id).append(c.title).append(c.updated).append(c.destination()).append(c.directory);
         if(key.toString().equals(lastRendered))return;
         lastRendered=key.toString();feed.removeAllViews();
-        if(items.isEmpty())feed.addView(text(archivedList?"No archived chats.":"Start a chat in Nightfall Relay on the PC. It will appear here.",15,SOFT,false));
+        if(items.isEmpty())feed.addView(text(archivedList?"No archived chats.":"Start a chat in Nightfall Cortex on the PC. It will appear here.",15,SOFT,false));
         for(EchoClient.Chat c:items) {
             LinearLayout row=line(false);pad(row,15,13);row.setBackground(bg(SURFACE,3));
             TextView title=text(c.title,16,INK,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -1084,11 +1085,11 @@ public final class MainActivity extends Activity {
     private void queueDraft() {
         if(current==null || sending || creating || !visible)return;
         final String draft=input.getText().toString().trim();
-        if(draft.isEmpty()){hint("Type or dictate a Nightfall Relay improvement first.");return;}
+        if(draft.isEmpty()){hint("Type or dictate a Nightfall Cortex improvement first.");return;}
         if(draft.codePointCount(0,draft.length())>1500){hint("Keep project requests under 1,501 characters.");return;}
         final int token=screen;
         new AlertDialog.Builder(this).setTitle("Send to Swarm?")
-            .setMessage("Queue this draft for the Nightfall Relay project on your PC. The project team, including Codex when active, can read it. Leave out secrets. Your other chat messages stay separate.")
+            .setMessage("Queue this draft for the Nightfall Cortex project on your PC. The project team, including Codex when active, can read it. Leave out secrets. Your other chat messages stay separate.")
             .setNegativeButton("Cancel",null).setPositiveButton("Queue",(d,w)->{
                 if(screen!=token || current==null || !draft.equals(input.getText().toString().trim()))return;
                 if(!draft.equals(queueText)){queueId=UUID.randomUUID().toString();queueText=draft;}

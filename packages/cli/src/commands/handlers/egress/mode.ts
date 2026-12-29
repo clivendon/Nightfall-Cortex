@@ -36,7 +36,7 @@ const handler = Effect.fn("cli.egress.mode")(function* (
         lines.push(`  or switch      larpcode egress mode direct`)
       }
     }
-    lines.push("", "Saved. Start Nightfall Relay or run `larpcode serve` to apply the selected mode.")
+    lines.push("", "Saved. Start Nightfall Cortex or run `larpcode serve` to apply the selected mode.")
     write(lines.join(EOL))
     return
   }

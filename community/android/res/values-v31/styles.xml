@@ -1,0 +1,6 @@
+<resources>
+    <style name="Echo.Launch" parent="Echo">
+        <item name="android:windowSplashScreenBackground">#0A0A0A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nr_launcher</item>
+    </style>
+</resources>

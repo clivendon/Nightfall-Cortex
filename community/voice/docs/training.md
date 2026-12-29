@@ -6,7 +6,7 @@ On **Windows**, wait for **Listening**, read the line and choose whether to retr
 
 On **Linux**, the optional voice setup can also learn to recognize your voice. The remaining steps on this page are for Linux.
 
-Choose **Train my voice** in the Nightfall Relay voice menu. Use the microphone and distance you normally use. Turn down nearby speakers and wait until **Listening** appears before reading each prompt. Press **Enter** for the next line.
+Choose **Train my voice** in the Nightfall Cortex voice menu. Use the microphone and distance you normally use. Turn down nearby speakers and wait until **Listening** appears before reading each prompt. Press **Enter** for the next line.
 
 - **Lines 1–3** establish the original voice reference. You can press **S** to save as soon as you finish these three.
 - **Lines 4–20** add examples of short requests, conversation and numbers. If a line is too quiet, too loud or too different from the reference, try it again. A longer prompt may appear.

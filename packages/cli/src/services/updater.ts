@@ -49,13 +49,13 @@ declare const LARPCODE_CLI_DISTRIBUTION: string | undefined
 const standaloneDistribution = typeof LARPCODE_CLI_DISTRIBUTION === "string"
 const desktopDistribution =
   OPENCODE_CHANNEL === "community" || typeof LARPCODE_DESKTOP_DISTRIBUTION === "string" || standaloneDistribution
-const installerUrl = "https://github.com/clivendon/Nightfall-Relay#start-here"
+const installerUrl = "https://github.com/clivendon/Nightfall-Cortex#start-here"
 const desktopUpdate = () =>
   new UpgradeError({
-    title: "Update Nightfall Relay",
-    detail: "Finish active tasks, then download and run the Nightfall Relay installer for your computer.",
+    title: "Update Nightfall Cortex",
+    detail: "Finish active tasks, then download and run the Nightfall Cortex installer for your computer.",
     command: installerUrl,
-    retry: "After installation, reopen Nightfall Relay.",
+    retry: "After installation, reopen Nightfall Cortex.",
   })
 
 const decodeVpPackages = Schema.decodeUnknownOption(
@@ -65,7 +65,7 @@ const decodeManifestVersion = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
 )
 const installNames: Record<Method, string> = {
-  curl: "The Nightfall Relay installer",
+  curl: "The Nightfall Cortex installer",
   npm: "npm",
   pnpm: "pnpm",
   bun: "Bun",
@@ -73,7 +73,7 @@ const installNames: Record<Method, string> = {
   vp: "Vite+",
   brew: "Homebrew",
   winget: "WinGet",
-  standalone: "The Nightfall Relay CLI installer",
+  standalone: "The Nightfall Cortex CLI installer",
 }
 
 const wingetPackage = "Anomaly.OpenCode"
@@ -660,7 +660,7 @@ const make = Effect.gen(function* () {
       yield* Effect.logInfo("update check done", { action: "up-to-date" })
       return undefined
     }
-    yield* Effect.logInfo("Nightfall Relay update available", { current, latest: version, action: next })
+    yield* Effect.logInfo("Nightfall Cortex update available", { current, latest: version, action: next })
     return { policy, version }
   })
 
@@ -673,7 +673,7 @@ const make = Effect.gen(function* () {
     const current = yield* Ref.get(installedVersion)
     yield* upgrade(detected, version)
     yield* Ref.set(installedVersion, version)
-    yield* Effect.logInfo("updated Nightfall Relay", { from: current, to: version, method: detected })
+    yield* Effect.logInfo("updated Nightfall Cortex", { from: current, to: version, method: detected })
     return true
   })
 
@@ -694,12 +694,12 @@ const make = Effect.gen(function* () {
     if (desktopDistribution)
       return {
         type: "unavailable" as const,
-        message: `Download the Nightfall Relay installer for your computer from ${installerUrl}`,
+        message: `Download the Nightfall Cortex installer for your computer from ${installerUrl}`,
       }
     if (OPENCODE_LOCAL)
       return {
         type: "unavailable" as const,
-        message: "This build runs from a source checkout. Use an installed Nightfall Relay release to check for updates.",
+        message: "This build runs from a source checkout. Use an installed Nightfall Cortex release to check for updates.",
       }
     const detected = yield* method()
     if (!detected && installedOwner) {

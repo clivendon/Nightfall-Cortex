@@ -22,7 +22,7 @@ import {
   untrack,
 } from "solid-js"
 
-const stages = ["Keeping your session safe", "Starting the new background service", "Loading Nightfall Relay"] as const
+const stages = ["Keeping your session safe", "Starting the new background service", "Loading Nightfall Cortex"] as const
 const stageFloor = 480
 const transitionDuration = 420
 const completionHold = 650
@@ -327,7 +327,7 @@ function UpdateFooter(props: {
   const statusSweep = createSweep()
   const runningHeader = () =>
     phrase(
-      ["Nightfall Relay", colors.muted, true],
+      ["Nightfall Cortex", colors.muted, true],
       ["is updating", colors.muted],
       ...(props.from
         ? ([
@@ -339,11 +339,11 @@ function UpdateFooter(props: {
       [OPENCODE_VERSION, colors.accent],
     )
   const completedHeader = phrase(
-    ["Nightfall Relay", colors.muted, true],
+    ["Nightfall Cortex", colors.muted, true],
     ["updated to", colors.muted],
     [OPENCODE_VERSION, colors.accent],
   )
-  const pausedHeader = phrase(["Nightfall Relay", colors.muted, true], ["update paused", colors.muted])
+  const pausedHeader = phrase(["Nightfall Cortex", colors.muted, true], ["update paused", colors.muted])
   const outcomeStatus = () =>
     props.outcome() === "success"
       ? [...styled("✓", colors.success), ...styled(" Ready", colors.text)]

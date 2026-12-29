@@ -24,7 +24,7 @@ final class Markdown {
     private static final Pattern BLOCK = Pattern.compile("^ {0,3}(?:(```++)[^`]*+|(~~~++)(?s:.*+))$");
     private static final Pattern CELL_RULE = Pattern.compile(":?-{3,}:?");
     private static final int MAX_MARKS = 1200;
-    private static final int ACCENT = 0xfffab283, CODE = 0xffa6e7b2, LINK = 0xff91caff;
+    private static final int ACCENT = 0xff36f575, CODE = 0xffa6e7b2, LINK = 0xff91caff;
     private final StringBuilder out = new StringBuilder();
     private final List<Mark> marks = new ArrayList<>();
 
@@ -84,7 +84,7 @@ final class Markdown {
                     break;
                 case BOLD:
                     span(styled, m, new StyleSpan(Typeface.BOLD));
-                    span(styled, m, new ForegroundColorSpan(0xffffd4a8));
+                    span(styled, m, new ForegroundColorSpan(0xffb4ffcc));
                     break;
                 case ITALIC: span(styled, m, new StyleSpan(Typeface.ITALIC)); break;
                 case CODE:

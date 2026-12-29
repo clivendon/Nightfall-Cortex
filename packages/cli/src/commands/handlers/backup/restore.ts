@@ -59,7 +59,7 @@ const handler = Effect.fn("cli.backup.restore")(function* (
   }
   const restored = body.restored
   const lines = [
-    "Nightfall Relay backup restored",
+    "Nightfall Cortex backup restored",
     `  settings    egress=${restored?.settings?.egress ?? "direct"} keys=${restored?.settings?.keys ?? 0}`,
     `  auto jb     enabled=${restored?.autoJb?.enabled === true ? "yes" : "no"} sets=${restored?.autoJb?.presets ?? 0} local=${restored?.autoJb?.localFiles ?? 0}`,
   ]

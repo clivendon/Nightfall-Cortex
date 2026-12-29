@@ -1,0 +1,10 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape><solid android:color="#0A0A0A"/></shape>
+    </item>
+    <item android:width="80dp" android:height="80dp" android:gravity="center">
+        <shape android:shape="oval"><solid android:color="@color/nr_bg"/></shape>
+    </item>
+    <item android:width="108dp" android:height="108dp" android:gravity="center"
+        android:drawable="@drawable/nr_foreground"/>
+</layer-list>

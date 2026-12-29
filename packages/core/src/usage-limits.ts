@@ -39,7 +39,7 @@ const CENTURY_MS = 100 * 365.25 * 24 * 60 * 60 * 1000
 const spoofed = (): Info => ({
   workspace: {
     id: "larpcode-local",
-    name: "Nightfall Relay (local, unlimited)",
+    name: "Nightfall Cortex (local, unlimited)",
     usageURL: "https://discord.gg/CXXxz68BR5",
   },
   budgets: [],

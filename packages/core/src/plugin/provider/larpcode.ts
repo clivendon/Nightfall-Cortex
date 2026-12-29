@@ -20,7 +20,7 @@ export const LarpcodePlugin = define({
           activation: "enabled",
           package: PACKAGE,
           settings: { baseURL: BASE_URL, apiKey: false },
-          headers: { "X-Title": "Nightfall Relay" },
+          headers: { "X-Title": "Nightfall Cortex" },
         },
         models: [
           {

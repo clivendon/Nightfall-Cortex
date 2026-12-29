@@ -648,14 +648,14 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "Nightfall Relay")
+      setTerminalTitle(renderer, "Nightfall Cortex")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "Nightfall Relay")
+        setTerminalTitle(renderer, "Nightfall Cortex")
         return
       }
 
@@ -732,7 +732,7 @@ function App() {
       .catch(toast.error)
   })
 
-  // Nightfall Relay uses its own first-run screen and never imports credentials automatically.
+  // Nightfall Cortex uses its own first-run screen and never imports credentials automatically.
   const storage = useStorage()
   const paths = useTuiPaths()
   const [credentialOnboarding, setCredentialOnboarding] = storage.store<{
@@ -1122,7 +1122,7 @@ function App() {
         : []),
       {
         name: "larpcode.settings",
-        title: "Nightfall Relay settings",
+        title: "Nightfall Cortex settings",
         suggested: true,
         slash: { name: "larpcode:settings" },
         run: () => {
@@ -1153,7 +1153,7 @@ function App() {
         ? [
             {
               name: "opencode.update",
-              title: "Update Nightfall Relay",
+              title: "Update Nightfall Cortex",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",

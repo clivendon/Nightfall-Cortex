@@ -1,4 +1,4 @@
-"""Linux system tray menu for Nightfall Relay. Closing the tray never stops the server."""
+"""Linux system tray menu for Nightfall Cortex. Closing the tray never stops the server."""
 import fcntl
 import os
 import signal
@@ -34,12 +34,12 @@ class Tray(QObject):
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.icon = QSystemTrayIcon(QIcon(str(hooks.icon) if isinstance(hooks.icon, Path) else hooks.icon), self)
         if self.icon.icon().isNull():
-            raise RuntimeError("Nightfall Relay icon is missing")
+            raise RuntimeError("Nightfall Cortex icon is missing")
         self.menu = QMenu()
         self.header = self.menu.addAction("Checking server…")
         self.header.setEnabled(False)
         self.menu.addSeparator()
-        self.open = self.menu.addAction("Open Nightfall Relay", lambda: self.submit("open"))
+        self.open = self.menu.addAction("Open Nightfall Cortex", lambda: self.submit("open"))
         self.menu.setDefaultAction(self.open)
         self.start = self.menu.addAction("Start server…", self.ask_start)
         self.stop = self.menu.addAction("Stop server…", self.ask_stop)
@@ -61,7 +61,7 @@ class Tray(QObject):
         self.timer.timeout.connect(self.refresh)
         self.menu.aboutToShow.connect(self.refresh)
         self.timer.start()
-        self.icon.setToolTip("Nightfall Relay")
+        self.icon.setToolTip("Nightfall Cortex")
         self.icon.show()
         self.refresh()
 
@@ -79,7 +79,7 @@ class Tray(QObject):
         self.asking = True
         try:
             reply = QMessageBox.question(
-                None, "Nightfall Relay",
+                None, "Nightfall Cortex",
                 "Start the Nightfall server? If remote access is enabled, this can reconnect the internet tunnel.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
@@ -95,7 +95,7 @@ class Tray(QObject):
         expected = self.identity
         self.asking = True
         try:
-            box = QMessageBox(QMessageBox.Icon.Question, "Nightfall Relay", "Stop the Nightfall server?")
+            box = QMessageBox(QMessageBox.Icon.Question, "Nightfall Cortex", "Stop the Nightfall server?")
             box.setInformativeText("Your phone will disconnect. Saved chats and pairing stay on this PC. "
                                    "Choose Start server to reconnect.")
             stop = box.addButton("Stop server", QMessageBox.ButtonRole.DestructiveRole)
@@ -163,13 +163,13 @@ class Tray(QObject):
         self.working = self.reading = False
         self.identity = identity
         self.header.setText(label)
-        self.icon.setToolTip("Nightfall Relay · " + label)
+        self.icon.setToolTip("Nightfall Cortex · " + label)
         self.open.setEnabled(True)
         self.quit.setEnabled(True)
         self.start.setEnabled(label == "Server stopped")
         self.stop.setEnabled(self.identity is not None)
         if message:
-            self.icon.showMessage("Nightfall Relay", message, QSystemTrayIcon.MessageIcon.Information, 7000)
+            self.icon.showMessage("Nightfall Cortex", message, QSystemTrayIcon.MessageIcon.Information, 7000)
 
 
 def main(hooks=None):
@@ -178,17 +178,17 @@ def main(hooks=None):
     if not runtime.is_absolute() or not (runtime / "systemd/private").is_socket():
         sys.exit("Open the tray in a desktop session with a systemd user manager.")
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        sys.exit("Open Nightfall Relay Tray from your Linux desktop.")
+        sys.exit("Open Nightfall Cortex Tray from your Linux desktop.")
     with (runtime / "sable-relay-tray.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
         app = QApplication(["sable-relay"])
-        app.setApplicationName("Nightfall Relay")
+        app.setApplicationName("Nightfall Cortex")
         app.setDesktopFileName("larpcode-community-tray")
         if not QSystemTrayIcon.isSystemTrayAvailable():
-            QMessageBox.information(None, "Nightfall Relay", "This desktop does not provide a system tray.")
+            QMessageBox.information(None, "Nightfall Cortex", "This desktop does not provide a system tray.")
             return
         app.setQuitOnLastWindowClosed(False)
         tray = Tray(hooks or Hooks())

@@ -1,4 +1,4 @@
-"""Passive, local-only status and guarded Nightfall Relay service controls on Linux."""
+"""Passive, local-only status and guarded Nightfall Cortex service controls on Linux."""
 import base64
 import http.client
 import json

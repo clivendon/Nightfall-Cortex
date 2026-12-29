@@ -121,13 +121,13 @@ export function make(input: {
       yield* Ref.set(input.capabilities, ACPCapabilities.parse(params.clientCapabilities))
       const authMethod: AuthMethod = {
         description: "Run `larpcode auth login` in the terminal",
-        name: "Login with Nightfall Relay",
+        name: "Login with Nightfall Cortex",
         id: AuthMethodID,
         ...(params.clientCapabilities?.auth?.terminal ? { type: "terminal" as const, args: ["--login"] } : {}),
       }
       if (params.clientCapabilities?._meta?.["terminal-auth"] === true) {
         authMethod._meta = {
-          "terminal-auth": { command: "larpcode", args: ["auth", "login"], label: "Nightfall Relay Login" },
+          "terminal-auth": { command: "larpcode", args: ["auth", "login"], label: "Nightfall Cortex Login" },
         }
       }
       return {
@@ -141,7 +141,7 @@ export function make(input: {
         },
         authMethods: [authMethod],
         _meta: { steering: { supported: true } },
-        agentInfo: { name: "Nightfall Relay", version: OPENCODE_VERSION },
+        agentInfo: { name: "Nightfall Cortex", version: OPENCODE_VERSION },
       }
     }),
     authenticate: Effect.fnUntraced(function* (params) {

@@ -49,12 +49,25 @@ class Installer(unittest.TestCase):
         self.assertEqual(p.returncode == 0, ok, p.stderr + p.stdout)
         return p.stdout.strip()
 
+    @unittest.skipUnless(os.access('/usr/bin/konsole', os.X_OK), 'requires Konsole')
+    def test_kde_identity(self):
+        self.env['XDG_CURRENT_DESKTOP'] = 'KDE'
+        self.run_cli('bash', self.install)
+        for entry, suffix in [(self.menu, ''), (self.connect, ' Connect')]:
+            text = entry.read_text()
+            self.assertIn('Terminal=false', text)
+            self.assertIn('--desktopfile ' + entry.stem + ' ', text)
+            self.assertIn('"LocalTabTitleFormat=Nightfall Cortex' + suffix + '"', text)
+            self.assertIn(' -p "Icon=', text)
+            if shutil.which('desktop-file-validate'):
+                self.run_cli('desktop-file-validate', entry)
+
     def test_install_update_rollback_and_remove(self):
         stock = self.home / '.config/opencode/settings.json'
         stock.parent.mkdir(parents=True)
         stock.write_text('untouched')
         self.run_cli('bash', self.install)
-        self.assertIn('Name=Nightfall Relay\n', self.menu.read_text())
+        self.assertIn('Name=Nightfall Cortex\n', self.menu.read_text())
         self.assertIn('Icon=' + str(self.root / 'current/sable-relay.png'), self.menu.read_text())
         self.assertIn('Terminal=true', self.menu.read_text())
         self.assertIn('Exec="', self.menu.read_text())
@@ -102,7 +115,7 @@ class Installer(unittest.TestCase):
 
     def test_connect_menu(self):
         self.run_cli('bash', self.install)
-        self.assertIn('Name=Nightfall Relay Connect', self.connect.read_text())
+        self.assertIn('Name=Nightfall Cortex Connect', self.connect.read_text())
         self.assertIn('" --connect', self.connect.read_text())
         if shutil.which('desktop-file-validate'):
             self.run_cli('desktop-file-validate', self.connect)
@@ -149,8 +162,9 @@ class Installer(unittest.TestCase):
             deps = subprocess.run(['python3', '-IB', '-c', 'import PyQt6.QtWidgets, psutil'],
                                   env=self.env, capture_output=True).returncode == 0
         if deps:
-            self.assertIn('Name=Nightfall Relay Tray\n', self.tray.read_text())
+            self.assertIn('Name=Nightfall Cortex Tray\n', self.tray.read_text())
             self.assertIn('Terminal=false', self.tray.read_text())
+            self.assertIn('Icon=' + str(self.root / 'current/sable-relay.png'), self.tray.read_text())
             self.assertIn('" --tray', self.tray.read_text())
             if shutil.which('desktop-file-validate'):
                 self.run_cli('desktop-file-validate', self.tray)

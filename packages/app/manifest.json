@@ -1,7 +1,7 @@
 {
-  "name": "Nightfall Relay",
+  "name": "Nightfall Cortex",
   "description": "Continue your PC chats and review requests from your phone.",
-  "short_name": "Nightfall Relay",
+  "short_name": "Nightfall Cortex",
   "id": "/",
   "start_url": "/",
   "scope": "/",

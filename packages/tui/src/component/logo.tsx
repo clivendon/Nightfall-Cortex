@@ -19,11 +19,11 @@ export function Logo() {
 
   return (
     <box>
-      {dimensions().height < 12 ? null : dimensions().width < 38 || (dimensions().width < 58 && dimensions().height < 18) ? (
+      {dimensions().height < 12 ? null : dimensions().width < 38 || (dimensions().width < 62 && dimensions().height < 18) ? (
         <For each={go.right}>
           {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
         </For>
-      ) : dimensions().width < 58 ? (
+      ) : dimensions().width < 62 ? (
         <>
           <For each={logo.left}>
             {(line) => <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>}

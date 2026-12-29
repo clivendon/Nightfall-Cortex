@@ -353,7 +353,7 @@ export function useCommunity(ready: () => boolean) {
   function open() {
     const current = local.model.current()
     const name = local.model.parsed().model
-    menu("Nightfall Relay · " + (localID(current?.providerID) ? "Local · " : "") + name, [
+    menu("Nightfall Cortex · " + (localID(current?.providerID) ? "Local · " : "") + name, [
       {
         title: "Continue with " + name,
         description: localID(current?.providerID)
@@ -385,7 +385,7 @@ export function useCommunity(ready: () => boolean) {
               run: () =>
                 alert(
                   "Google Workspace",
-                  "Open Nightfall Relay Connect from your apps menu. Set up the apps you want, then open /mcps to connect. Never paste account secrets into a chat.",
+                  "Open Nightfall Cortex Connect from your apps menu. Set up the apps you want, then open /mcps to connect. Never paste account secrets into a chat.",
                 ),
             },
           ]),

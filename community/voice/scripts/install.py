@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the optional Linux speech worker for the integrated Nightfall Relay terminal."""
+"""Install the optional Linux speech worker for the integrated Nightfall Cortex terminal."""
 import argparse
 import http.client
 import json
@@ -229,7 +229,7 @@ def activate(target):
         if not UNIT.is_symlink() and UNIT.read_bytes() == unit:
             UNIT.unlink()
         raise
-    print('Voice is installed. The mic is off. Open Nightfall Relay and press F9 to train.')
+    print('Voice is installed. The mic is off. Open Nightfall Cortex and press F9 to train.')
 
 
 def setup(target):
@@ -242,7 +242,7 @@ def setup(target):
         raise ValueError(f'Voice runtime already exists: {target}. Use --setup-voice --check to inspect it.')
     binary = BINARY if BINARY.is_file() else ROOT.parent.parent / 'larpcode-community'
     if not binary.is_file() or not os.access(binary, os.X_OK):
-        raise ValueError('Install the Nightfall Relay terminal first.')
+        raise ValueError('Install the Nightfall Cortex terminal first.')
     check_tools(build=True)
     check_conflicts()
     print('Optional Linux voice setup. The mic stays off. No current settings will be changed.')

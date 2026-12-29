@@ -30,10 +30,10 @@ export function epilogue(input: { readonly session?: SessionEpilogue; readonly u
     ...wordmark("  "),
     "",
     ...(input.updatedVersion
-      ? [`  ${dim}Run ${reset}${bold}Nightfall Relay${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
+      ? [`  ${dim}Run ${reset}${bold}Nightfall Cortex${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
       : []),
     ...(input.session
-      ? [row("Session", input.session.title), row("Continue", "Open Nightfall Relay and type /sessions"), ""]
+      ? [row("Session", input.session.title), row("Continue", "Open Nightfall Cortex and type /sessions"), ""]
       : []),
   ].join("\n")
 }

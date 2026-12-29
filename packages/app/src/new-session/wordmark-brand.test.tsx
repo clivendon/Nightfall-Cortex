@@ -18,7 +18,7 @@ function mount(element: () => ReturnType<typeof Wordmark>) {
   }
 }
 
-describe("Nightfall Relay wordmark geometry", () => {
+describe("Nightfall Cortex wordmark geometry", () => {
   test("exports fourteen letters at the shared centres with Nightfall and Relay fills", () => {
     expect(MARK).toEqual({ width: 330, height: 42, letterWidth: 18, letterHeight: 30, gap: 6 })
     expect(LETTERS.map((letter) => letter.letter)).toEqual(["N", "I", "G", "H", "T", "F", "A", "L", "L", "R", "E", "L", "A", "Y"])
