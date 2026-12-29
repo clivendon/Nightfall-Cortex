@@ -1,8 +1,10 @@
-<p align="center"><img src="community/brand/lockup.svg" width="424" alt="Nightfall Cortex"></p>
+<p align="center"><img src="community/brand/cortex-raven.png" width="112" alt="Green Raven"></p>
+
+<h1 align="center">Nightfall Cortex</h1>
 
 <p align="center"><strong>Start a task on your PC. Check on it from your phone.</strong><br>Talk or type, use a local model or a cloud provider, and pick up the same conversation on Android.</p>
 
-**Nightfall Relay is now Nightfall Cortex.** The current experimental downloads still use the Relay name. Keep your existing installation and phone pairing.
+The latest public installers still say **Nightfall Relay**. You can keep your existing installation and phone pairing.
 
 ## Start here
 
