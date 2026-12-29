@@ -13,8 +13,8 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-LINUX = 'Nightfall-Relay-Linux-x64.tar.gz'
-WINDOWS = 'Nightfall-Relay-Windows-x64.zip'
+LINUX = 'Nightfall-Cortex-Linux-x64.tar.gz'
+WINDOWS = 'Nightfall-Cortex-Windows-x64.zip'
 SUMS = 'SHA256SUMS'
 
 # Deliberately no directory walks. Credentials, trained profiles, recordings,

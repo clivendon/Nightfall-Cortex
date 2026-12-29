@@ -51,8 +51,8 @@ python3 community/package.py --linux "$linux" --windows "$windows" --out "$work/
 (
   cd "$work/release"
   sha256sum -c SHA256SUMS
-  tar -tzf Nightfall-Relay-Linux-x64.tar.gz
-  python3 -m zipfile -t Nightfall-Relay-Windows-x64.zip
+  tar -tzf Nightfall-Cortex-Linux-x64.tar.gz
+  python3 -m zipfile -t Nightfall-Cortex-Windows-x64.zip
 )
 ```
 

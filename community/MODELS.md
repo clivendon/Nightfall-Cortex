@@ -8,10 +8,10 @@ Choose a cloud model to get started quickly or a local model to run on your comp
 | Work on your PC without paying for model requests | `/local` → **Qwen 3 · 4B** | Ollama and about 2.5 GB for the model |
 | Choose between two NVIDIA cards | [Set up two devices](#set-up-two-devices) | Two separate Ollama servers |
 
-## Open Nightfall Relay
+## Open Nightfall Cortex
 
 1. Use the [Windows or Linux download button](https://github.com/clivendon/Nightfall-Relay#start-here). Extract the entire archive.
-2. **Windows** — double-click `Install.cmd`, then launch **Nightfall Relay** from Start. **Linux** — open a terminal in the extracted folder and run `bash install.sh`, then launch `~/.local/bin/larpcode-community`. The command and configuration folder retain their earlier names for upgrades.
+2. **Windows** — double-click `Install.cmd`, then launch **Nightfall Cortex** from Start. **Linux** — open a terminal in the extracted folder and run `bash install.sh`, then launch `~/.local/bin/larpcode-community`. The command and configuration folder retain their earlier names for upgrades.
 3. Type slash commands in **Nightfall’s chat box**. Run commands beginning with `ollama` or `nvidia-smi` in **PowerShell or a Linux terminal**. Type `/setup` in chat to reopen the setup menu.
 
 ## Try a free cloud model
@@ -104,7 +104,7 @@ ollama serve
 
 ### 3. Add the two choices
 
-Finish any tasks and close Nightfall Relay. If the desktop service is running, stop it before changing the file. This also disconnects paired clients. On Linux run `~/.local/bin/larpcode-community service stop`. On Windows, open PowerShell in the extracted release folder and run `.\app\larpcode-community.exe service stop`.
+Finish any tasks and close Nightfall Cortex. If the desktop service is running, stop it before changing the file. This also disconnects paired clients. On Linux run `~/.local/bin/larpcode-community service stop`. On Windows, open PowerShell in the extracted release folder and run `.\app\larpcode-community.exe service stop`.
 
 Save the following as UTF-8 plain text named `local-engines.json` in the folder below. Back up any existing file first. In Notepad choose **All files** to avoid adding `.txt`.
 
@@ -123,7 +123,7 @@ Keep the order stable. Saved chats identify the first and second entries by posi
 
 ### 4. Verify before using your project
 
-Reopen Nightfall Relay. Type `/local`, choose **Coding**, then select or download `qwen3:8b`. Send a short test and watch `nvidia-smi`. Once the turn finishes, choose **Everyday** and `qwen3:4b` and repeat. Look for the intended card’s memory use rising. On Linux, servers started by your user may have a different model library from a system service. Check the installed tags before downloading again.
+Reopen Nightfall Cortex. Type `/local`, choose **Coding**, then select or download `qwen3:8b`. Send a short test and watch `nvidia-smi`. Once the turn finishes, choose **Everyday** and `qwen3:4b` and repeat. Look for the intended card’s memory use rising. On Linux, servers started by your user may have a different model library from a system service. Check the installed tags before downloading again.
 
 To check a specific server, open a third terminal and change the port as needed.
 

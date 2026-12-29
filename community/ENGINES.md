@@ -6,7 +6,7 @@ With two services, first start a separate Ollama server on each GPU. The [GPU gu
 
 ## Show two devices in the picker
 
-Finish your current turn, close Nightfall Relay and stop its background server with `larpcode-community service stop` if running. Save the following example as `local-engines.json` in your Nightfall Relay configuration folder. Use the actual ports assigned to your servers. Neither account credentials nor GPU UUIDs belong here.
+Finish your current turn, close Nightfall Cortex and stop its background server with `larpcode-community service stop` if running. Save the following example as `local-engines.json` in your Nightfall Cortex configuration folder. Use the actual ports assigned to your servers. Neither account credentials nor GPU UUIDs belong here.
 
 - Linux uses `~/.config/larpcode-community`.
 - Windows uses `%LOCALAPPDATA%\LarpCodeCommunityData\xdg\config\larpcode-community`.
@@ -21,6 +21,6 @@ Finish your current turn, close Nightfall Relay and stop its background server w
 
 Only loopback connections and distinct ports from 1024 through 65535 are supported. Keep the order stable because saved sessions use the first and second slots, called `ollama` and `ollama-side`. The optional Linux voice setup uses the first slot for direct local answers. Linked chats use the model saved in the selected session.
 
-Open Nightfall Relay and type `/local`. Choose a device and then a model. Use `/quick` to switch to your first favorited local model. To free the coding card for a game, switch to the assistant or type `/cloud` after a turn. Ollama can keep models in memory after a request, so allow time for its keep-alive timer. This switch never unloads an unrelated job. Automatic routing is a [separate opt-in](voice/addons/auto/README.md).
+Open Nightfall Cortex and type `/local`. Choose a device and then a model. Use `/quick` to switch to your first favorited local model. To free the coding card for a game, switch to the assistant or type `/cloud` after a turn. Ollama can keep models in memory after a request, so allow time for its keep-alive timer. This switch never unloads an unrelated job. Automatic routing is a [separate opt-in](voice/addons/auto/README.md).
 
-To restore the default, stop Nightfall Relay and its service, move the configuration file aside and reopen the app. Recheck the model assigned to any old chat before continuing.
+To restore the default, stop Nightfall Cortex and its service, move the configuration file aside and reopen the app. Recheck the model assigned to any old chat before continuing.

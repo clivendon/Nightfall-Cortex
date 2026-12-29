@@ -4,7 +4,7 @@ These instructions cover the **experimental Nightfall Cortex 1.1.28** desktop re
 
 Nightfall is the assistant. On Linux, use the wake phrase shown under **F9**. Renaming the assistant does not change your wake phrase or reset your voice profile.
 
-The [desktop release](https://github.com/clivendon/Nightfall-Relay/releases/tag/nightfall-v1.1.28) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
+The [desktop release](https://github.com/clivendon/Nightfall-Cortex/releases/tag/nightfall-v1.1.29) includes voice controls in the terminal. Windows uses installed speech components. Linux offers a separate opt-in speech worker. Neither needs a dedicated GPU for microphone processing.
 
 | | Windows 10 and 11 (64-bit) | Linux with PipeWire |
 | --- | --- | --- |
