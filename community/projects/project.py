@@ -167,7 +167,7 @@ class Project:
             return {"found": False}
         old = data["watch"]
         if old is None:
-            status = "untracked"
+            status = "selection_changed" if self.watch else "untracked"
         elif old[0] != digest(self.watch):
             status = "selection_changed"
         else:

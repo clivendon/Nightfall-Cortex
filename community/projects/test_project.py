@@ -80,6 +80,13 @@ class Projects(unittest.TestCase):
         self.assertNotIn(NOTE["completed"], file.read_text())
         self.assertNotIn(str(self.home), file.read_text())
 
+    def test_adding_first_watch_after_restart(self):
+        self.one("checkpoint", NOTE)
+        resumed = self.one("resume", watch=["reader.py"])
+        self.assertEqual(resumed["metadata"], "selection_changed")
+        self.assertEqual(resumed["checkpoint"], NOTE)
+        self.assertEqual(self.one("resume")["metadata"], "untracked")
+
     def test_changes_missing_files_and_watch_lists(self):
         watch = ["reader.py"]
         self.assertEqual(self.one("checkpoint", NOTE, watch=watch)["watched"], 1)
