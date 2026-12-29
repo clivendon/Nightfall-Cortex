@@ -1,4 +1,4 @@
-# Voice in Nightfall Relay
+# Voice in Nightfall Cortex
 
 These instructions cover the **experimental Nightfall Relay 1.1.28** desktop release.
 

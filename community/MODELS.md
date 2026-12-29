@@ -1,4 +1,4 @@
-# Nightfall Relay • Choose a model
+# Nightfall Cortex • Choose a model
 
 Choose a cloud model to get started quickly or a local model to run on your computer.
 

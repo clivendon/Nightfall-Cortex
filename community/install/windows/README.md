@@ -1,4 +1,4 @@
-# Nightfall Relay for Windows
+# Nightfall Cortex for Windows
 
 These instructions cover the **experimental Nightfall Relay 1.1.28** desktop release.
 

@@ -1,4 +1,4 @@
-# Using Nightfall Relay
+# Using Nightfall Cortex
 
 [Install and send your first message](../README.md#start-here) · [Android setup](android/README.md)
 

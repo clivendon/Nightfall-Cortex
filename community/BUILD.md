@@ -1,4 +1,4 @@
-# Build Nightfall Relay
+# Build Nightfall Cortex
 
 Build from a clean checkout on Linux using Bash, Python 3.10 or newer, and the
 Bun version pinned in the root `package.json`. Use a clean build account and

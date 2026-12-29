@@ -1,4 +1,4 @@
-# Connect a phone to Nightfall Relay
+# Connect a phone to Nightfall Cortex
 
 **Using the Android app?** Follow the [Android setup guide](android/README.md). Scan the pairing code inside Nightfall Relay.
 

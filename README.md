@@ -1,10 +1,12 @@
-<p align="center"><img src="community/brand/lockup.svg" width="424" alt="Nightfall Relay"></p>
+<p align="center"><img src="community/brand/lockup.svg" width="424" alt="Nightfall Cortex"></p>
 
 <p align="center"><strong>Start a task on your PC. Check on it from your phone.</strong><br>Talk or type, use a local model or a cloud provider, and pick up the same conversation on Android.</p>
 
+**Nightfall Relay is now Nightfall Cortex.** The current experimental downloads still use the Relay name. Keep your existing installation and phone pairing.
+
 ## Start here
 
-**Install Nightfall Relay on your computer first.** Choose your download below. You can skip the green Code button and the source files above.
+**Install Nightfall Cortex on your computer first.** Choose your download below. You can skip the green Code button and the source files above.
 
 <p align="center">
 <a href="https://github.com/clivendon/Nightfall-Relay/releases/download/nightfall-v1.1.28/Nightfall-Relay-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
@@ -40,7 +42,7 @@ You can type immediately after choosing a model. The microphone, phone setup and
 2. Type **Give me three ideas for a ten-minute dinner** and press **Enter**. Once you see a reply, setup is complete. You can stop here.
 3. To reopen a chat, type `/sessions`. To revisit setup, type `/setup`.
 
-Nightfall Relay requires no subscription. Cloud providers set their own prices, limits and sign-in requirements. If the list is empty or you hit a free usage limit (error 429), wait for the limit to reset or follow the local setup below. Once the turn ends, use `/local` in the same chat and ask Nightfall to continue from the last completed step.
+Nightfall Cortex requires no subscription. Cloud providers set their own prices, limits and sign-in requirements. If the list is empty or you hit a free usage limit (error 429), wait for the limit to reset or follow the local setup below. Once the turn ends, use `/local` in the same chat and ask Nightfall to continue from the last completed step.
 
 ## Run a model on your PC
 
@@ -77,4 +79,4 @@ This repository excludes personal profiles, recordings, credentials and model we
 
 ## Development
 
-Nightfall Relay builds from this repository. The [build guide](community/BUILD.md) covers Windows and Linux packaging. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Nightfall Cortex builds from this repository. The [build guide](community/BUILD.md) covers Windows and Linux packaging. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

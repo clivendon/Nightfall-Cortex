@@ -1,4 +1,4 @@
-# Nightfall Relay for Android · Experimental
+# Nightfall Cortex for Android · Experimental
 
 [Download the signed APK](https://github.com/clivendon/Nightfall-Relay/releases/download/sable-android-v0.2.21/Nightfall-Relay.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Relay/releases/tag/sable-android-v0.2.21)
 
