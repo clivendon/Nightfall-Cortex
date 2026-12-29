@@ -8,13 +8,13 @@ import {
   PIN_BOARD_STARTER,
 } from "./pin-board-grid"
 
-describe("SABLE RELAY pin board grid", () => {
-  test("is a 78x14 board with ten 6-column letter slots separated by 2-column gaps", () => {
-    expect(PIN_BOARD_COLS).toBe(78)
+describe("NIGHTFALL RELAY pin board grid", () => {
+  test("is a 110x14 board with fourteen 6-column letter slots separated by 2-column gaps", () => {
+    expect(PIN_BOARD_COLS).toBe(110)
     expect(PIN_BOARD_ROWS).toBe(14)
     expect(PIN_BOARD_GRID.length).toBe(PIN_BOARD_ROWS)
     expect(PIN_BOARD_GRID.every((row) => row.length === PIN_BOARD_COLS)).toBe(true)
-    expect(PIN_BOARD_LETTERS.length).toBe(10)
+    expect(PIN_BOARD_LETTERS.length).toBe(14)
 
     for (let row = 0; row < PIN_BOARD_ROWS; row++) {
       const line = PIN_BOARD_GRID[row]!
@@ -31,10 +31,10 @@ describe("SABLE RELAY pin board grid", () => {
   })
 
   test("starts the radial wave from a pin inside the R slot", () => {
-    expect(PIN_BOARD_STARTER).toEqual({ column: 44, row: 3 })
+    expect(PIN_BOARD_STARTER).toEqual({ column: 76, row: 3 })
     expect(PIN_BOARD_STARTER.column).toBeGreaterThanOrEqual(PIN_BOARD_R_SLOT.start)
     expect(PIN_BOARD_STARTER.column).toBeLessThanOrEqual(PIN_BOARD_R_SLOT.end)
-    expect(PIN_BOARD_R_SLOT).toEqual({ start: 40, end: 45 })
+    expect(PIN_BOARD_R_SLOT).toEqual({ start: 72, end: 77 })
     expect(PIN_BOARD_GRID[PIN_BOARD_STARTER.row]![PIN_BOARD_STARTER.column]).toBe("3")
   })
 })

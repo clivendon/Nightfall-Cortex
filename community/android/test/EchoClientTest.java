@@ -22,7 +22,7 @@ public final class EchoClientTest {
         StringBuilder body=new StringBuilder();
         String chat=Desktop.swarmProgress(processed,counts==null?null:counts::get,"working","41.2 tok/s",body);
         if(!chat.equals("Swarm "+processed+"/80  ·  working  ·  Last 41.2 tok/s")
-                || !body.toString().equals("## Sable Swarm  ·  "+processed+"/80\n"))
+                || !body.toString().equals("## Nightfall Swarm  ·  "+processed+"/80\n"))
             throw new AssertionError("Lost primary progress");
     }
 
@@ -38,7 +38,7 @@ public final class EchoClientTest {
         StringBuilder body=new StringBuilder();
         String chat=Desktop.swarmProgress(80,counts::get,"working","41.2 tok/s",body);
         if(!chat.equals("Swarm · Follow-up 19/84 · working")
-                || !body.toString().equals("## Sable Swarm  ·  Primary 80/80\nFollow-up 19/84\n"
+                || !body.toString().equals("## Nightfall Swarm  ·  Primary 80/80\nFollow-up 19/84\n"
                     +"Reviewed 11 · Applied 5 · Held 3\nPending 59 · Retries 2 · Blocked 4\n"))
             throw new AssertionError("Wrong follow-up progress or breakdown");
         legacySwarm(79,counts);
@@ -104,6 +104,13 @@ public final class EchoClientTest {
             if (!missing.details().isEmpty() || !missing.summary("5080", "loaded", "").equals("5080  loaded"))
                 throw new AssertionError("Invalid GPU reading");
         }
+        if(!busy.workerLine("5080","reviewing","","Review\ncompaction.ts")
+                .equals("5080 100% 67°C  12.0 GiB  ·  Review compaction.ts")
+            || !older.workerLine("4060","idle","","Previous job").equals("4060 0%  0.0 GiB")
+            || !older.workerLine("4060","reviewing","43.1 tok/s","Fix timing")
+                .endsWith("43.1 tok/s  ·  Fix timing")
+            || !busy.workerLine("5080","reviewing","","12345678901234567890🚀xy")
+                .endsWith("🚀…"))throw new AssertionError("Worker summary corrupted or stale");
         Desktop.LocalRates live=new Desktop.LocalRates();
         live.add("5080","reviewing",153.4);
         live.add("4060","reviewing",42.2);

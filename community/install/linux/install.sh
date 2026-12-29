@@ -39,7 +39,7 @@ OWNER = b'LarpCode Community Linux installer v1\n'
 INDEX = '.files.json'
 RELEASE = re.compile(r'release-[0-9a-f]{64}')
 USAGE = """Run bash install.sh in the extracted Linux release.
-Start with ~/.local/bin/larpcode-community or the Sable Relay app menu entry.
+Start with ~/.local/bin/larpcode-community or the Nightfall Relay app menu entry.
 Optional commands: --connect, --tray, --setup-voice, --rollback and --uninstall on the installed launcher.
 This installer also accepts --rollback and --uninstall."""
 LAUNCH = b"""#!/bin/sh
@@ -49,10 +49,10 @@ case ${1-} in
     --rollback|--uninstall) exec bash "$app/.installer.sh" "$@" ;;
     --connect)
         if [ ! -t 0 ] || [ ! -t 1 ]; then
-            echo "Open Sable Relay Connect in an interactive terminal." >&2
+            echo "Open Nightfall Relay Connect in an interactive terminal." >&2
             exit 1
         fi
-        echo "Sable Relay Connect"
+        echo "Nightfall Relay Connect"
         echo "  1  Pair an Android phone"
         echo "  2  Gmail     3  Calendar     4  Drive"
         echo "  5  All three Google apps (read only)"
@@ -117,13 +117,13 @@ def desktop(option=""):
     command = command.replace('\\', '\\\\').replace('%', '%%')
     icon = str(CURRENT / 'sable-relay.png').replace('\\', '\\\\')
     title, comment = {
-        '': ('', 'Open the Sable Relay terminal'),
+        '': ('', 'Open the Nightfall Relay terminal'),
         ' --connect': (' Connect', 'Pair Android or connect Gmail, Calendar and Drive'),
-        ' --tray': (' Tray', 'Control the Sable Relay server from the system tray'),
+        ' --tray': (' Tray', 'Control the Nightfall Relay server from the system tray'),
     }[option]
     return f"""[Desktop Entry]
 Type=Application
-Name=Sable Relay{title}
+Name=Nightfall Relay{title}
 Comment={comment}
 Exec="{command}"{option}
 Terminal={'false' if option == ' --tray' else 'true'}
@@ -293,7 +293,7 @@ def manage(action, bundle):
         MARKER.unlink()
         if not any(ROOT.iterdir()):
             ROOT.rmdir()
-        print('Removed Sable Relay. Settings, chats and separate voice data were kept.')
+        print('Removed Nightfall Relay. Settings, chats and separate voice data were kept.')
         return
     if action == '--rollback':
         require(previous and active and previous != active, 'No earlier release is available.')
@@ -316,12 +316,12 @@ def manage(action, bundle):
     for release in releases:
         if release not in (selected, previous):
             shutil.rmtree(release)
-    print('Sable Relay is ready. Open it from the app menu or run:')
+    print('Nightfall Relay is ready. Open it from the app menu or run:')
     print('  ~/.local/bin/larpcode-community')
     if (selected / '.connect.desktop').is_file():
-        print('Open Sable Relay Connect for Android or Google apps, or run the launcher with --connect.')
+        print('Open Nightfall Relay Connect for Android or Google apps, or run the launcher with --connect.')
     if TRAY.is_symlink():
-        print('Open Sable Relay Tray on a desktop with a system tray and systemd user session.')
+        print('Open Nightfall Relay Tray on a desktop with a system tray and systemd user session.')
     elif (selected / '.tray.desktop').is_file():
         print('Optional tray: install PyQt6, psutil, gio and systemd-run, then rerun the installer.')
     print('For optional voice setup, run ~/.local/bin/larpcode-community --setup-voice')
@@ -341,7 +341,7 @@ def main():
     directory(HOME)
     bundle = package() if action == 'install' else None
     if action == '--uninstall' and not os.path.lexists(ROOT):
-        print('Sable Relay is already uninstalled.')
+        print('Nightfall Relay is already uninstalled.')
         return
     for path in (LOCAL, LOCAL / 'opt', BIN.parent, LOCAL / 'share', MENU.parent):
         if action == 'install' or os.path.lexists(path):
@@ -353,5 +353,5 @@ def main():
 try:
     main()
 except (ValueError, OSError, TypeError, RecursionError) as error:
-    sys.exit('Sable Relay: ' + str(error))
+    sys.exit('Nightfall Relay: ' + str(error))
 PY

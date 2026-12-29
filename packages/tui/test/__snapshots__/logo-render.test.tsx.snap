@@ -1,25 +1,25 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`renders the compact S at width 20 1`] = `
-"███
-█
-███
-  █
-███"
+exports[`renders the compact N at width 20 1`] = `
+"█  █
+██ █
+████
+█ ██
+█  █"
 `;
 
-exports[`renders SABLE RELAY with a one-column gap at width 44 1`] = `
-"███  █  ██  █   ███ ██  ███ █    █  █ █
-█   █ █ █ █ █   █   █ █ █   █   █ █ █ █
-███ ███ ██  █   ███ ██  ███ █   ███  █
-  █ █ █ █ █ █   █   █ █ █   █   █ █  █
-███ █ █ ██  ███ ███ █ █ ███ ███ █ █  █"
+exports[`renders NIGHTFALL RELAY with a one-column gap at width 58 1`] = `
+"█  █ ███ ███ █ █ ███ ███ ███ █   █   ██  ███ █    █  █ █
+██ █  █  █   █ █  █  █   █ █ █   █   █ █ █   █   █ █ █ █
+████  █  █ █ ███  █  ██  ███ █   █   ██  ███ █   ███  █
+█ ██  █  █ █ █ █  █  █   █ █ █   █   █ █ █   █   █ █  █
+█  █ ███ ███ █ █  █  █   █ █ ███ ███ █ █ ███ ███ █ █  █"
 `;
 
-exports[`renders SABLE RELAY with a one-column gap at width 80 1`] = `
-"███  █  ██  █   ███ ██  ███ █    █  █ █
-█   █ █ █ █ █   █   █ █ █   █   █ █ █ █
-███ ███ ██  █   ███ ██  ███ █   ███  █
-  █ █ █ █ █ █   █   █ █ █   █   █ █  █
-███ █ █ ██  ███ ███ █ █ ███ ███ █ █  █"
+exports[`renders NIGHTFALL RELAY with a one-column gap at width 80 1`] = `
+"█  █ ███ ███ █ █ ███ ███ ███ █   █   ██  ███ █    █  █ █
+██ █  █  █   █ █  █  █   █ █ █   █   █ █ █   █   █ █ █ █
+████  █  █ █ ███  █  ██  ███ █   █   ██  ███ █   ███  █
+█ ██  █  █ █ █ █  █  █   █ █ █   █   █ █ █   █   █ █  █
+█  █ ███ ███ █ █  █  █   █ █ ███ ███ █ █ ███ ███ █ █  █"
 `;

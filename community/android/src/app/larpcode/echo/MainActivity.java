@@ -71,6 +71,7 @@ public final class MainActivity extends Activity {
         if(pc!=null && pc.generating){ pc=null; updateStats(); }
     };
     private AlertDialog panel;
+    private History activityHistory;
     private long used=-1, capacity=-1;
     private String contextLine="";
     private String detailOffer, speakingFor;
@@ -130,7 +131,7 @@ public final class MainActivity extends Activity {
             main.post(()->{
                 polling=false;
                 if(!visible || !api.paired() || isDestroyed())return;
-                if(token!=screen){pcSoon(0);return;}
+                if(token!=screen || target!=current){pcSoon(0);return;}
                 main.removeCallbacks(expireRates);
                 long remaining=5000-(SystemClock.elapsedRealtime()-requested);
                 pc=received!=null && received.generating && remaining<=0?null:received;
@@ -169,6 +170,7 @@ public final class MainActivity extends Activity {
             }
             usage.setText(line);usage.setVisibility(line.isEmpty()?View.GONE:View.VISIBLE);
         }
+        if(activityHistory!=null)activityHistory.stream(false);
         if(historySpeed!=null)historySpeed.setText(liveSummary());
         if(stats!=null) {
             String msg=pc==null?"Desktop metrics unavailable. Chat still works.":pc.details;
@@ -192,12 +194,13 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Follow PC",(d,w)->{
                 if(current!=null && input.length()>0){hint("Finish your draft first.");return;}
                 following=true;if(archivedList){home();return;}if(current!=null)input.clearFocus();
-                if(pc==null || pc.session.isEmpty())hint("Open a chat in Sable Relay on the PC.");
+                if(pc==null || pc.session.isEmpty())hint("Open a chat in Nightfall Relay on the PC.");
                 main.post(()->{pcSoon(0);});
             }).create();
-        panel.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        protect(panel.getWindow());
         History history=new History(panel,pane,tabs);
-        panel.setOnDismissListener(d->{panel=null;stats=null;historySpeed=null;});
+        activityHistory=history;
+        panel.setOnDismissListener(d->{activityHistory=null;panel=null;stats=null;historySpeed=null;});
         history.select(showStats?1:0);
         updateStats();panel.show();
         Window win=panel.getWindow();
@@ -217,19 +220,55 @@ public final class MainActivity extends Activity {
         History(AlertDialog owner, ScrollView pane, LinearLayout tabs) {
             this.owner=owner; this.pane=pane; this.tabs=tabs;
         }
+        TextView transcript;
+        boolean pendingScroll;
+        void stream(boolean force){
+            if(selected!=3 || transcript==null)return;
+            if(!force && !pendingScroll && pane.canScrollVertically(1))return;
+            SpannableStringBuilder out=new SpannableStringBuilder();
+            java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("HH:mm:ss",Locale.getDefault());
+            if(pc==null){
+                if(transcript.length()>0)return;
+                out.append("Connecting to PC…");
+            }else if(pc.stream.isEmpty())out.append("Waiting for local worker output…");
+            else for(Desktop.Event e:pc.stream){
+                int color="interrupted".equals(e.phase)?AMBER:"5080".equals(e.gpu)?MINT:0xff8abff8;
+                if(out.length()>0)out.append("\n\n");
+                int start=out.length();
+                out.append(stamp.format(new Date(e.at*1000L))).append("  ·  ").append(e.gpu)
+                    .append("  ·  ").append(e.phase).append("\n").append(e.name);
+                out.setSpan(new android.text.style.ForegroundColorSpan(color),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if(!e.text.isEmpty())out.append("\n").append(e.text);
+            }
+            if(!force && TextUtils.equals(transcript.getText(),out))return;
+            transcript.setText(out);
+            pendingScroll=true;
+            pane.post(()->{
+                pendingScroll=false;
+                if(panel==owner && selected==3)pane.scrollTo(0,transcript.getHeight());
+            });
+        }
         void select(int index) {
             selected=index;
             tabs.removeAllViews();
-            String[] labels={"Live",index==0?"Stats":"Tasks","Chats"};
+            String[] labels={"Live",index==0?"Stats":"Tasks","Chats","Stream"};
             for(int i=0;i<labels.length;i++){
                 final int target=i;
                 if(i>0)tabs.addView(gap(5));
                 Button tab=button(labels[i],i==index?MINT:BG,()->select(target));
                 tab.setSelected(i==index);
+                tab.setTextSize(12);
                 pad(tab,4,6);
                 tabs.addView(tab,weight());
             }
-            if(index==0){
+            if(index==3){
+                pane.removeAllViews();
+                transcript=text("",13,INK,false);
+                pad(transcript,14,12);
+                pane.addView(transcript,-1,-2);
+                stream(true);
+                pcSoon(0);
+            }else if(index==0){
                 pane.removeAllViews();
                 pane.addView(stats);
                 pane.scrollTo(0,0);
@@ -248,12 +287,101 @@ public final class MainActivity extends Activity {
                     if(isDestroyed()||panel!=owner)return;
                     loading=false;
                     if(received!=null)snapshot=received;
-                    if(selected!=0)render(received==null);
+                    if(selected==1 || selected==2)render(received==null);
                 });
             });
         }
         String number(double value) {
             return Double.isFinite(value)&&value>=0?String.format(Locale.US,"%.1f",value):"—";
+        }
+        void plot(LinearLayout container, String label, int color, SpeedSeries data,
+                  double ceiling, boolean latency) {
+            plot(container,label,color,data,ceiling,latency,null);
+        }
+        void plot(LinearLayout container, String label, int color, SpeedSeries data,
+                  double ceiling, boolean latency, EchoClient.Worker worker) {
+            if(data.count==0)return;
+            String unit=latency?" s":" tok/s";
+            container.addView(gap(8));
+            String count=worker==null?data.count+" measured":worker.calls+" calls  ·  "+worker.tokens+" tokens";
+            final double average=worker==null?data.mean:worker.avg;
+            double peak=worker==null?data.peak:worker.peak;
+            container.addView(text(label+"  ·  "+count,12,color,true));
+            container.addView(text("Mean "+number(average)+"  ·  Peak "+number(peak)+unit,12,INK,false));
+            View chart=new View(MainActivity.this){
+                final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas canvas) {
+                    float step=getWidth()/(float)data.samples.length;
+                    float height=getHeight()-dp(6);
+                    double scale=ceiling>0?ceiling:1;
+                    paint.setColor(SURFACE);
+                    canvas.drawRect(0,height+dp(3),getWidth(),height+dp(4),paint);
+                    paint.setColor(color);
+                    for(int i=0;i<data.samples.length;i++){
+                        double value=data.samples[i];
+                        if(!Double.isFinite(value)||value<0)continue;
+                        float x=(i+.5f)*step;
+                        float radius=Math.min(dp(6),step*.4f);
+                        float size=Math.max(1,(float)(height*value/scale));
+                        canvas.drawRect(x-radius,height+dp(3)-size,x+radius,height+dp(3),paint);
+                    }
+                    paint.setColor(INK);
+                    paint.setAlpha(175);
+                    float y=height+dp(3)-(float)(height*average/scale);
+                    for(int x=0;x<getWidth();x+=dp(7))canvas.drawRect(x,y,x+dp(4),y+dp(1),paint);
+                }
+            };
+            chart.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            container.addView(chart,-1,dp(46));
+        }
+        void workers(LinearLayout list) {
+            LinearLayout box=line(false);
+            pad(box,12,10);
+            box.setBackground(bg(BG,8));
+            box.addView(text("Local workers  ·  Last 30 minutes",14,INK,true));
+            box.addView(text("Oldest → newest  ·  Dashed line = mean",12,SOFT,false));
+            double shared=0;
+            for(String key:new String[]{"5080","4060"}){
+                EchoClient.Worker w=snapshot.workers.get(key);
+                if(w!=null)shared=Math.max(shared,Math.max(w.bins.peak,w.avg));
+            }
+            for(String key:new String[]{"total","5080","4060"}){
+                EchoClient.Worker w=snapshot.workers.get(key);
+                if(w==null)continue;
+                boolean total=key.equals("total");
+                plot(box,total?"Combined":key,total?MINT:key.equals("5080")?0xff8abff8:ACCENT,
+                    w.bins,total?Math.max(w.bins.peak,w.avg):shared,false,w);
+            }
+            if(box.getChildCount()==2)return;
+            box.addView(text("Combined counts completed tokens per elapsed second. GPU charts share a scale and show generation speed.",12,SOFT,false));
+            list.addView(box,-1,-2);
+            list.addView(gap(10));
+        }
+        void trends(LinearLayout list, List<EchoClient.Stat> rows, boolean tasks) {
+            List<EchoClient.Stat> sorted=new ArrayList<>(rows);
+            Collections.sort(sorted,(a,b)->Long.compare(a.at,b.at));
+            int n=sorted.size();
+            double[] speed=new double[n], first=new double[n], second=new double[n];
+            for(int i=0;i<n;i++){
+                EchoClient.Stat row=sorted.get(i);
+                speed[i]=row.rate;
+                first[i]=tasks?row.gpu5080:row.generation;
+                second[i]=tasks?row.gpu4060:row.ttft;
+            }
+            SpeedSeries total=new SpeedSeries(speed), a=new SpeedSeries(first), b=new SpeedSeries(second);
+            if(total.count+a.count+b.count==0)return;
+            LinearLayout box=line(false);
+            pad(box,12,10);
+            box.setBackground(bg(BG,8));
+            box.addView(text("Oldest → newest  ·  Dashed line = mean",12,SOFT,false));
+            plot(box,tasks?"Task speed":"Step speed",MINT,total,total.peak,false);
+            double shared=Math.max(a.peak,b.peak);
+            plot(box,tasks?"5080 drafts":"Generation",0xff8abff8,a,tasks?shared:a.peak,false);
+            plot(box,tasks?"4060 drafts":"First token",ACCENT,b,tasks?shared:b.peak,!tasks);
+            if(tasks && a.count>0 && b.count>0)
+                box.addView(text("Both GPUs use the same scale.",12,SOFT,false));
+            list.addView(gap(8));
+            list.addView(box,-1,-2);
         }
         void render(boolean failed) {
             LinearLayout list=line(false);
@@ -274,6 +402,7 @@ public final class MainActivity extends Activity {
                 "Refresh failed. Showing the last snapshot.",13,AMBER,false));
             if(snapshot==null)return;
             List<EchoClient.Stat> rows=tasks?snapshot.tasks:snapshot.chats;
+            if(tasks && !snapshot.workers.isEmpty())workers(list);
             if(rows.isEmpty()){
                 list.addView(text(tasks?"No recorded tasks yet.":"No recorded chat steps yet.",14,SOFT,false));
                 return;
@@ -286,7 +415,8 @@ public final class MainActivity extends Activity {
                 }
             }
             list.addView(text(ok+" / "+rows.size()+" successful   ·   "+
-                number(seconds>0?tokens/seconds:Double.NaN)+" tok/s avg",14,MINT,true));
+                number(seconds>0?tokens/seconds:Double.NaN)+" tok/s overall",14,MINT,true));
+            trends(list,rows,tasks);
             list.addView(text(tasks?"Task speed includes loading and checks. Local averages include verification. GPU speeds show fresh drafts only.":
                 "Each step is one model response, including calls to tools.",12,SOFT,false));
             java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("MMM d, HH:mm",Locale.getDefault());
@@ -312,6 +442,52 @@ public final class MainActivity extends Activity {
             }
         }
     }
+    private boolean privateScreen() { return getPreferences(0).getBoolean("privateScreen",false); }
+    private void protect(Window window) {
+        if(privateScreen()) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    private void pickModel() {
+        if(current==null || sending || creating || !visible)return;
+        final EchoClient.Chat target=current;
+        state("Loading models…",MINT);
+        io.execute(()->{
+            try {
+                List<EchoClient.Choice> choices=api.choices(target);
+                main.post(()->{
+                    if(current!=target||!visible||sending)return;
+                    if(choices.isEmpty()){hint("No enabled chat models found on the PC.");return;}
+                    String[] labels=new String[choices.size()];
+                    for(int i=0;i<labels.length;i++){
+                        EchoClient.Choice choice=choices.get(i);
+                        labels[i]=(choice.provider.equals(target.provider)&&choice.id.equals(target.model)?"✓ ":"")+choice.label();
+                    }
+                    AlertDialog picker=new AlertDialog.Builder(this).setTitle("Model for this chat")
+                        .setNegativeButton("Cancel",null).setItems(labels,(d,index)->{
+                            if(current!=target||!visible)return;
+                            EchoClient.Choice next=choices.get(index);
+                            if(next.provider.equals(target.provider)&&next.id.equals(target.model))return;
+                            Runnable apply=()->{
+                                if(current!=target||!visible)return;
+                                final EchoClient.Chat[] result=new EchoClient.Chat[1];
+                                commit(()->result[0]=api.switchModel(target,next),()->{
+                                    current=result[0];detail.setText(current.destination());
+                                    capacity=used=-1;pc=null;updateStats();pcSoon(0);
+                                });
+                            };
+                            if(next.local){apply.run();return;}
+                            AlertDialog confirm=new AlertDialog.Builder(this).setTitle("Change this chat on both devices?")
+                                .setMessage(next.label()+" may send this chat history to an external service and incur charges on future turns.")
+                                .setNegativeButton("Cancel",null).setPositiveButton("Switch model",(a,b)->apply.run()).create();
+                            protect(confirm.getWindow());confirm.show();
+                        }).create();
+                    protect(picker.getWindow());picker.show();
+                });
+            }catch(IOException e){main.post(()->{if(current==target&&visible)hint(e.getMessage());});}
+        });
+    }
+
     private void newLocalChat() {
         if(current==null || !current.canTemplate() || sending || creating)return;
         if(input.length()>0){hint("Send or clear your draft first.");return;}
@@ -409,7 +585,7 @@ public final class MainActivity extends Activity {
         if(api.paired()){
             if(current!=null)bar.addView(button("Chats",SURFACE,this::leaveChat));
             bar.addView(button("PC",BG,this::openPC));
-            Button more=button("•••",BG,()->{});more.setContentDescription("Sable Relay settings");more.setOnClickListener(this::menu);bar.addView(more);
+            Button more=button("•••",BG,()->{});more.setContentDescription("Nightfall Relay settings");more.setOnClickListener(this::menu);bar.addView(more);
         }
         root.addView(bar);
         status=text("",12,SOFT,false);pad(status,16,5);root.addView(status);
@@ -419,6 +595,11 @@ public final class MainActivity extends Activity {
         menu.getMenu().add("Stats").setOnMenuItemClickListener(i->{openPC(true);return true;});
         if(current!=null && pc!=null && pc.requests)menu.getMenu().add("Send to Swarm").setOnMenuItemClickListener(i->{queueDraft();return true;});
         menu.getMenu().add("Check for updates").setOnMenuItemClickListener(i->{Updates.check(this);return true;});
+        if(current!=null)menu.getMenu().add("Switch model").setOnMenuItemClickListener(i->{pickModel();return true;});
+        menu.getMenu().add(privateScreen()?"Allow screenshots":"Protect screenshots").setOnMenuItemClickListener(i->{
+            getPreferences(0).edit().putBoolean("privateScreen",!privateScreen()).apply();
+            protect(getWindow());return true;
+        });
         if(current!=null && current.canTemplate())menu.getMenu().add("New local chat").setOnMenuItemClickListener(i->{newLocalChat();return true;});
         if(current!=null || !following)menu.getMenu().add(following?"Stay on this chat":"Follow PC chat").setOnMenuItemClickListener(i->{
             following=!following;
@@ -450,7 +631,7 @@ public final class MainActivity extends Activity {
         });
         try {
             String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-            menu.getMenu().add("Sable Relay v"+version+" · Experimental").setEnabled(false);
+            menu.getMenu().add("Nightfall Relay v"+version+" · Experimental").setEnabled(false);
         } catch (PackageManager.NameNotFoundException ignored) {}
         menu.show();
     }
@@ -462,11 +643,11 @@ public final class MainActivity extends Activity {
         body.addView(gap(20));
         body.addView(text("❯  echo connect",15,MINT,false));
         body.addView(gap(14));body.addView(text("Pair your PC",25,INK,true));body.addView(gap(12));
-        body.addView(text("Pick up your chats, give Sable a task and review requests from your phone.",15,SOFT,false));
+        body.addView(text("Pick up your chats, give Nightfall a task and review requests from your phone.",15,SOFT,false));
         body.addView(gap(26));
         LinearLayout help=line(false);help.setBackground(bg(SURFACE,15));pad(help,17,16);
         help.addView(text("01   On your PC",14,ACCENT,true));help.addView(gap(7));
-        help.addView(text("Open Sable Relay’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
+        help.addView(text("Open Nightfall Relay’s pairing QR. If you use Tailscale, open the private QR and keep Tailscale connected.",14,INK,false));
         help.addView(gap(16));help.addView(text("02   On this phone",14,ACCENT,true));help.addView(gap(7));
         help.addView(text("Scan here within five minutes. Each code works once.",14,INK,false));
         body.addView(help);body.addView(gap(22));body.addView(button("Scan pairing QR",MINT,()->permission(true)),-1,-2);
@@ -486,9 +667,9 @@ public final class MainActivity extends Activity {
         if(!visible||confirming||api.paired())return;
         try {
             String host=EchoClient.pairingUri(raw).getAuthority();
-            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Sable Relay server.")
+            new AlertDialog.Builder(this).setTitle("Connect to this PC?").setMessage(host+"\n\nOnly connect if this is your Nightfall Relay server.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->pair(raw)).show();
-        }catch(IOException e){state("Use a fresh Sable Relay HTTPS pairing QR.",AMBER);}
+        }catch(IOException e){state("Use a fresh Nightfall Relay HTTPS pairing QR.",AMBER);}
     }
     private void pair(String raw) {
         if(confirming || api.paired())return;
@@ -520,7 +701,7 @@ public final class MainActivity extends Activity {
     private void showList(boolean archived) {
         archivedList=archived;
         if(archived)following=false;
-        reset(); header();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);state("Checking PC…",SOFT);
+        reset(); header();protect(getWindow());state("Checking PC…",SOFT);
         LinearLayout tabs=line(true);pad(tabs,12,6);
         TextView label=text(archived?"Archived chats":"Recent chats",18,INK,true);
         tabs.addView(label,weight());
@@ -542,7 +723,7 @@ public final class MainActivity extends Activity {
         for(EchoClient.Chat c:items)key.append(c.id).append(c.title).append(c.updated).append(c.destination()).append(c.directory);
         if(key.toString().equals(lastRendered))return;
         lastRendered=key.toString();feed.removeAllViews();
-        if(items.isEmpty())feed.addView(text(archivedList?"No archived chats.":"Start a chat in Sable Relay on the PC. It will appear here.",15,SOFT,false));
+        if(items.isEmpty())feed.addView(text(archivedList?"No archived chats.":"Start a chat in Nightfall Relay on the PC. It will appear here.",15,SOFT,false));
         for(EchoClient.Chat c:items) {
             LinearLayout row=line(false);pad(row,15,13);row.setBackground(bg(SURFACE,3));
             TextView title=text(c.title,16,INK,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -599,10 +780,10 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() { if(current!=null)leaveChat();else if(archivedList)home();else super.onBackPressed(); }
     private void chat(EchoClient.Chat c) {
         reset();current=c;header();
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        protect(getWindow());
         state("Loading conversation…",SOFT);
         TextView title=text(c.title,17,INK,true);pad(title,16,3);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);root.addView(title);
-        detail=text(c.destination(),12,ACCENT,false);detail.setSingleLine(true);pad(detail,16,2);root.addView(detail);
+        detail=text(c.destination(),12,ACCENT,false);detail.setMaxLines(2);detail.setOnClickListener(v->pickModel());pad(detail,16,2);root.addView(detail);
         usage=text("",11,MINT,false);usage.setMaxLines(5);usage.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(usage,16,2);usage.setOnClickListener(v->openPC());root.addView(usage);
         updateStats();pcSoon(0);
         content();
@@ -715,7 +896,7 @@ public final class MainActivity extends Activity {
         stop.setVisibility(Boolean.TRUE.equals(busy)?View.VISIBLE:View.GONE);
         if(pending!=null)state(pending.child()?"Child session needs review":"Review needed   ·   "+p.size()+" pending",AMBER);
         else if(busy==null)state("Activity unavailable. Refresh to check.",AMBER);
-        else if(busy)state("● Sable is working…",MINT);
+        else if(busy)state("● Nightfall is working…",MINT);
         else if(spokenSession==null)state("● Connected   ·   ready",MINT);
         if(messages==null) {
             waitingFor=null;
@@ -835,8 +1016,8 @@ public final class MainActivity extends Activity {
             }
             LinearLayout block=line(false);pad(block,12,10);
             if(user)block.setBackground(bg(SURFACE,3));
-            TextView label=text(user?"❯ YOU":"◆ SABLE",12,user?ACCENT:MINT,true);
-            block.addView(label);block.addView(gap(6));
+            TextView label=text(user?"❯ YOU":"◆ NIGHTFALL",12,user?ACCENT:MINT,true);
+            block.addView(label);if(!user&&!m.metrics.isEmpty())block.addView(text(m.metrics,11,SOFT,false));block.addView(gap(6));
             TextView body=text(m.text,15,INK,false);
             if(!user){
                 body.setTypeface(Typeface.MONOSPACE);
@@ -903,11 +1084,11 @@ public final class MainActivity extends Activity {
     private void queueDraft() {
         if(current==null || sending || creating || !visible)return;
         final String draft=input.getText().toString().trim();
-        if(draft.isEmpty()){hint("Type or dictate a Sable Relay improvement first.");return;}
+        if(draft.isEmpty()){hint("Type or dictate a Nightfall Relay improvement first.");return;}
         if(draft.codePointCount(0,draft.length())>1500){hint("Keep project requests under 1,501 characters.");return;}
         final int token=screen;
         new AlertDialog.Builder(this).setTitle("Send to Swarm?")
-            .setMessage("Queue this draft for the Sable Relay project on your PC. The project team, including Codex when active, can read it. Leave out secrets. Your other chat messages stay separate.")
+            .setMessage("Queue this draft for the Nightfall Relay project on your PC. The project team, including Codex when active, can read it. Leave out secrets. Your other chat messages stay separate.")
             .setNegativeButton("Cancel",null).setPositiveButton("Queue",(d,w)->{
                 if(screen!=token || current==null || !draft.equals(input.getText().toString().trim()))return;
                 if(!draft.equals(queueText)){queueId=UUID.randomUUID().toString();queueText=draft;}

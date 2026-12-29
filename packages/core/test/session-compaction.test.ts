@@ -427,7 +427,7 @@ it.effect("auto compaction estimates current content against the buffered prompt
         .compact({ reason: "auto", context, estimate })
         .pipe(Effect.map((outcome) => outcome.status !== "skipped"))
 
-    // Sable reserves 20% of the effective input window, including small local windows.
+    // Nightfall reserves 20% of the effective input window, including small local windows.
     const inputLimited = { context: 400_000, input: 272_000, output: 128_000 }
     const localLimit = { context: 12_288, output: 8_192 }
     expect(yield* due(input(9_829, localLimit))).toBe(false)

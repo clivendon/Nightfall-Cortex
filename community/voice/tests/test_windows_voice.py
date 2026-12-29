@@ -372,12 +372,12 @@ assert(!h.sent.length && !h.edits.length)
 const h=host()
 h.menu="train"
 h.echoPrompt=true
-h.recognize=line=>line.replace("Sable","table")
+h.recognize=line=>line.replace("Nightfall","table")
 h.teach=true
-h.entry=["table","Sable"]
+h.entry=["table","Nightfall"]
 h.word="+new"
 await h.run("voice")
-assert.deepEqual(h.prefs.words,[["table","Sable"]])
+assert.deepEqual(h.prefs.words,[["table","Nightfall"]])
 await h.run("voice")
 assert.equal(h.prefs.training.last,29)
 assert.equal(h.prefs.training.corrected,30)

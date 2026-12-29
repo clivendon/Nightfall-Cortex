@@ -56,6 +56,9 @@ public final class ChildApprovalTest {
                 assert next.archive!=null && next.decision==null;
                 assert CHAT.equals(url.getFile());
                 assert body.toString("UTF-8").equals("{\"archived\":"+next.archive+"}");
+            } else if ("POST".equals(method) && url.getFile().equals(CHAT+"/model")) {
+                writes++;
+                assert body.toString("UTF-8").equals("{model={providerID=ollama, id=qwen:35b}}");
             } else if ("POST".equals(method)) {
                 writes++;
                 assert next.decision!=null;
@@ -157,13 +160,40 @@ public final class ChildApprovalTest {
         assert writes==6 && script.isEmpty();
     }
 
+    private static void liveWorkers() {
+        JSONObject worker=new JSONObject().put("gpu","5080").put("state","reviewing").put("task","Review compaction.ts");
+        JSONObject call=new JSONObject().put("gpu","4060").put("ok",true).put("tokens",90).put("seconds",2).put("tps",45);
+        JSONObject partial=new JSONObject().put("gpu","5080").put("seconds",-1).put("tokens","bad");
+        JSONObject stopped=new JSONObject().put("ok",false).put("outcome","Test failed");
+        Desktop status=new Desktop(new JSONObject().put("version",1).put("cards",new JSONArray(worker))
+            .put("recent",new JSONArray(call,partial,stopped)));
+        assert status.generating && status.summary.contains("Review compaction.ts");
+        assert status.local.contains("1 worker") && !status.local.contains("45.0");
+        assert status.details.contains("Completed   2s   90 tokens   45.0 tok/s");
+        assert status.details.contains("Status unknown") && !status.details.contains("-1s");
+        assert status.details.contains("Stopped\nTest failed");
+    }
+
     public static void main(String[] args) throws Exception {
+        liveWorkers();
         if(!ChildApprovalTest.class.desiredAssertionStatus())throw new AssertionError("Use -ea");
         URL.setURLStreamHandlerFactory(protocol -> new URLStreamHandler() {
             protected URLConnection openConnection(URL url) { return new Transport(url); }
         });
         EchoClient api=new EchoClient(new Context());
         signIn(api);
+        JSONObject model=new JSONObject().put("providerID","ollama").put("id","qwen:35b").put("enabled",true);
+        java.util.List<EchoClient.Choice> models=EchoClient.choices(new JSONArray(
+                new JSONObject().put("providerID","remote").put("id","cloud").put("enabled",true),
+                new JSONObject().put("providerID","remote").put("id","off").put("enabled",false),model));
+        assert models.size()==2&&models.get(0).local&&!models.get(1).local;
+        JSONObject err=new JSONObject().put("message","output token limit secret").put("type","TokenError");
+        JSONObject bad=new JSONObject().put("type","assistant").put("model",model).put("content",new JSONArray())
+                .put("retry",new JSONObject().put("attempt",2).put("error",err)).put("error",err);
+        java.util.List<EchoClient.Message> diagnostics=EchoClient.transcript(new JSONArray(bad));
+        assert diagnostics.size()==2&&diagnostics.get(0).text.contains("retry 2");
+        assert diagnostics.get(1).text.contains("qwen:35b failed · TokenError · output limit reached");
+        assert !diagnostics.get(1).text.contains("secret");
         JSONObject call = new JSONObject().put("type","tool").put("name","bash")
                 .put("time",new JSONObject().put("created",100L).put("completed",1300L))
                 .put("state",new JSONObject().put("status","completed")
@@ -320,6 +350,22 @@ public final class ChildApprovalTest {
         rejected(()->api.activity(fresh));
         assert !api.paired() && writes==4 && script.isEmpty();
         archives(api);
+        signIn(api);
+        send(CHAT,chat(ROOT,null));
+        EchoClient.Chat original=api.chat(ROOT);
+        for(boolean busy:new boolean[]{true,false}){
+            send("/api/model?location%5Bdirectory%5D=%2Fdemo",new JSONArray(model));
+            send("/api/provider/ollama?location%5Bdirectory%5D=%2Fdemo",new JSONObject().put("id","ollama")
+                    .put("settings",new JSONObject().put("baseURL","http://127.0.0.1:11439/v1")));
+            send(CHAT,chat(ROOT,null));
+            send("/api/session/active",busy?new JSONObject().put(ROOT,true):new JSONObject());
+            if(busy){rejected(()->api.switchModel(original,models.get(0)));continue;}
+            send(CHAT+"/model",null).status=204;
+            send(CHAT,chat(ROOT,null).put("model",model));
+            assert api.switchModel(original,models.get(0)).model.equals("qwen:35b");
+        }
+        assert writes==7 && script.isEmpty();
+        System.out.println("Model selection, busy check, verified switch and retry diagnostics passed");
         System.out.println("Archive, restore, stale and busy protection passed");
         System.out.println("Child approval routing, scope, stale requests, account changes and activity fallback passed");
     }

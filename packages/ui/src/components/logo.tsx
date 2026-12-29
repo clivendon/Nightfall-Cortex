@@ -1,17 +1,17 @@
 import { For, type ComponentProps } from "solid-js"
 import { LETTERS } from "../typography/wordmark/letters"
 
-// Sable Relay uses the same glyphs in static and animated views.
+// Nightfall Relay uses the same glyphs in static and animated views.
 export const Mark = (props: { class?: string }) => {
   return (
     <svg
       data-component="logo-mark"
       classList={{ [props.class ?? ""]: !!props.class }}
-      viewBox="0 0 16 20"
+      viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path data-slot="logo-mark-s" d="M0 0H16V4H4V8H16V20H0V16H12V12H0Z" fill="var(--icon-strong-base)" />
+      <path data-slot="logo-mark-s" d="M51 15C29 13 11 33 17 56L33 47Q32 27 51 15Z M23 70C40 94 78 88 85 57Q65 75 42 58Z" fill="#ac92ff" /><path d="M9 76L60 38Q66 34 70 17Q71 31 85 32Q68 36 66 51Q64 42 58 46Z" fill="#46daef" />
     </svg>
   )
 }
@@ -22,11 +22,11 @@ export const Splash = (props: Pick<ComponentProps<"svg">, "ref" | "class">) => {
       ref={props.ref}
       data-component="logo-splash"
       classList={{ [props.class ?? ""]: !!props.class }}
-      viewBox="0 0 80 100"
+      viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path data-slot="logo-splash-s" d="M0 0H80V20H20V40H80V100H0V80H60V60H0Z" fill="var(--icon-strong-base)" />
+      <path data-slot="logo-splash-s" d="M51 15C29 13 11 33 17 56L33 47Q32 27 51 15Z M23 70C40 94 78 88 85 57Q65 75 42 58Z" fill="#ac92ff" /><path d="M9 76L60 38Q66 34 70 17Q71 31 85 32Q68 36 66 51Q64 42 58 46Z" fill="#46daef" />
     </svg>
   )
 }
@@ -35,7 +35,7 @@ export const Logo = (props: { class?: string }) => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 234 42"
+      viewBox="0 0 330 42"
       fill="none"
       classList={{ [props.class ?? ""]: !!props.class }}
     >

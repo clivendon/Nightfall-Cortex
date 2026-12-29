@@ -20,7 +20,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** User-initiated public GitHub requests, independent of the paired PC. */
 final class Updates {
-    private static final String REPO="clivendon/Sable-Relay";
+    private static final String REPO="clivendon/Nightfall-Relay";
     private static final String API="https://api.github.com/repos/"+REPO+"/releases?per_page=30";
     private static final String TAG="sable-android-v", APK="Sable-Relay.apk";
     private static final int MAX_APK=32*1024*1024;
@@ -53,7 +53,7 @@ final class Updates {
         Release(String version,boolean experimental,JSONObject asset) throws Exception {
             this.version=version;
             this.experimental=experimental;
-            url="https://github.com/"+REPO+"/releases/download/"+TAG+version+"/"+APK;
+            url="https://github.com/"+REPO+"/releases/download/"+TAG+version+"/"+asset.getString("name");
             digest=asset.getString("digest");
             long bytes=asset.getLong("size");
             if(!url.equals(asset.getString("browser_download_url")) || !digest.matches("sha256:[0-9a-f]{64}") ||
@@ -77,7 +77,7 @@ final class Updates {
             JSONArray assets=release.getJSONArray("assets");
             for(int j=0;j<assets.length();j++){
                 JSONObject asset=assets.getJSONObject(j);
-                if(!APK.equals(asset.getString("name")) || !"uploaded".equals(asset.getString("state")))continue;
+                if((!APK.equals(asset.getString("name")) && !"Nightfall-Relay.apk".equals(asset.getString("name"))) || !"uploaded".equals(asset.getString("state")))continue;
                 found=true;
                 if(newer(v,best==null?current:best.version))
                     best=new Release(v,release.getBoolean("prerelease"),asset);
@@ -108,7 +108,7 @@ final class Updates {
                 connection.setUseCaches(false);
                 connection.setConnectTimeout(7000);
                 connection.setReadTimeout(15000);
-                connection.setRequestProperty("User-Agent","Sable-Relay-Android");
+                connection.setRequestProperty("User-Agent","Nightfall-Relay-Android");
                 connection.setRequestProperty("Accept-Encoding","identity");
                 int code=connection.getResponseCode();
                 if(apk && (code==301 || code==302 || code==303 || code==307 || code==308)){
@@ -157,13 +157,13 @@ final class Updates {
         run(activity,"Checking GitHub for Android updates…",()->{
             String current=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
             Release update=latest(current);
-            if(update==null)return ()->notice(activity,"Sable Relay "+current+" is up to date.");
+            if(update==null)return ()->notice(activity,"Nightfall Relay "+current+" is up to date.");
             return ()->offer(activity,current,update);
         },"Couldn’t check GitHub releases. Check your connection and try again later.");
     }
     private static void offer(Activity activity,String current,Release update) {
         String label=update.version+(update.experimental?" (Experimental)":"");
-        new AlertDialog.Builder(activity).setTitle("Sable Relay "+label)
+        new AlertDialog.Builder(activity).setTitle("Nightfall Relay "+label)
             .setMessage("Installed version "+current+". Download the update from GitHub? Android will ask before installing.")
             .setNegativeButton("Cancel",null)
             .setPositiveButton("Download",(d,w)->run(activity,"Downloading and verifying "+label+"…",()->{
@@ -174,7 +174,7 @@ final class Updates {
     }
     private static void install(Activity activity,String label) {
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Install "+label+"?")
-            .setMessage("The download and signing certificate match. If Android asks, allow installs from Sable Relay, then return and tap Install again.")
+            .setMessage("The download and signing certificate match. If Android asks, allow installs from Nightfall Relay, then return and tap Install again.")
             .setNegativeButton("Cancel",null).setPositiveButton("Install",null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             try {
@@ -198,7 +198,7 @@ final class Updates {
         });
     }
     private static void notice(Activity activity,String message) {
-        new AlertDialog.Builder(activity).setTitle("Sable Relay updates").setMessage(message)
+        new AlertDialog.Builder(activity).setTitle("Nightfall Relay updates").setMessage(message)
             .setPositiveButton("OK",null).show();
     }
     private static void run(Activity activity,String message,Callable<Runnable> task,String failure) {
@@ -213,7 +213,7 @@ final class Updates {
                 progress.dismiss();
                 next.run();
             });
-        },"Sable update");
+        },"Nightfall update");
         progress.setOnDismissListener(d->worker.interrupt());
         progress.show();
         worker.start();

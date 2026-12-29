@@ -86,7 +86,7 @@ export function useSwarm() {
       if (e.name === "s" && controller) controller.abort()
     })
     return (
-      <DialogLayout header={<DialogHeader title="Sable Swarm" />}>
+      <DialogLayout header={<DialogHeader title="Nightfall Swarm" />}>
         <text fg="#71D9BD">
           {status()} · {badge()}
         </text>
@@ -248,7 +248,7 @@ export function useSwarm() {
     if (controller) return show()
     const ctrl = new AbortController()
     dialog.replace(
-      () => <DialogAlert title="Sable Swarm" message="Checking loaded local models…" />,
+      () => <DialogAlert title="Nightfall Swarm" message="Checking loaded local models…" />,
       () => ctrl.abort(),
     )
     void discover(
@@ -326,7 +326,7 @@ export function useSwarm() {
       ]
       dialog.replace(() => (
         <DialogSelect
-          title="Sable Swarm · parallel review"
+          title="Nightfall Swarm · parallel review"
           options={actions.map((a, value) => ({ ...a, value, onSelect: a.run }))}
         />
       ))

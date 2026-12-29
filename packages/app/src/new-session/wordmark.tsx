@@ -17,19 +17,19 @@ import {
 } from "./wordmark-machine"
 import "./wordmark.css"
 
-// Each letter in the 234×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
+// Each letter in the 330×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
 // Shared with the static wordmark and Logo through `@opencode/ui/wordmark/letters`.
-// Lodger geometry, in the logo's 234×42 viewBox units. The lodger is drawn from its bottom centre.
+// Lodger geometry, in the logo's 330×42 viewBox units. The lodger is drawn from its bottom centre.
 export const LODGER_GEOMETRY = {
-  viewBox: { width: 234, height: 42 },
-  hole: { x: 129, y: 15 },
-  rest: { x: 129, y: 21 },
-  pinSlot: { x: 133.5, y: 10.5 },
-  notch: { x: 131.6, y: 8.6, size: 3.8 },
-  grip: { x: 120, y: 8, w: 18, h: 14 },
-  letterIndex: 5,
+  viewBox: { width: 330, height: 42 },
+  hole: { x: 225, y: 15 },
+  rest: { x: 225, y: 21 },
+  pinSlot: { x: 229.5, y: 10.5 },
+  notch: { x: 227.6, y: 8.6, size: 3.8 },
+  grip: { x: 216, y: 8, w: 18, h: 14 },
+  letterIndex: 9,
   ground: 36,
-  home: 246,
+  home: 342,
 } as const
 
 const W = LODGER_GEOMETRY.viewBox.width
@@ -138,7 +138,7 @@ export function NewSessionWordmark(props: {
           props.ref(el)
         }}
         data-slot="wordmark-box"
-        class="relative mx-auto aspect-[234/42] w-4/5"
+        class="relative mx-auto aspect-[330/42] w-4/5"
       >
         <Show when={lodger}>
           <WordmarkLodger
@@ -196,7 +196,7 @@ function WordmarkLodger(props: {
   return (
     <div ref={stage} class="absolute">
       <div ref={flat} data-slot="wordmark-flat" class="absolute inset-0">
-        <svg viewBox="0 0 234 42" fill="none" class="block size-full overflow-visible">
+        <svg viewBox="0 0 330 42" fill="none" class="block size-full overflow-visible">
           <For each={LETTERS}>
             {(item, i) => (
               <g ref={(el) => (letters[i()] = el)}>
@@ -224,7 +224,7 @@ function WordmarkLodger(props: {
       <svg
         ref={svg}
         data-slot="wordmark-lodger"
-        viewBox="0 0 234 42"
+        viewBox="0 0 330 42"
         class="absolute inset-0 size-full overflow-visible"
       >
         <line ref={neck} stroke="var(--lodger-body)" stroke-linecap="round" style={{ opacity: 0 }} />
@@ -407,7 +407,7 @@ function mountLodger(
     }
 
     parts.grip.style.display = ""
-    const box = where === "hidden" ? LODGER_GEOMETRY.grip : { x: 234, y: 18, w: 24, h: 24 }
+    const box = where === "hidden" ? LODGER_GEOMETRY.grip : { x: 330, y: 18, w: 24, h: 24 }
     parts.grip.style.left = `${(box.x / W) * 100}%`
     parts.grip.style.top = `${(box.y / H) * 100}%`
     parts.grip.style.width = `${(box.w / W) * 100}%`

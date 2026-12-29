@@ -648,14 +648,14 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "Sable Relay")
+      setTerminalTitle(renderer, "Nightfall Relay")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "Sable Relay")
+        setTerminalTitle(renderer, "Nightfall Relay")
         return
       }
 
@@ -732,7 +732,7 @@ function App() {
       .catch(toast.error)
   })
 
-  // Sable Relay uses its own first-run screen and never imports credentials automatically.
+  // Nightfall Relay uses its own first-run screen and never imports credentials automatically.
   const storage = useStorage()
   const paths = useTuiPaths()
   const [credentialOnboarding, setCredentialOnboarding] = storage.store<{
@@ -964,7 +964,7 @@ function App() {
         slash: { name: "setup" }, run: community.open,
       },
       {
-        name: "community.swarm", title: "Sable Swarm · parallel review", category: "Agent",
+        name: "community.swarm", title: "Nightfall Swarm · parallel review", category: "Agent",
         slash: { name: "swarm" }, run: community.swarm,
       },
       {
@@ -1122,7 +1122,7 @@ function App() {
         : []),
       {
         name: "larpcode.settings",
-        title: "Sable Relay settings",
+        title: "Nightfall Relay settings",
         suggested: true,
         slash: { name: "larpcode:settings" },
         run: () => {
@@ -1153,7 +1153,7 @@ function App() {
         ? [
             {
               name: "opencode.update",
-              title: "Update Sable Relay",
+              title: "Update Nightfall Relay",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",

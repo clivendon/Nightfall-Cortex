@@ -1,9 +1,7 @@
-// Foreground-only, two-tone wordmark. Each word fits in exactly 19 cells.
+// Foreground-only, two-tone wordmark. 36 and 19 cells.
 export const logo = {
-  left: ["███  █  ██  █   ███", "█   █ █ █ █ █   █  ", "███ ███ ██  █   ███", "  █ █ █ █ █ █   █  ", "███ █ █ ██  ███ ███"],
+  left: ["█  █ ███ ███ █ █ ███ ███ ███ █   █  ", "██ █  █  █   █ █  █  █   █ █ █   █  ", "████  █  █ █ ███  █  ██  ███ █   █  ", "█ ██  █  █ █ █ █  █  █   █ █ █   █  ", "█  █ ███ ███ █ █  █  █   █ █ ███ ███"],
   right: ["██  ███ █    █  █ █", "█ █ █   █   █ █ █ █", "██  ███ █   ███  █ ", "█ █ █   █   █ █  █ ", "█ █ ███ ███ █ █  █ "],
 }
 
-export const go = {
-  right: ["███", "█  ", "███", "  █", "███"],
-}
+export const go = { right: ["█  █", "██ █", "████", "█ ██", "█  █"] }

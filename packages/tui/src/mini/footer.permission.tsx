@@ -323,7 +323,7 @@ export function RunPermissionBody(props: {
           {title()}
         </text>
         <Show when={!compact() && stage() === "reject"}>
-          <text fg={props.theme.muted}>Tell Sable what to do differently</text>
+          <text fg={props.theme.muted}>Tell Nightfall what to do differently</text>
         </Show>
       </box>
 

@@ -130,7 +130,7 @@ def spoken_text(text):
         return ' '.join(text.splitlines()).strip()
 
     text=re.sub(r'\b(1[0-2]|[1-9]):([0-5][0-9]) (AM|PM)\b',local_clock.pronounce,text)
-    text=re.sub(r'```.*?(?:```|\Z)',' See Sable Relay for the code. ',text,flags=re.S)
+    text=re.sub(r'```.*?(?:```|\Z)',' See Nightfall Relay for the code. ',text,flags=re.S)
     text=re.sub(r'\[([^\]]+)\]\([^)]+\)',r'\1',text)
     text=re.sub(r'https?://\S+','link on screen',text)
     text=re.sub(r'(?m)^\s*(?:[-*•]|\d+[.)])\s+', '',text)

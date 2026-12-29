@@ -33,7 +33,7 @@ final class Desktop {
         }
         String line(String last){
             if(active==0)return "Local total · idle"+(last.isEmpty()?"":"  ·  Last "+last);
-            if(measured==0)return "Local total · waiting for tokens";
+            if(measured==0)return "Local · "+active+(active==1?" worker":" workers")+" · waiting for tokens";
             return String.format(Locale.US,"Local total ≈ %.1f tok/s",total)
                 +(measured<active?"  ·  "+measured+"/"+active+" reporting":"");
         }
@@ -61,6 +61,15 @@ final class Desktop {
             else if(load<0 && !state.isEmpty())line+="  "+state;
             return line;
         }
+        String workerLine(String gpu,String state,String rate,String task) {
+            String sensors=summary(gpu,state,rate);
+            if(!"reviewing".equals(state) || task.isEmpty())return sensors;
+            String name=task.replaceAll("\\s+"," ").trim();
+            if(name.isEmpty())return sensors;
+            if(name.codePointCount(0,name.length())>22)
+                name=name.substring(0,name.offsetByCodePoints(0,21))+"…";
+            return sensors+"  ·  "+name;
+        }
         String details() {
             String line=load>=0?load+"% load":"";
             if(temp>=0)line+=(line.isEmpty()?"":"  ·  ")+temp+"°C";
@@ -70,8 +79,34 @@ final class Desktop {
         }
     }
 
+    static final class Event {
+        final String gpu,name,phase,text;
+        final long at;
+        Event(JSONObject item){
+            gpu=label(item,"gpu");
+            name=label(item,"name");
+            phase=label(item,"phase");
+            at=item.optLong("at");
+            String body=item.optString("text","");
+            text=body.length()<=3000 && body.codePointCount(0,body.length())<=1500
+                ?EchoClient.visible(body):"";
+        }
+    }
+    final java.util.List<Event> stream=new java.util.ArrayList<>();
+    static java.util.List<Event> events(JSONArray items) {
+        java.util.List<Event> result=new java.util.ArrayList<>();
+        for(int i=items==null?-1:Math.min(12,items.length())-1;i>=0;i--){
+            if(!(items.opt(i) instanceof JSONObject))continue;
+            Event e=new Event(items.optJSONObject(i));
+            if(e.gpu.matches("[0-9]{3,5}") && e.phase.matches("writing|finished|interrupted")
+                && !e.name.isEmpty() && e.at>0 && e.at<=253402300799L)result.add(e);
+        }
+        return result;
+    }
+
     Desktop(JSONObject raw) {
         if(raw == null || raw.optInt("version") != 1) throw new IllegalArgumentException();
+        stream.addAll(events(raw.optJSONArray("stream")));
         heart="heart".equals(raw.optString("speech"));
         requests=Boolean.TRUE.equals(raw.opt("requests"));
         JSONObject selected=raw.optJSONObject("selected");
@@ -96,7 +131,7 @@ final class Desktop {
             if(gpu.isEmpty())continue;
             Readings readings=new Readings(row.opt("load"),row.opt("temp"),row.opt("used"),row.opt("total"));
             if(brief.length()>0)brief.append("\n");
-            brief.append(readings.summary(gpu,state,rate));
+            brief.append(readings.workerLine(gpu,state,rate,task));
             body.append("## GPU ").append(gpu).append("   ").append(state).append("\n");
             body.append(readings.details());
             if(!model.isEmpty())body.append(model).append("\n");
@@ -110,7 +145,14 @@ final class Desktop {
             if(last.isEmpty() && item.optBoolean("ok") && !rate(item).isEmpty() && label(item,"gpu").matches("[0-9]{3,5}"))
                 last=label(item,"gpu")+" "+rate(item);
             body.append("\n").append(label(item,"gpu")).append("  ").append(label(item,"task")).append("\n");
-            body.append(item.optBoolean("ok")?"Done":"Stopped").append("   ").append(item.optInt("seconds")).append("s   ").append(rate(item)).append("\n");
+            Object ok=item.opt("ok");
+            body.append(Boolean.TRUE.equals(ok)?"Completed":Boolean.FALSE.equals(ok)?"Stopped":"Status unknown");
+            int seconds=integer(item.opt("seconds"),604800);
+            if(seconds>=0)body.append("   ").append(seconds).append("s");
+            int generated=integer(item.opt("tokens"),Integer.MAX_VALUE);
+            if(generated>0)body.append("   ").append(generated).append(" tokens");
+            if(!rate(item).isEmpty())body.append("   ").append(rate(item));
+            body.append("\n");
             String outcome=label(item,"outcome");if(!outcome.isEmpty())body.append(outcome).append("\n");
         }
         generating=rates.active>0;
@@ -127,14 +169,14 @@ final class Desktop {
             if(total>0 && reviewed>=0 && applied>=0 && held>=0 && retry>=0 && blocked>=0 && pending>=0
                     && completed+retry+blocked+pending==total) {
                 String progress="Follow-up "+completed+"/"+total;
-                body.append("## Sable Swarm  ·  Primary 80/80\n").append(progress)
+                body.append("## Nightfall Swarm  ·  Primary 80/80\n").append(progress)
                     .append("\nReviewed ").append(reviewed).append(" · Applied ").append(applied).append(" · Held ").append(held)
                     .append("\nPending ").append(pending).append(" · Retries ").append(retry).append(" · Blocked ").append(blocked).append("\n");
                 return "Swarm · "+progress+" · "+state;
             }
         }
         String progress=processed+"/80";
-        body.append("## Sable Swarm  ·  ").append(progress).append("\n");
+        body.append("## Nightfall Swarm  ·  ").append(progress).append("\n");
         return "Swarm "+progress+"  ·  "+state+(speed.isEmpty()?"":"  ·  Last "+speed);
     }
     static final class Run {

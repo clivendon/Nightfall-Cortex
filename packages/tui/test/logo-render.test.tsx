@@ -35,15 +35,15 @@ async function renderLogo(width: number) {
   }
 }
 
-test("renders the compact S at width 20", async () => {
+test("renders the compact N at width 20", async () => {
   const rows = await renderLogo(20)
   expect(rows.slice(0, 5)).toEqual(go.right.map((row) => row.trimEnd()))
   expect(rows.join("\n")).toMatch(blockArt)
   expect(rows.slice(0, 5).join("\n")).toMatchSnapshot()
 })
 
-for (const width of [44, 80]) {
-  test(`renders SABLE RELAY with a one-column gap at width ${width}`, async () => {
+for (const width of [58, 80]) {
+  test(`renders NIGHTFALL RELAY with a one-column gap at width ${width}`, async () => {
     const rows = await renderLogo(width)
     const expected = logo.left.map((left, index) => `${left} ${logo.right[index]}`)
     expect(rows.slice(0, 5)).toEqual(expected.map((row) => row.trimEnd()))

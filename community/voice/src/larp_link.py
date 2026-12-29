@@ -1,4 +1,4 @@
-"""Bound Sable Relay session, local authenticated API only. Never inject keyboard input."""
+"""Bound Nightfall Relay session, local authenticated API only. Never inject keyboard input."""
 import base64, http.client, json, os, psutil, re, secrets, subprocess as sp, time
 from pathlib import Path
 from configuration import setting,path as config_path
@@ -64,7 +64,7 @@ def clean(s):
 class Problem(Exception):pass
 def required_id(s,prefix):
     if not isinstance(s,str) or not re.fullmatch(prefix+r'_[a-zA-Z0-9_-]{5,100}',s):
-        raise Problem('Invalid Sable Relay identifier.')
+        raise Problem('Invalid Nightfall Relay identifier.')
     return s
 def write(path,record):
     temp=path.with_name(path.name+'.'+secrets.token_hex(6))
@@ -81,7 +81,7 @@ class API:
         self.mode=mode
         self.bin=PROGRAM
         self.config=config_path('service_config','~/.config/opencode/service-prod.json')
-        if not DOC.is_dir() or not self.bin.is_file():raise Problem('Check your Sable Relay workspace and binary settings.')
+        if not DOC.is_dir() or not self.bin.is_file():raise Problem('Check your Nightfall Relay workspace and binary settings.')
         env=dict(os.environ,LARPCODE_INNER='1')
         def run(*args):
             return sp.run([self.bin,*args],cwd=DOC,env=env,stdin=sp.DEVNULL,
@@ -93,7 +93,7 @@ class API:
                 self.port=origin.port
                 break
             if attempt==0:run('api','session.active')
-        else:raise Problem('The local Sable Relay service is unavailable.')
+        else:raise Problem('The local Nightfall Relay service is unavailable.')
         # Check that the service address belongs to this installation before using its auth.
         # Linux comm is truncated to 15 bytes. Verify executable identity, not
         # the short display name, then bind it to the owner and listening socket.
@@ -105,9 +105,9 @@ class API:
                     self.server=p
                     break
             except (psutil.Error,OSError,RuntimeError):continue
-        else:raise Problem('Could not verify the local Sable Relay service.')
+        else:raise Problem('Could not verify the local Nightfall Relay service.')
     def req(self,path,data=None,method=None):
-        if not self.server.is_running():raise Problem('Sable Relay restarted. Please ask again.')
+        if not self.server.is_running():raise Problem('Nightfall Relay restarted. Please ask again.')
         passwd=json.loads(self.config.read_text())['password']
         auth='Basic '+base64.b64encode(('opencode:'+passwd).encode()).decode()
         c=http.client.HTTPConnection('127.0.0.1',self.port,timeout=7)
@@ -117,15 +117,15 @@ class API:
                 {'Content-Type':'application/json','Authorization':auth})
             r=c.getresponse()
             if r.status==204:return None
-            if r.status not in (200,201,202):raise Problem('Sable Relay rejected that request. Check the linked tab.')
+            if r.status not in (200,201,202):raise Problem('Nightfall Relay rejected that request. Check the linked tab.')
             body=r.read(2097153)
-            if len(body)>2097152:raise Problem('That reply is too long. Check the Sable Relay tab.')
+            if len(body)>2097152:raise Problem('That reply is too long. Check the Nightfall Relay tab.')
             return json.loads(body)['data']
         finally:c.close()
 
 class Target:
     def __init__(self,record=None):
-        if not record and not LINK.exists():raise Problem('Open a saved Sable Relay chat and select Link voice first.')
+        if not record and not LINK.exists():raise Problem('Open a saved Nightfall Relay chat and select Link voice first.')
         self.record=record or json.loads(LINK.read_text())
         self.sid=required_id(self.record['id'],'ses')
         self.path='session/'+self.sid
@@ -143,9 +143,9 @@ class Target:
         if (i['id']!=self.sid or i.get('parentID') or i.get('time',{}).get('archived')
             or not model.get('providerID') or model!=self.record['model']
             or i.get('location',{}).get('directory')!=self.record['directory']):
-            raise Problem('This chat changed. Link it again in Sable Relay.')
+            raise Problem('This chat changed. Link it again in Nightfall Relay.')
         if registration and mode_for(i,self.api)!=self.mode:
-            raise Problem('The provider changed. Link the chat again in Sable Relay.')
+            raise Problem('The provider changed. Link the chat again in Nightfall Relay.')
         return i
     def get(self,suffix):return self.api.req(self.path+'/'+suffix)
     def busy(self):
@@ -165,7 +165,7 @@ class Target:
         for m in messages:
             if m.get('type')=='user':break
             if m.get('type')!='assistant':continue
-            if m.get('error'):return 'Sable Relay reported an error. Check the tab for details.'
+            if m.get('error'):return 'Nightfall Relay reported an error. Check the tab for details.'
             parts=[p.get('text','') for p in m.get('content',[]) if p.get('type')=='text']
             if any(parts):return '\n'.join(clean(line) for line in '\n'.join(parts).splitlines() if line.strip())
         return ''

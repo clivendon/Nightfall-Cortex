@@ -56,7 +56,7 @@ class PhoneRelease(unittest.TestCase):
     def cli(self, *args):
         # Never echo one-time links, cookies or the generated service credential.
         result = subprocess.run([CLI, *args], timeout=12, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, f"Sable Relay {args[0]} failed in the disposable profile")
+        self.assertEqual(result.returncode, 0, f"Nightfall Relay {args[0]} failed in the disposable profile")
         return result.stdout.strip()
 
     def fixture(self, check, parent_net):
@@ -123,8 +123,8 @@ class PhoneRelease(unittest.TestCase):
         headers, body = self.request("/site.webmanifest")
         self.assertIn(headers.get_content_type(), {"application/manifest+json", "application/json"})
         manifest = json.loads(body)
-        self.assertEqual(manifest["name"], "Sable Relay")
-        self.assertEqual(manifest["short_name"], "Sable Relay")
+        self.assertEqual(manifest["name"], "Nightfall Relay")
+        self.assertEqual(manifest["short_name"], "Nightfall Relay")
         self.assertEqual(manifest["display"], "standalone")
         for key in ("id", "scope", "start_url"):
             self.assertEqual(manifest[key], "/")

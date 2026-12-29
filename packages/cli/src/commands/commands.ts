@@ -47,12 +47,12 @@ const PermissionParams = {
 }
 
 const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "larpcode", {
-  description: "Sable Relay command line interface",
+  description: "Nightfall Relay command line interface",
   params: {
     ...ServerParams,
     ...PermissionParams,
     directory: Argument.String("directory").pipe(
-      Argument.withDescription("Directory to start Sable Relay in"),
+      Argument.withDescription("Directory to start Nightfall Relay in"),
       Argument.optional,
     ),
     continue: Flag.Boolean("continue").pipe(
@@ -69,7 +69,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
   },
   commands: [
     Spec.make("upgrade", {
-      description: "Upgrade Sable Relay to the latest or a specific version",
+      description: "Upgrade Nightfall Relay to the latest or a specific version",
       aliases: ["update"],
       params: {
         target: Argument.String("target").pipe(
@@ -84,7 +84,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("uninstall", {
-      description: "Uninstall Sable Relay, keeping session data, configuration, and state",
+      description: "Uninstall Nightfall Relay, keeping session data, configuration, and state",
       params: {
         dryRun: Flag.Boolean("dry-run").pipe(
           Flag.withDescription("Show what would be removed without removing"),
@@ -389,11 +389,11 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("backup", {
-      description: "Export or restore an encrypted Sable Relay backup",
+      description: "Export or restore an encrypted Nightfall Relay backup",
       globalFlags: ServerFlags,
       commands: [
         Spec.make("export", {
-          description: "Write an encrypted backup of Sable Relay settings, Auto JB sets, and local drop-ins",
+          description: "Write an encrypted backup of Nightfall Relay settings, Auto JB sets, and local drop-ins",
           params: {
             file: Argument.String("file").pipe(
               Argument.withDescription("Output file path (defaults to larpcode-backup-<date>.lcbak)"),
@@ -406,7 +406,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
           },
         }),
         Spec.make("restore", {
-          description: "Restore Sable Relay settings, Auto JB sets, and local drop-ins from a backup",
+          description: "Restore Nightfall Relay settings, Auto JB sets, and local drop-ins from a backup",
           params: {
             file: Argument.String("file").pipe(Argument.withDescription("Backup file to restore")),
             passphrase: Flag.String("passphrase").pipe(
@@ -511,7 +511,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("run", {
-      description: "Run Sable Relay with a message",
+      description: "Run Nightfall Relay with a message",
       globalFlags: ServerFlags,
       params: {
         message: Argument.String("message").pipe(

@@ -1,18 +1,18 @@
-# Sable Relay • Choose a model
+# Nightfall Relay • Choose a model
 
 Choose a cloud model to get started quickly or a local model to run on your computer.
 
 | If you want to… | Start here | What you need |
 | --- | --- | --- |
-| Try Sable without a model download or leave your GPU free for a game | `/cloud` → a model labeled **OpenCode · free**, if available | Internet and an available free tier |
+| Try Nightfall without a model download or leave your GPU free for a game | `/cloud` → a model labeled **OpenCode · free**, if available | Internet and an available free tier |
 | Work on your PC without paying for model requests | `/local` → **Qwen 3 · 4B** | Ollama and about 2.5 GB for the model |
 | Choose between two NVIDIA cards | [Set up two devices](#set-up-two-devices) | Two separate Ollama servers |
 
-## Open Sable Relay
+## Open Nightfall Relay
 
-1. Use the [Windows or Linux download button](https://github.com/clivendon/Sable-Relay#start-here). Extract the entire archive.
-2. **Windows** — double-click `Install.cmd`, then launch **Sable Relay** from Start. **Linux** — open a terminal in the extracted folder and run `bash install.sh`, then launch `~/.local/bin/larpcode-community`. The command and configuration folder retain their earlier names for upgrades.
-3. Type slash commands in **Sable’s chat box**. Run commands beginning with `ollama` or `nvidia-smi` in **PowerShell or a Linux terminal**. Type `/setup` in chat to reopen the setup menu.
+1. Use the [Windows or Linux download button](https://github.com/clivendon/Nightfall-Relay#start-here). Extract the entire archive.
+2. **Windows** — double-click `Install.cmd`, then launch **Nightfall Relay** from Start. **Linux** — open a terminal in the extracted folder and run `bash install.sh`, then launch `~/.local/bin/larpcode-community`. The command and configuration folder retain their earlier names for upgrades.
+3. Type slash commands in **Nightfall’s chat box**. Run commands beginning with `ollama` or `nvidia-smi` in **PowerShell or a Linux terminal**. Type `/setup` in chat to reopen the setup menu.
 
 ## Try a free cloud model
 
@@ -26,14 +26,14 @@ Wait until the provider resets your quota, or continue on your computer.
 
 1. If you haven’t installed a model yet, follow [Run on one GPU](#run-on-one-gpu) below.
 2. Once the current turn ends, resolve any pending approvals. In the same chat, type `/local`, select your installed model and check the model name.
-3. Ask Sable to **check what finished and continue from the last completed step**. Check any partial results before repeating a task that changes files or sends messages.
+3. Ask Nightfall to **check what finished and continue from the last completed step**. Check any partial results before repeating a task that changes files or sends messages.
 
 **Privacy tip.** A cloud model can receive chat history, attachments and tool results. Keep sensitive tasks in a local chat. For unrelated online work, start a fresh chat and confirm the provider before sending.
 
 ## Run on one GPU
 
 1. Install Ollama for [Windows](https://ollama.com/download/windows) or [Linux](https://ollama.com/download/linux). Start it and run `ollama list`. An empty list is fine. If the CLI cannot connect, open the Ollama app or run `ollama serve` in a separate terminal and keep it open. The default address is `127.0.0.1:11434`.
-2. On that same PC, type `/local` in Sable. Choose a model already installed or **Download a local model**. Confirm the download, wait for it to finish and select the installed tag.
+2. On that same PC, type `/local` in Nightfall. Choose a model already installed or **Download a local model**. Confirm the download, wait for it to finish and select the installed tag.
 
 | Menu choice | Ollama tag | Approximate download | Try it for |
 | --- | --- | ---: | --- |
@@ -44,7 +44,7 @@ Download sizes can change. Loading a model also needs working memory for your co
 
 ### Download from a terminal instead
 
-If you already downloaded the model in Sable, skip this step. Otherwise, open PowerShell or a Linux terminal and run these commands.
+If you already downloaded the model in Nightfall, skip this step. Otherwise, open PowerShell or a Linux terminal and run these commands.
 
 ```text
 ollama pull qwen3:4b
@@ -54,8 +54,8 @@ ollama list
 
 ### Check your first local reply
 
-1. In `/local`, choose **Refresh installed models** if needed and select the tag. For a different model use **Enter another model tag** under the download menu. Sable checks that the installed model supports tools. Avoid tags ending in `:cloud`.
-2. Wait for **Local** and the model name. Ask *Explain how a loop works in two sentences.* While Sable answers, run `ollama ps`. Its **PROCESSOR** column shows GPU, CPU or a split. If the model uses part of your CPU and feels slow, try the 4B model.
+1. In `/local`, choose **Refresh installed models** if needed and select the tag. For a different model use **Enter another model tag** under the download menu. Nightfall checks that the installed model supports tools. Avoid tags ending in `:cloud`.
+2. Wait for **Local** and the model name. Ask *Explain how a loop works in two sentences.* While Nightfall answers, run `ollama ps`. Its **PROCESSOR** column shows GPU, CPU or a split. If the model uses part of your CPU and feels slow, try the 4B model.
 3. After the download, local inference can run without internet. Cloud chat, model downloads, online tools and remote connections still need their respective networks.
 
 ## Switch without losing your place
@@ -104,7 +104,7 @@ ollama serve
 
 ### 3. Add the two choices
 
-Finish any tasks and close Sable Relay. If the desktop service is running, stop it before changing the file. This also disconnects paired clients. On Linux run `~/.local/bin/larpcode-community service stop`. On Windows, open PowerShell in the extracted release folder and run `.\app\larpcode-community.exe service stop`.
+Finish any tasks and close Nightfall Relay. If the desktop service is running, stop it before changing the file. This also disconnects paired clients. On Linux run `~/.local/bin/larpcode-community service stop`. On Windows, open PowerShell in the extracted release folder and run `.\app\larpcode-community.exe service stop`.
 
 Save the following as UTF-8 plain text named `local-engines.json` in the folder below. Back up any existing file first. In Notepad choose **All files** to avoid adding `.txt`.
 
@@ -123,11 +123,11 @@ Keep the order stable. Saved chats identify the first and second entries by posi
 
 ### 4. Verify before using your project
 
-Reopen Sable Relay. Type `/local`, choose **Coding**, then select or download `qwen3:8b`. Send a short test and watch `nvidia-smi`. Once the turn finishes, choose **Everyday** and `qwen3:4b` and repeat. Look for the intended card’s memory use rising. On Linux, servers started by your user may have a different model library from a system service. Check the installed tags before downloading again.
+Reopen Nightfall Relay. Type `/local`, choose **Coding**, then select or download `qwen3:8b`. Send a short test and watch `nvidia-smi`. Once the turn finishes, choose **Everyday** and `qwen3:4b` and repeat. Look for the intended card’s memory use rising. On Linux, servers started by your user may have a different model library from a system service. Check the installed tags before downloading again.
 
 To check a specific server, open a third terminal and change the port as needed.
 
 - **Linux** — `OLLAMA_HOST=127.0.0.1:11435 ollama ps`
 - **Windows** — run `$env:OLLAMA_HOST = '127.0.0.1:11435'` and then `ollama ps` in that window.
 
-After a reboot, repeat step 2 before using the two choices. To return to one server, finish all tasks, close the app, stop its service as above and move `local-engines.json` aside. Press **Ctrl+C** in each server window you started. Reopen Sable and confirm the model in each existing chat.
+After a reboot, repeat step 2 before using the two choices. To return to one server, finish all tasks, close the app, stop its service as above and move `local-engines.json` aside. Press **Ctrl+C** in each server window you started. Reopen Nightfall and confirm the model in each existing chat.

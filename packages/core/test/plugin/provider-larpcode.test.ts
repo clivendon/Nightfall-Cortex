@@ -38,7 +38,7 @@ const addConfig = (entries: Entry[]) =>
   })
 
 describe("LarpcodePlugin", () => {
-  it.effect("does not register the legacy Kilo Free route in Sable", () =>
+  it.effect("does not register the legacy Kilo Free route in Nightfall", () =>
     Effect.sync(() => {
       expect(ProviderPlugins.map((item) => item.id)).not.toContain("opencode.provider.larpcode")
     }),

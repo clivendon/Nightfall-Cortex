@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the two compiled Sable Relay terminals. No build, install or publish step."""
+"""Package the two compiled Nightfall Relay terminals. No build, install or publish step."""
 import argparse
 import gzip
 import hashlib
@@ -13,8 +13,8 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-LINUX = 'Sable-Relay-Linux-x64.tar.gz'
-WINDOWS = 'Sable-Relay-Windows-x64.zip'
+LINUX = 'Nightfall-Relay-Linux-x64.tar.gz'
+WINDOWS = 'Nightfall-Relay-Windows-x64.zip'
 SUMS = 'SHA256SUMS'
 
 # Deliberately no directory walks. Credentials, trained profiles, recordings,
@@ -47,7 +47,7 @@ PRIVATE = re.compile(rb'/(?:home|Users)/[\w.-]+/|[a-zA-Z]:\\Users\\[^\\]+\\|'
                      rb'(?i:[\x22\x27](?:password|api[_-]?key|access[_-]?token|secret)[\x22\x27]\s*:\s*'
                      rb'[\x22\x27][^\x22\x27]{5,}[\x22\x27])')
 
-INTRO = """Sable Relay - Start here
+INTRO = """Nightfall Relay - Start here
 Close an older copy before updating. Keep the entire extracted folder together.
 """
 
@@ -55,17 +55,17 @@ GUIDES = {
     'windows': """
 1. Double-click Install.cmd in the extracted folder.
 2. Press Y then Enter for a desktop shortcut, or Enter to skip it.
-3. Open Start and choose Sable Relay. The Connect shortcut is for phone setup.
-Optional: open Sable Relay Tray from Start and right-click the icon by the clock.
+3. Open Start and choose Nightfall Relay. The Connect shortcut is for phone setup.
+Optional: open Nightfall Relay Tray from Start and right-click the icon by the clock.
 The tray and installer need permission to run unsigned PowerShell scripts.
 If Windows blocks setup, follow your device policy. If permitted, you can
 open the app folder and run larpcode-community.exe directly.
 """,
     'linux': """
 1. Open a terminal in the extracted folder and run bash install.sh.
-2. Open Sable Relay in your application menu or run ~/.local/bin/larpcode-community.
+2. Open Nightfall Relay in your application menu or run ~/.local/bin/larpcode-community.
 For voice setup, see app/community/voice/docs/install.md.
-Optional: open Sable Relay Tray in the application menu for server controls.
+Optional: open Nightfall Relay Tray in the application menu for server controls.
 For requirements, see app/community/install/linux/README.md.
 """,
 }
@@ -83,7 +83,7 @@ work. Finish tasks and close the app and tray before installing an update.
 
 Optional setup
 Run models on this PC with Ollama. See app/community/MODELS.md.
-To connect your phone, open Sable Relay Connect and choose 1.
+To connect your phone, open Nightfall Relay Connect and choose 1.
 See app/community/android/README.md for pairing and privacy.
 For Gmail, Calendar or Drive, see app/community/integrations/README.md.
 """

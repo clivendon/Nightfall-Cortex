@@ -117,7 +117,7 @@ export function ErrorComponent(props: { error: Error; reset: () => void; mode?: 
         {/* Headline */}
         <box flexDirection="column" alignItems="center" flexShrink={0}>
           <text attributes={TextAttributes.BOLD} fg={colors.text}>
-            Sable Relay crashed
+            Nightfall Relay crashed
           </text>
           <Show when={showSubtext()}>
             <text fg={colors.muted}>An unexpected error stopped the session.</text>
@@ -210,7 +210,7 @@ export function ErrorComponent(props: { error: Error; reset: () => void; mode?: 
                   ? "Clipboard write failed. Try again or report the crash manually."
                   : "Copy the report and open a GitHub issue to help us fix this."}
             </text>
-            <text fg={colors.muted}>Sable Relay {app.version}</text>
+            <text fg={colors.muted}>Nightfall Relay {app.version}</text>
           </box>
         </Show>
       </box>
@@ -219,7 +219,7 @@ export function ErrorComponent(props: { error: Error; reset: () => void; mode?: 
 }
 
 function buildIssueURL(message: string, stack: string, version: string) {
-  // Sable Relay has no bug-report issue template, so prefill the standard title and
+  // Nightfall Relay has no bug-report issue template, so prefill the standard title and
   // body fields that GitHub's new-issue form accepts from the query string.
   const url = new URL("https://github.com/Tazmyan/LarpCode/issues/new")
   url.searchParams.set("title", `TUI crash: ${message}`)
@@ -230,7 +230,7 @@ function buildIssueURL(message: string, stack: string, version: string) {
   // so measuring url.toString() is both correct and safe on any input.
   const MAX_URL_LENGTH = 6000
   const marker = "\n… (truncated)"
-  const head = `The Sable Relay TUI crashed with an unexpected error.\n\n**Version:** ${version}\n**OS:** ${describeOS()}\n**Terminal:** ${describeTerminal()}\n\n**Error:** ${message}\n\n**Stack trace:**\n`
+  const head = `The Nightfall Relay TUI crashed with an unexpected error.\n\n**Version:** ${version}\n**OS:** ${describeOS()}\n**Terminal:** ${describeTerminal()}\n\n**Error:** ${message}\n\n**Stack trace:**\n`
   const setBody = (body: string) => url.searchParams.set("body", head + "```\n" + body + "\n```")
 
   setBody(stack)

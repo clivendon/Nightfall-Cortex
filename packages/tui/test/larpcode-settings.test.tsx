@@ -227,7 +227,7 @@ test("the LarpCode menu opens from the top-right control and toggles Auto JB", a
   await using setup = rendered.setup
 
   await openMenu(setup)
-  const opened = await setup.waitForFrame((frame) => frame.includes("Sable Relay settings"))
+  const opened = await setup.waitForFrame((frame) => frame.includes("Nightfall Relay settings"))
   expect(opened).toContain("3 missing")
   expect(opened).toContain("Dependencies missing")
 

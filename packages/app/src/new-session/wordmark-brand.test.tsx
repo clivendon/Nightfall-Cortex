@@ -18,12 +18,16 @@ function mount(element: () => ReturnType<typeof Wordmark>) {
   }
 }
 
-describe("Sable Relay wordmark geometry", () => {
-  test("exports ten letters at the shared centres with Sable and Relay fills", () => {
-    expect(MARK).toEqual({ width: 234, height: 42, letterWidth: 18, letterHeight: 30, gap: 6 })
-    expect(LETTERS.map((letter) => letter.letter)).toEqual(["S", "A", "B", "L", "E", "R", "E", "L", "A", "Y"])
-    expect(LETTERS.map((letter) => letter.cx)).toEqual([9, 33, 57, 81, 105, 129, 153, 177, 201, 225])
+describe("Nightfall Relay wordmark geometry", () => {
+  test("exports fourteen letters at the shared centres with Nightfall and Relay fills", () => {
+    expect(MARK).toEqual({ width: 330, height: 42, letterWidth: 18, letterHeight: 30, gap: 6 })
+    expect(LETTERS.map((letter) => letter.letter)).toEqual(["N", "I", "G", "H", "T", "F", "A", "L", "L", "R", "E", "L", "A", "Y"])
+    expect(LETTERS.map((letter) => letter.cx)).toEqual([9, 33, 57, 81, 105, 129, 153, 177, 201, 225, 249, 273, 297, 321])
     expect(LETTERS.map((letter) => letter.fill)).toEqual([
+      "var(--icon-base)",
+      "var(--icon-base)",
+      "var(--icon-base)",
+      "var(--icon-base)",
       "var(--icon-base)",
       "var(--icon-base)",
       "var(--icon-base)",
@@ -38,7 +42,7 @@ describe("Sable Relay wordmark geometry", () => {
     expect(LETTERS.every((letter) => letter.weak.length > 0 && letter.stem.length > 0)).toBe(true)
   })
 
-  test("static components render the ten-letter wordmark and the block S mark", () => {
+  test("static components render the fourteen-letter wordmark and the crescent mark", () => {
     const wordmark = mount(() => <Wordmark muted={false} fade={false} />)
     try {
       const paths = [...wordmark.host.querySelectorAll("path[data-letter]")]
@@ -63,9 +67,9 @@ describe("Sable Relay wordmark geometry", () => {
 
     const mark = mount(() => <Mark />)
     try {
-      expect(mark.host.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 16 20")
+      expect(mark.host.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 100 100")
       expect(mark.host.querySelector('[data-slot="logo-mark-s"]')?.getAttribute("d")).toBe(
-        "M0 0H16V4H4V8H16V20H0V16H12V12H0Z",
+        "M51 15C29 13 11 33 17 56L33 47Q32 27 51 15Z M23 70C40 94 78 88 85 57Q65 75 42 58Z",
       )
       expect(mark.host.innerHTML).toMatchSnapshot()
     } finally {
@@ -74,9 +78,9 @@ describe("Sable Relay wordmark geometry", () => {
 
     const splash = mount(() => <Splash />)
     try {
-      expect(splash.host.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 80 100")
+      expect(splash.host.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 100 100")
       expect(splash.host.querySelector('[data-slot="logo-splash-s"]')?.getAttribute("d")).toBe(
-        "M0 0H80V20H20V40H80V100H0V80H60V60H0Z",
+        "M51 15C29 13 11 33 17 56L33 47Q32 27 51 15Z M23 70C40 94 78 88 85 57Q65 75 42 58Z",
       )
       expect(splash.host.innerHTML).toMatchSnapshot()
     } finally {
@@ -84,13 +88,13 @@ describe("Sable Relay wordmark geometry", () => {
     }
   })
 
-  test("the animated lodger starts in the R counter (index 5, centre 129) with its notch and grip geometry", () => {
-    expect(LODGER_GEOMETRY.letterIndex).toBe(5)
+  test("the animated lodger starts in the R counter (index 9, centre 225) with its notch and grip geometry", () => {
+    expect(LODGER_GEOMETRY.letterIndex).toBe(9)
     expect(LETTERS[LODGER_GEOMETRY.letterIndex]).toMatchObject({ letter: "R", cx: LODGER_GEOMETRY.hole.x })
-    expect(LODGER_GEOMETRY.hole).toEqual({ x: 129, y: 15 })
-    expect(LODGER_GEOMETRY.rest).toEqual({ x: 129, y: 21 })
-    expect(LODGER_GEOMETRY.grip).toEqual({ x: 120, y: 8, w: 18, h: 14 })
-    expect(LODGER_GEOMETRY.notch.x).toBe(131.6)
+    expect(LODGER_GEOMETRY.hole).toEqual({ x: 225, y: 15 })
+    expect(LODGER_GEOMETRY.rest).toEqual({ x: 225, y: 21 })
+    expect(LODGER_GEOMETRY.grip).toEqual({ x: 216, y: 8, w: 18, h: 14 })
+    expect(LODGER_GEOMETRY.notch.x).toBe(227.6)
     expect(LODGER_GEOMETRY.notch.x + LODGER_GEOMETRY.notch.size).toBeLessThanOrEqual(
       LODGER_GEOMETRY.rest.x + 12,
     )

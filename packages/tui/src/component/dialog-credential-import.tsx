@@ -117,7 +117,7 @@ export function DialogCredentialImport(props: {
   return (
     <DialogSelect<"import" | "manual">
       title="Import OpenCode credentials?"
-      description="Sable Relay found saved sign-ins from OpenCode on this computer. Importing copies them here; OpenCode's own data is never changed."
+      description="Nightfall Relay found saved sign-ins from OpenCode on this computer. Importing copies them here; OpenCode's own data is never changed."
       options={[
         {
           value: "import",

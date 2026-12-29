@@ -3,14 +3,8 @@ import { go, logo } from "../src/logo"
 
 const art = /^[█ ]+$/
 
-test("the startup wordmark is foreground-only block art spelling SABLE RELAY", () => {
-  expect(logo.left).toEqual([
-    "███  █  ██  █   ███",
-    "█   █ █ █ █ █   █  ",
-    "███ ███ ██  █   ███",
-    "  █ █ █ █ █ █   █  ",
-    "███ █ █ ██  ███ ███",
-  ])
+test("the startup wordmark is foreground-only block art spelling NIGHTFALL RELAY", () => {
+  expect(logo.left).toEqual(["█  █ ███ ███ █ █ ███ ███ ███ █   █  ", "██ █  █  █   █ █  █  █   █ █ █   █  ", "████  █  █ █ ███  █  ██  ███ █   █  ", "█ ██  █  █ █ █ █  █  █   █ █ █   █  ", "█  █ ███ ███ █ █  █  █   █ █ ███ ███"])
   expect(logo.right).toEqual([
     "██  ███ █    █  █ █",
     "█ █ █   █   █ █ █ █",
@@ -20,13 +14,13 @@ test("the startup wordmark is foreground-only block art spelling SABLE RELAY", (
   ])
 })
 
-test("every banner row is 19 columns of blocks and spaces only", () => {
+test("every banner row is fixed columns of blocks and spaces only", () => {
   for (const row of [...logo.left, ...logo.right]) {
-    expect(row.length).toBe(19)
+    expect(row.length).toBe(logo.left.includes(row) ? 36 : 19)
     expect(row).toMatch(art)
   }
 })
 
-test("the compact mark spells S", () => {
-  expect(go.right).toEqual(["███", "█  ", "███", "  █", "███"])
+test("the compact mark spells N", () => {
+  expect(go.right).toEqual(["█  █", "██ █", "████", "█ ██", "█  █"])
 })

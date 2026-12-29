@@ -18,6 +18,9 @@ public final class JSONObject {
     public Object opt(String k) { return fields.get(k); }
     public String optString(String k) { return optString(k,""); }
     public String optString(String k,String fallback) { return has(k) ? String.valueOf(opt(k)) : fallback; }
+    public boolean optBoolean(String k) {return Boolean.TRUE.equals(opt(k));}
+    public int optInt(String k) { return opt(k) instanceof Number ? ((Number)opt(k)).intValue() : 0; }
+    public double optDouble(String k,double fallback) { return opt(k) instanceof Number ? ((Number)opt(k)).doubleValue() : fallback; }
     public long optLong(String k) { return has(k) ? ((Number)opt(k)).longValue() : 0; }
     public JSONObject optJSONObject(String k) { return (JSONObject) opt(k); }
     public JSONArray optJSONArray(String k) { return (JSONArray) opt(k); }

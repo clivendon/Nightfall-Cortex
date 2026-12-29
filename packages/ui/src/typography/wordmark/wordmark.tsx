@@ -1,7 +1,7 @@
 import { createUniqueId, For, type ComponentProps } from "solid-js"
 import { LETTERS } from "./letters"
 
-// Sable Relay wordmark using the shared glyphs.
+// Nightfall Relay wordmark using the shared glyphs.
 export function Wordmark(
   props: Pick<ComponentProps<"svg">, "class"> & { fade?: boolean; muted?: boolean; outline?: boolean },
 ) {
@@ -10,7 +10,7 @@ export function Wordmark(
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 234 42"
+      viewBox="0 0 330 42"
       fill="none"
       classList={{
         [props.class ?? ""]: !!props.class,
@@ -38,10 +38,10 @@ export function Wordmark(
         </g>
       </g>
       <defs>
-        <mask id={mask} style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="234" height="42">
-          <rect width="234" height="42" fill={`url(#${maskGradient})`} />
+        <mask id={mask} style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="330" height="42">
+          <rect width="330" height="42" fill={`url(#${maskGradient})`} />
         </mask>
-        <linearGradient id={maskGradient} x1="117" y1="22" x2="117" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient id={maskGradient} x1="165" y1="22" x2="165" y2="42" gradientUnits="userSpaceOnUse">
           <stop stop-color="white" stop-opacity="0.7" />
           <stop offset="1" stop-color="white" stop-opacity="0" />
         </linearGradient>

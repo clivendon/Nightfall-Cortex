@@ -1,4 +1,4 @@
-"""Passive, local-only status and guarded Sable Relay service controls on Linux."""
+"""Passive, local-only status and guarded Nightfall Relay service controls on Linux."""
 import base64
 import http.client
 import json
@@ -18,7 +18,7 @@ BINARY = CURRENT / "larpcode-community"
 CLI = HOME / ".local/bin/larpcode-community"
 STATE = Path(os.getenv("XDG_STATE_HOME") or HOME / ".local/state") / "larpcode-community/service-community.json"
 LOOPBACK = "127.0.0.1"
-BUSY = "A task, approval or question is still open. Finish it in Sable first."
+BUSY = "A task, approval or question is still open. Finish it in Nightfall first."
 
 
 class Notice(Exception):
@@ -109,7 +109,7 @@ def discover():
 def guard(server, voice=lambda: None):
     def idle():
         if terminals():
-            raise Notice("Close the Sable chat window first. Then choose Stop server again.")
+            raise Notice("Close the Nightfall chat window first. Then choose Stop server again.")
         voice()
         active = server.get("session/active")
         require(isinstance(active, dict))
@@ -154,7 +154,7 @@ def change(action, voice=lambda: None, expected=None):
         if not server:
             return
         if expected != server.identity:
-            raise Notice("Sable restarted. Check its status and try again.")
+            raise Notice("Nightfall restarted. Check its status and try again.")
         guard(server, voice)
     elif action == "start":
         if server:
@@ -169,4 +169,4 @@ def change(action, voice=lambda: None, expected=None):
         except (ValueError, OSError, psutil.Error):
             pass
         time.sleep(.25)
-    raise Notice("The server did not finish changing state. Check Sable before trying again.")
+    raise Notice("The server did not finish changing state. Check Nightfall before trying again.")

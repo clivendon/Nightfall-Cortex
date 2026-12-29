@@ -32,15 +32,15 @@ OLLAMA_HOST=127.0.0.1:11434 ollama show qwen3:4b
 
 ## One GPU
 
-Open Sable Relay. Select **Ollama** and the installed tag in the model picker. The fork discovers local models on the default port. Skip the plugin, custom provider and second server. Continue to [connect Voice](#connect-voice) or [verify](#verify-the-setup).
+Open Nightfall Relay. Select **Ollama** and the installed tag in the model picker. The fork discovers local models on the default port. Skip the plugin, custom provider and second server. Continue to [connect Voice](#connect-voice) or [verify](#verify-the-setup).
 
 A game and local model share one card. Finish model work before gaming if memory is tight. To pause new local **voice** requests, create an empty `~/.local/share/larpcode-voice/pause-model` file in the installed voice directory. Remove that file to resume. Typed requests, a running generation and existing GPU allocations are unaffected.
 
 ## Two GPUs
 
-For manual selection, use Sable Relay’s built-in `/local` picker. Its optional `local-engines.json` is separate from Auto. Follow the steps below only if you want per-request routing.
+For manual selection, use Nightfall Relay’s built-in `/local` picker. Its optional `local-engines.json` is separate from Auto. Follow the steps below only if you want per-request routing.
 
-Auto requires the Linux Sable Relay fork, Python 3.12+, psutil 6 or 7 and NVIDIA drivers with `nvidia-smi pmon`. It uses the Voice virtual environment if installed. For typing alone, check `python3 -IB -c 'import psutil'` and install psutil through your distribution if needed.
+Auto requires the Linux Nightfall Relay fork, Python 3.12+, psutil 6 or 7 and NVIDIA drivers with `nvidia-smi pmon`. It uses the Voice virtual environment if installed. For typing alone, check `python3 -IB -c 'import psutil'` and install psutil through your distribution if needed.
 
 Start a second server in terminal B. Choose the larger card, using its full UUID. The short keep-alive lets this separate Ollama instance release idle weights sooner.
 
@@ -60,7 +60,7 @@ nvidia-smi pmon -s um -c 1
 
 ### Install Auto
 
-Finish active work, pause voice and close Sable Relay. Back up your configuration privately. Run these Bash commands **from the source checkout root**, or start in the extracted Linux release's `app/` directory. Both contain `community/voice`. If an Auto directory already exists, review it before updating.
+Finish active work, pause voice and close Nightfall Relay. Back up your configuration privately. Run these Bash commands **from the source checkout root**, or start in the extracted Linux release's `app/` directory. Both contain `community/voice`. If an Auto directory already exists, review it before updating.
 
 ```bash
 umask 077
@@ -100,7 +100,7 @@ Merge the following into `$XDG_CONFIG_HOME/larpcode-community/opencode.json` (no
 }
 ```
 
-Install both plugin files under Sable Relay's config root. Use the same shell as above.
+Install both plugin files under Nightfall Relay's config root. Use the same shell as above.
 
 ```bash
 PLUGIN="${XDG_CONFIG_HOME:-$HOME/.config}/larpcode-community/plugins/larpcode-auto"
@@ -109,7 +109,7 @@ mkdir -p "$(dirname "$PLUGIN")" &&
   cp "$SOURCE"/{server.ts,tui.tsx} "$PLUGIN/"
 ```
 
-Reopen Sable Relay. In the full model picker, select **Local Auto → Assistant**. The `/local` picker is for manual Ollama profiles. Leave this selected for both kinds of work. The plugin selects a model per request and preserves the saved chat. Selecting another provider leaves Auto. Use the [verification steps](#verify-the-setup) before relying on routing.
+Reopen Nightfall Relay. In the full model picker, select **Local Auto → Assistant**. The `/local` picker is for manual Ollama profiles. Leave this selected for both kinds of work. The plugin selects a model per request and preserves the saved chat. Selecting another provider leaves Auto. Use the [verification steps](#verify-the-setup) before relying on routing.
 
 ## Connect Voice
 
@@ -153,4 +153,4 @@ nvidia-smi
 
 ## Stop or roll back
 
-Pause the mic with F9. After pending work finishes, choose the original provider and close Sable Relay. Move the installed `larpcode-auto` directory outside the plugins directory. Restore the saved settings, reopen Sable Relay and relink the intended chat. Stop only your foreground servers with **Ctrl+C** in the corresponding terminals. These commands create no Ollama startup services. See [Auto details](../addons/auto/README.md) and [Voice removal](install.md#stop-or-remove).
+Pause the mic with F9. After pending work finishes, choose the original provider and close Nightfall Relay. Move the installed `larpcode-auto` directory outside the plugins directory. Restore the saved settings, reopen Nightfall Relay and relink the intended chat. Stop only your foreground servers with **Ctrl+C** in the corresponding terminals. These commands create no Ollama startup services. See [Auto details](../addons/auto/README.md) and [Voice removal](install.md#stop-or-remove).

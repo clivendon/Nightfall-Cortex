@@ -109,6 +109,7 @@ public final class EchoClient {
     public static final class Message {
         public final String id, role, text;
         public final long tokens;
+        final String metrics;
         private final String provider, model;
         private final boolean resetsContext;
         private Message(JSONObject item, String role, String text, boolean includeUsage) {
@@ -119,6 +120,12 @@ public final class EchoClient {
             JSONObject ref = item.optJSONObject("model");
             provider = ref == null ? "" : ref.optString("providerID");
             model = ref == null ? "" : ref.optString("id");
+            JSONObject time=item.optJSONObject("time"), counts=item.optJSONObject("tokens");
+            long output=counts==null?-1:counts.optLong("output");
+            long start=time==null?0:time.optLong("firstToken"),end=time==null?0:time.optLong("streamed");
+            metrics=provider.isEmpty()||model.isEmpty()?"":visible(provider+" / "+model)
+                    +(output>=0?" · "+output+" out":"")+(output>0&&start>0&&end>start?
+                    String.format(java.util.Locale.US," · %.1f tok/s",1000.0*output/(end-start)):"");
             resetsContext = "compaction".equals(item.optString("type")) && "completed".equals(item.optString("status"));
         }
     }
@@ -393,8 +400,28 @@ public final class EchoClient {
         }
     }
 
+    static final class Worker {
+        final double avg, peak;
+        final long calls, tokens;
+        final SpeedSeries bins;
+
+        Worker(JSONObject item) throws IOException {
+            avg=Stat.metric(item.opt("avg"),1e9);
+            peak=Stat.metric(item.opt("peak"),1e9);
+            calls=Stat.integer(item,"calls",1000000000);
+            tokens=Stat.integer(item,"tokens",1000000000000L);
+            JSONArray data=item.optJSONArray("bins");
+            if(data==null || data.length()!=30)throw invalid();
+            double[] values=new double[30];
+            for(int i=0;i<values.length;i++)
+                values[i]=data.isNull(i)?Double.NaN:Stat.metric(data.opt(i),1e9);
+            bins=new SpeedSeries(values);
+        }
+    }
+
     static final class Stats {
         final List<Stat> tasks, chats;
+        final java.util.Map<String,Worker> workers=new java.util.HashMap<>();
 
         private static List<Stat> parse(JSONArray items, boolean chat) throws IOException {
             if (items == null || items.length() > 80) throw invalid();
@@ -406,6 +433,15 @@ public final class EchoClient {
         Stats(JSONObject response) throws IOException {
             tasks = parse(response.optJSONArray("tasks"), false);
             chats = parse(response.optJSONArray("chats"), true);
+            JSONObject metrics=response.optJSONObject("workers");
+            if(metrics!=null)for(String key:new String[]{"5080","4060","total"}){
+                JSONObject item=metrics.optJSONObject(key);
+                if(item!=null)try {
+                    workers.put(key,new Worker(item));
+                } catch(IOException ignored) {
+                    // An incompatible optional graph must not hide task and chat history.
+                }
+            }
         }
     }
 
@@ -518,6 +554,56 @@ public final class EchoClient {
         } catch (JSONException e) { throw invalid(); }
     }
 
+    static final class Choice {
+        final String provider,id;
+        final boolean local;
+        Choice(String provider,String id) {
+            this.provider=provider;
+            this.id=id;
+            local=localModel(provider,id);
+        }
+        String label() { return (local?"Ollama":"External or custom")+" · "+provider+" / "+id; }
+    }
+
+    static List<Choice> choices(JSONArray items) throws IOException {
+        List<Choice> models=new ArrayList<>();
+        for(int i=0;i<items.length();i++) {
+            JSONObject item=row(items,i);
+            String provider=item.optString("providerID"), id=item.optString("id");
+            if(item.optBoolean("enabled") && provider.matches("[a-zA-Z0-9._-]{1,100}")
+                    && id.matches("[a-zA-Z0-9_./:+-]{1,200}")) models.add(new Choice(provider,id));
+        }
+        models.sort((a,b)->a.local==b.local?a.label().compareToIgnoreCase(b.label()):a.local?-1:1);
+        return models;
+    }
+
+    List<Choice> choices(Chat c) throws IOException {
+        if(!attached(c))throw changed();
+        return choices(data(api(c.owner,"/api/model"+location(c),null)));
+    }
+
+    Chat switchModel(Chat c,Choice next) throws IOException {
+        Account owner=current();
+        boolean found=false;
+        for(Choice model:choices(c)) if(model.id.equals(next.id)&&model.provider.equals(next.provider))found=true;
+        if(!found)throw new IOException("Model unavailable. Refresh the model list.");
+        if(next.local) {
+            JSONObject provider=object(api(owner,"/api/provider/"+next.provider+location(c),null),"data");
+            if(!next.provider.equals(provider.optString("id")) || !loopback(object(provider,"settings").optString("baseURL")))
+                throw new IOException("Could not verify the PC's local Ollama endpoint.");
+        }
+        verify(owner,c);
+        if(!Boolean.FALSE.equals(activity(c)))throw new IOException("Wait for this chat to be idle before switching models.");
+        try {
+            JSONObject ref=new JSONObject().put("providerID",next.provider).put("id",next.id);
+            api(owner,sessionPath(c.id)+"/model",new JSONObject().put("model",ref).toString());
+        } catch(JSONException e) { throw invalid(); }
+        Chat updated=chat(owner,c.id);
+        if(!next.provider.equals(updated.provider)||!next.id.equals(updated.model)
+                ||!updated.agent.equals(c.agent)||!updated.directory.equals(c.directory))throw new TargetChanged(updated);
+        return updated;
+    }
+
     private JSONObject modelInfo(Account owner, Chat c) throws IOException {
         JSONArray items = data(api(owner, "/api/model" + location(c), null));
         for (int i = 0; i < items.length(); i++) {
@@ -606,6 +692,7 @@ public final class EchoClient {
         String status = state == null ? "" : state.optString("status");
         String label = toolLabel(name, status);
         if (state == null) return label;
+        if ("error".equals(status)) label += " · "+failure(state.optJSONObject("error"));
         JSONObject input = state.opt("input") instanceof JSONObject ? state.optJSONObject("input") : null;
         if (input != null) {
             if (name.matches("edit|write|read|glob|list|grep|apply_patch|patch|test")) {
@@ -698,6 +785,26 @@ public final class EchoClient {
         }
     }
 
+    // Never relay response bodies, tool arguments or provider exception text to notifications or speech.
+    static String failure(JSONObject error) {
+        if(error==null)return "No error details reported";
+        String type=error.optString("type");
+        if(!type.matches("[a-zA-Z0-9._-]{1,80}"))type="Error";
+        long status=error.optLong("status");
+        String code=type+(status>=100&&status<=599?" HTTP "+status:"");
+        String message=error.optString("message").toLowerCase(java.util.Locale.ROOT);
+        if(status==429)return code+" · provider rate limit";
+        if(status==401||status==403)return code+" · provider refused access";
+        if(message.contains("context"))return code+" · model context exhausted";
+        if(message.contains("truncat")||message.contains("output token"))return code+" · output limit reached";
+        if(message.contains("repet")||message.contains("loop detected"))return code+" · repetitive generation";
+        if(message.contains("json")||message.contains("tool argument"))return code+" · invalid structured output";
+        if(message.contains("timed out")||message.contains("timeout"))return code+" · timed out";
+        if(message.contains("memory"))return code+" · memory error";
+        if(message.contains("connection refused"))return code+" · connection refused";
+        return code;
+    }
+
     static List<Message> transcript(JSONArray items) throws IOException {
         List<Message> result = new ArrayList<>();
         for (int i = items.length() - 1; i >= 0; i--) {
@@ -737,15 +844,21 @@ public final class EchoClient {
                     result.add(new Message(item, "thought", thought.toString(), !spoken && tools.length()==0 && !item.has("error")));
                 if (tools.length() > 0) result.add(new Message(item, "tool", tools.toString(), !spoken));
                 if (spoken) result.add(new Message(item, "assistant", text.toString(), true));
-                if (item.has("error")) result.add(new Message(item, "status", "Step failed. Check your PC.", !spoken && tools.length() == 0));
+                String route=ref==null?"Generation":visible(provider+" / "+ref.optString("id"));
+                JSONObject retry=item.optJSONObject("retry");
+                if(retry!=null)result.add(new Message(item,"status",route+" · retry "+retry.optLong("attempt")+" · "+
+                        failure(retry.optJSONObject("error")),false));
+                if (item.has("error")) result.add(new Message(item,"status",route+" failed · "+failure(item.optJSONObject("error")), !spoken && tools.length()==0));
+                else if ("length".equals(item.optString("finish"))) result.add(new Message(item,"status",route+" · output limit reached",false));
             } else if ("compaction".equals(type)) {
                 String state = item.optString("status");
                 String label = "completed".equals(state) ? "Conversation summarized"
                         : "failed".equals(state) ? "Summary failed" : "Summarizing conversation";
+                if(item.has("error"))label+=" · "+failure(item.optJSONObject("error"));
                 result.add(new Message(item, "status", label, false));
             } else if ("idle".equals(type) && !"succeeded".equals(item.optString("outcome"))) {
                 result.add(new Message(item, "status", "interrupted".equals(item.optString("outcome"))
-                        ? "Task stopped" : "Task failed. Check your PC.", false));
+                        ? "Task stopped" : "Task failed · "+failure(item.optJSONObject("error")), false));
             }
         }
         return result;
@@ -869,7 +982,7 @@ public final class EchoClient {
         return "/api/session/" + id;
     }
 
-    private static IOException invalid() { return new IOException("Unexpected reply from Sable Relay. Check the PC and link."); }
+    private static IOException invalid() { return new IOException("Unexpected reply from Nightfall Relay. Check the PC and link."); }
     private static IOException changed() { return new IOException("That request changed. Refresh and review it again."); }
 
     private static JSONObject object(JSONObject item, String key) throws IOException {
@@ -969,7 +1082,7 @@ public final class EchoClient {
                 }
                 throw new Notice("Your sign-in expired. " + REPAIR);
             }
-            if (status >= 300 && status < 400) throw new Notice("Sable Relay refused a redirect. " + REPAIR);
+            if (status >= 300 && status < 400) throw new Notice("Nightfall Relay refused a redirect. " + REPAIR);
             if ((status == 404 || (status >= 500 && status < 600)) && path.endsWith("/permission"))
                 throw new UnavailableList();
             if (status == 404 && path.contains("/permission/")) throw new Notice("That approval is no longer pending.");
@@ -977,10 +1090,10 @@ public final class EchoClient {
                 if (status == 204) return new JSONObject();
                 throw new Notice("Archive change was not confirmed. Refresh the chat list.");
             }
-            if (status == 204 && path.endsWith("/reply")) return new JSONObject();
+            if (status == 204 && (path.endsWith("/reply") || path.endsWith("/model"))) return new JSONObject();
             if (status >= 500 && status < 600 && path.equals("/api/session/active"))
                 throw new IOException("Activity unavailable.");
-            if (status != 200) throw new Notice("Sable Relay returned HTTP " + status + ". Check the PC and refresh.");
+            if (status != 200) throw new Notice("Nightfall Relay returned HTTP " + status + ". Check the PC and refresh.");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             try (InputStream in = conn.getInputStream()) {
                 byte[] chunk = new byte[8192];
@@ -998,7 +1111,7 @@ public final class EchoClient {
         } catch (JSONException e) {
             throw invalid();
         } catch (IOException | RuntimeException e) {
-            throw new IOException(body == null ? "Can't reach Sable Relay. Check the PC and its remote connection."
+            throw new IOException(body == null ? "Can't reach Nightfall Relay. Check the PC and its remote connection."
                     : "Connection lost. Refresh the chat before trying again.");
         } finally {
             if (conn != null) conn.disconnect();

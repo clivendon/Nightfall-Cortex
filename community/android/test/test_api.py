@@ -97,7 +97,12 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--fixture"]:
             saved = {"model": {"providerID": "ollama", "id": "synthetic:1b"},
                      "agent": "build", "location": {"directory": "/lab/work"}}
             template = api("/api/session", saved)["data"]
-            current = api("/api/session/" + template["id"])["data"]
+            route = "/api/session/" + template["id"]
+            for model in ({"providerID":"ollama-side","id":"synthetic:2b"}, saved["model"]):
+                self.request(route + "/model", 204, method="POST", data={"model":model}, headers=headers)
+                self.assertEqual(api(route)["data"]["model"]["id"], model["id"])
+                self.assertEqual(api(route)["data"]["model"]["providerID"], model["providerID"])
+            current = api(route)["data"]
             created = api("/api/session", {key: current[key] for key in saved})["data"]
             self.assertNotEqual(created["id"], template["id"])
             self.assertEqual({key: created[key] for key in saved}, {key: current[key] for key in saved})

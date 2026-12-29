@@ -1,5 +1,5 @@
 [Unit]
-Description=Sable Relay local speech worker
+Description=Nightfall Relay local speech worker
 After=pipewire.service pipewire-pulse.service
 
 [Service]

@@ -2,10 +2,11 @@
 param([switch]$Uninstall, [switch]$Connect)
 
 $ErrorActionPreference = 'Stop'
-$Name = 'Sable Relay'
+$Name = 'Nightfall Relay'
 # Keep the existing per-user installation root and profile on upgrade.
 $LegacyName = 'LarpCode Community'
 $PreviousName = 'LarpCode Echo'
+$SableName = 'Sable Relay'
 $LegacyMarker = "$LegacyName per-user installer v1"
 $Exe = 'larpcode-community.exe'
 $Manifest = 'SHA256SUMS.txt'
@@ -136,9 +137,9 @@ function Connect-Arguments([string]$Choice) {
 
 function Connect-Menu {
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
-        throw 'Open Sable Relay Connect in an interactive terminal.'
+        throw 'Open Nightfall Relay Connect in an interactive terminal.'
     }
-    Write-Host 'Sable Relay Connect'
+    Write-Host 'Nightfall Relay Connect'
     Write-Host '  1  Pair an Android phone'
     Write-Host '  2  Gmail     3  Calendar     4  Drive'
     Write-Host '  5  All three Google apps (read only)'
@@ -150,7 +151,7 @@ function Connect-Menu {
     Assert-Plain $root
     Assert-Plain $PSScriptRoot
     if ((Join-Path $root (Build-Id $PSScriptRoot)) -ne $PSScriptRoot) {
-        throw 'Use the installed Sable Relay Connect shortcut.'
+        throw 'Use the installed Nightfall Relay Connect shortcut.'
     }
     $files = Payload $PSScriptRoot
     if ($choice -eq '1') {
@@ -198,7 +199,7 @@ function Shortcut-Paths($programs, $desktop, $title) {
         Remove = Join-Path $programs "Uninstall $title.lnk"
         Icon = Join-Path $desktop "$title.lnk"
     }
-    if ($title -eq $Name) { $paths.Tray = Join-Path $programs "$title Tray.lnk" }
+    if ($title -eq $Name -or $title -eq $SableName) { $paths.Tray = Join-Path $programs "$title Tray.lnk" }
     return $paths
 }
 
@@ -214,11 +215,12 @@ function Owned-Links($shell, $paths, $powershell, $builds, [switch]$Legacy) {
             $link = $shell.CreateShortcut($path)
             $expected = if (!$Legacy) { $Marker }
                 elseif ([IO.Path]::GetFileNameWithoutExtension($paths.Start) -eq $PreviousName) { "$PreviousName per-user installer v1" }
+                elseif ([IO.Path]::GetFileNameWithoutExtension($paths.Start) -eq $SableName) { "$SableName per-user installer v1" }
                 else { $LegacyMarker }
             Assert-Shortcut $link $path $paths.Remove $powershell $builds $paths.Connect $expected $paths.Tray
             $path
         } catch {
-            # An unrelated old shortcut is outside Sable Relay's namespace. A conflict
+            # An unrelated old shortcut is outside Nightfall Relay's namespace. A conflict
             # at the new destination must stop installation before any writes.
             if (!$Legacy) { throw }
         }
@@ -274,11 +276,12 @@ function Setup {
     $legacy = @(
         Shortcut-Paths $programs $desktop $LegacyName
         Shortcut-Paths $programs $desktop $PreviousName
+        Shortcut-Paths $programs $desktop $SableName
     )
     $owned = @(Owned-Links $shell $current $powershell $builds)
     $old = @(Owned-Links $shell $legacy $powershell $builds -Legacy)
     if ($Uninstall) {
-        if (!$builds.Count -or (Read-Host 'Remove Sable Relay? Your profile and chats will stay. [y/N]') -ne 'y') { return }
+        if (!$builds.Count -or (Read-Host 'Remove Nightfall Relay? Your profile and chats will stay. [y/N]') -ne 'y') { return }
         Remove-Builds $builds
         foreach ($path in (Owned-Links $shell $current $powershell $builds)) {
             if ($owned -contains $path) { [IO.File]::Delete($path) }
@@ -287,7 +290,7 @@ function Setup {
             if ($old -contains $path) { [IO.File]::Delete($path) }
         }
         if (![IO.Directory]::GetFileSystemEntries($root).Length) { [IO.Directory]::Delete($root) }
-        Write-Host 'Sable Relay removed. Your profile and chats are unchanged.'
+        Write-Host 'Nightfall Relay removed. Your profile and chats are unchanged.'
         return
     }
     $links = @($current.Start, $current.Remove, $current.Connect, $current.Tray)
@@ -298,9 +301,9 @@ function Setup {
     Write-Host 'Checking release files and installing for your account...'
     $build = Install-Build $PSScriptRoot $root
     Write-Links $shell $current $legacy $links $powershell $builds $old $build ([Environment]::GetFolderPath('UserProfile'))
-    Write-Host 'Installed. Open Sable Relay from the Start menu.'
-    Write-Host 'For server controls, open Sable Relay Tray.'
-    Write-Host 'For Android or Google apps, open Sable Relay Connect.'
+    Write-Host 'Installed. Open Nightfall Relay from the Start menu.'
+    Write-Host 'For server controls, open Nightfall Relay Tray.'
+    Write-Host 'For Android or Google apps, open Nightfall Relay Connect.'
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

@@ -1,4 +1,4 @@
-"""Local Sable Relay speech worker. No windows, notifications, hotkeys or transcript files."""
+"""Local Nightfall Relay speech worker. No windows, notifications, hotkeys or transcript files."""
 import os,sys,json,threading,signal,socket,resource,fcntl,time,struct,contextlib
 from pathlib import Path
 os.umask(0o077)
@@ -41,7 +41,7 @@ def post(evt,*args):
     elif evt=='silent':status='Text only'
     elif evt in ('off','error'):closing.set()
     if evt in ('listen','ready','speak','reply','error','off','silent'):
-        print('Sable Relay voice:',evt,flush=True)
+        print('Nightfall Relay voice:',evt,flush=True)
 
 def handle(command):
     if command=='words' or command.startswith('words '):

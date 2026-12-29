@@ -11,7 +11,7 @@ PRACTICE=(
     ('short','Hey computer, can you hear me now?'),
     ('numbers','Confirm number eight four two six.'),
     ('short','Hey computer, what time is it?'),
-    ('general','Tell Sable to check my game logs and explain what happened.'),
+    ('general','Tell Nightfall to check my game logs and explain what happened.'),
     ('short','How hot is my graphics card?'),
     ('numbers','Reject number five three nine seven.'),
     ('general','I had a good day and now I just want to play for a while.'),

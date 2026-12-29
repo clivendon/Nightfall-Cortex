@@ -28,7 +28,7 @@ done
 out="$state/android-build"
 cache="$state/android-sdk/extras"
 keys="$state/android-signing"
-apk="$out/Sable-Relay.apk"
+apk="$out/Nightfall-Relay.apk"
 mkdir -p -- "$out" "$cache"
 for dir in "$out" "$cache"; do
     [[ "$(realpath "$dir")" == "$dir" && -O "$dir" ]] || die "Expected a private directory at $dir"
@@ -92,7 +92,7 @@ if [[ ! -e "$keys" && ! -L "$keys" ]]; then
     openssl rand -hex 32 > "$work/keys/release.pass"
     keytool -genkeypair -noprompt -keystore "$work/keys/release.p12" -storetype PKCS12 \
         -storepass:file "$work/keys/release.pass" -alias echo -keyalg RSA -keysize 3072 \
-        -validity 12500 -dname 'CN=Sable Relay'
+        -validity 12500 -dname 'CN=Nightfall Relay'
     mv -T -- "$work/keys" "$keys"
 fi
 for item in "$keys" "$keys/release.p12" "$keys/release.pass"; do
@@ -105,6 +105,6 @@ done
 "$tools/zipalign" -c -P 16 4 "$work/signed.apk"
 mv -T -- "$work/signed.apk" "$apk"
 # Keep the release checksum beside the APK and portable across downloads.
-(cd "$out" && sha256sum Sable-Relay.apk > "$work/SHA256SUMS")
+(cd "$out" && sha256sum Nightfall-Relay.apk > "$work/SHA256SUMS")
 mv -T -- "$work/SHA256SUMS" "$out/SHA256SUMS"
 cat "$out/SHA256SUMS"

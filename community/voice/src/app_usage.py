@@ -148,7 +148,7 @@ COUNTS = {'two': 2, '2': 2, 'three': 3, '3': 3, 'five': 5, '5': 5}
 
 
 def answer(q, history):
-    """Recognize current resource readings only. Leave other requests to Sable Relay."""
+    """Recognize current resource readings only. Leave other requests to Nightfall Relay."""
     text = _normal(q)
     # "Use my 5080" delegates work. Only actual sensor questions belong here.
     if re.search(r'\b(?:review|look (?:at|over|through|into)|analy[sz]e|project|code|coding|programming|debug|refactor|compile|inspect|implement|build|develop|improve|audit|route|delegate|offload|switch to|move to|run on)\b',text):

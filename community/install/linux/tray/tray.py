@@ -1,4 +1,4 @@
-"""Linux system tray menu for Sable Relay. Closing the tray never stops the server."""
+"""Linux system tray menu for Nightfall Relay. Closing the tray never stops the server."""
 import fcntl
 import os
 import signal
@@ -34,12 +34,12 @@ class Tray(QObject):
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.icon = QSystemTrayIcon(QIcon(str(hooks.icon) if isinstance(hooks.icon, Path) else hooks.icon), self)
         if self.icon.icon().isNull():
-            raise RuntimeError("Sable Relay icon is missing")
+            raise RuntimeError("Nightfall Relay icon is missing")
         self.menu = QMenu()
         self.header = self.menu.addAction("Checking server…")
         self.header.setEnabled(False)
         self.menu.addSeparator()
-        self.open = self.menu.addAction("Open Sable Relay", lambda: self.submit("open"))
+        self.open = self.menu.addAction("Open Nightfall Relay", lambda: self.submit("open"))
         self.menu.setDefaultAction(self.open)
         self.start = self.menu.addAction("Start server…", self.ask_start)
         self.stop = self.menu.addAction("Stop server…", self.ask_stop)
@@ -61,7 +61,7 @@ class Tray(QObject):
         self.timer.timeout.connect(self.refresh)
         self.menu.aboutToShow.connect(self.refresh)
         self.timer.start()
-        self.icon.setToolTip("Sable Relay")
+        self.icon.setToolTip("Nightfall Relay")
         self.icon.show()
         self.refresh()
 
@@ -79,8 +79,8 @@ class Tray(QObject):
         self.asking = True
         try:
             reply = QMessageBox.question(
-                None, "Sable Relay",
-                "Start the Sable server? If remote access is enabled, this can reconnect the internet tunnel.",
+                None, "Nightfall Relay",
+                "Start the Nightfall server? If remote access is enabled, this can reconnect the internet tunnel.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -95,7 +95,7 @@ class Tray(QObject):
         expected = self.identity
         self.asking = True
         try:
-            box = QMessageBox(QMessageBox.Icon.Question, "Sable Relay", "Stop the Sable server?")
+            box = QMessageBox(QMessageBox.Icon.Question, "Nightfall Relay", "Stop the Nightfall server?")
             box.setInformativeText("Your phone will disconnect. Saved chats and pairing stay on this PC. "
                                    "Choose Start server to reconnect.")
             stop = box.addButton("Stop server", QMessageBox.ButtonRole.DestructiveRole)
@@ -124,7 +124,7 @@ class Tray(QObject):
             for item in (self.start, self.stop, self.open, self.quit):
                 item.setEnabled(False)
             self.header.setText({"start": "Starting server…", "stop": "Checking for active work…",
-                                 "open": "Opening Sable…"}.get(action, "Updating…"))
+                                 "open": "Opening Nightfall…"}.get(action, "Updating…"))
         self.pool.submit(self.work, self.request, action, expected)
 
     def work(self, request, action, expected):
@@ -134,7 +134,7 @@ class Tray(QObject):
                 pids = control.terminals()
                 if pids:
                     if len(pids) != 1 or not konsole.restore(pids[0], str(control.BINARY)):
-                        raise control.Notice("Sable is already open. Select its window on the taskbar.")
+                        raise control.Notice("Nightfall is already open. Select its window on the taskbar.")
                 else:
                     self.hooks.launch()
             elif action in ("start", "stop"):
@@ -142,7 +142,7 @@ class Tray(QObject):
         except control.Notice as notice:
             message = str(notice)
         except Exception:
-            message = "Sable could not complete that action. Check your chat and try again."
+            message = "Nightfall could not complete that action. Check your chat and try again."
         identity = None
         label = "Server status unavailable"
         try:
@@ -163,13 +163,13 @@ class Tray(QObject):
         self.working = self.reading = False
         self.identity = identity
         self.header.setText(label)
-        self.icon.setToolTip("Sable Relay · " + label)
+        self.icon.setToolTip("Nightfall Relay · " + label)
         self.open.setEnabled(True)
         self.quit.setEnabled(True)
         self.start.setEnabled(label == "Server stopped")
         self.stop.setEnabled(self.identity is not None)
         if message:
-            self.icon.showMessage("Sable Relay", message, QSystemTrayIcon.MessageIcon.Information, 7000)
+            self.icon.showMessage("Nightfall Relay", message, QSystemTrayIcon.MessageIcon.Information, 7000)
 
 
 def main(hooks=None):
@@ -178,17 +178,17 @@ def main(hooks=None):
     if not runtime.is_absolute() or not (runtime / "systemd/private").is_socket():
         sys.exit("Open the tray in a desktop session with a systemd user manager.")
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        sys.exit("Open Sable Relay Tray from your Linux desktop.")
+        sys.exit("Open Nightfall Relay Tray from your Linux desktop.")
     with (runtime / "sable-relay-tray.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
         app = QApplication(["sable-relay"])
-        app.setApplicationName("Sable Relay")
+        app.setApplicationName("Nightfall Relay")
         app.setDesktopFileName("larpcode-community-tray")
         if not QSystemTrayIcon.isSystemTrayAvailable():
-            QMessageBox.information(None, "Sable Relay", "This desktop does not provide a system tray.")
+            QMessageBox.information(None, "Nightfall Relay", "This desktop does not provide a system tray.")
             return
         app.setQuitOnLastWindowClosed(False)
         tray = Tray(hooks or Hooks())

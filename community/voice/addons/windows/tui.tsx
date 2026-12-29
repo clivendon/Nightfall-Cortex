@@ -99,7 +99,7 @@ const trainingLines = [
   "Hey computer, can you hear me now?",
   "Confirm number eight four two six.",
   "Hey computer, what time is it?",
-  "Tell Sable to check my game logs and explain what happened.",
+  "Tell Nightfall to check my game logs and explain what happened.",
   "How hot is my graphics card?",
   "Reject number five three nine seven.",
   "I had a good day and now I just want to play for a while.",

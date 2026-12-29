@@ -9,10 +9,10 @@ import java.io.*;
 
 /** One read-only grant for the installer. No caller-controlled filesystem path. */
 public final class UpdateProvider extends ContentProvider {
-    static final Uri URI=Uri.parse("content://app.larpcode.echo.update/Sable-Relay.apk");
+    static final Uri URI=Uri.parse("content://app.larpcode.echo.update/Nightfall-Relay.apk");
     static final String TYPE="application/vnd.android.package-archive";
     static File verified(Context context) {
-        return new File(context.getCacheDir(),"Sable-Relay.apk");
+        return new File(context.getCacheDir(),"Nightfall-Relay.apk");
     }
 
     @Override public boolean onCreate(){return true;}
