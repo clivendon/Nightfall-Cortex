@@ -565,6 +565,7 @@ public final class MainActivity extends Activity {
         super.onResume(); visible=true; if(api.paired()){schedule(0);pcSoon(0);}
     }
     @Override protected void onPause() {
+        Updates.pause(this);
         visible=false;main.removeCallbacks(expireRates);expireRates.run();main.removeCallbacks(refresh);main.removeCallbacks(pollPC);silence();
         if(scanner!=null){ scanner.close();scanner=null; }
         waitingFor=null;

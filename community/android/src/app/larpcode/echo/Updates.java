@@ -20,7 +20,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** User-initiated public GitHub requests, independent of the paired PC. */
 final class Updates {
-    private static final String REPO="clivendon/Nightfall-Relay";
+    private static final String REPO="clivendon/Nightfall-Cortex";
     private static final String API="https://api.github.com/repos/"+REPO+"/releases?per_page=30";
     private static final String TAG="sable-android-v", APK="Nightfall-Cortex.apk";
     private static final int MAX_APK=32*1024*1024;
@@ -68,21 +68,41 @@ final class Updates {
         JSONArray releases=new JSONArray(new String(response.toByteArray(),UTF_8));
         Release best=null;
         boolean found=false;
+        boolean conflict=false;
         for(int i=0;i<releases.length();i++){
-            JSONObject release=releases.getJSONObject(i);
-            String tag=release.getString("tag_name");
-            if(release.getBoolean("draft") || !tag.startsWith(TAG))continue;
-            String v=tag.substring(TAG.length());
-            if(!version(v))continue;
-            JSONArray assets=release.getJSONArray("assets");
+            String v;
+            JSONArray assets;
+            try{
+                JSONObject release=releases.getJSONObject(i);
+                String tag=release.getString("tag_name");
+                if(!Boolean.FALSE.equals(release.opt("draft")) || !tag.startsWith(TAG))continue;
+                v=tag.substring(TAG.length());
+                if(!version(v))continue;
+                Object preview=release.opt("prerelease");
+                if(Boolean.TRUE.equals(preview)){found=true;continue;}
+                if(!Boolean.FALSE.equals(preview))continue;
+                assets=release.getJSONArray("assets");
+            }catch(Exception malformedRow){continue;}
             for(int j=0;j<assets.length();j++){
-                JSONObject asset=assets.getJSONObject(j);
-                if((!"Sable-Relay.apk".equals(asset.getString("name")) && !APK.equals(asset.getString("name")) && !"Nightfall-Relay.apk".equals(asset.getString("name"))) || !"uploaded".equals(asset.getString("state")))continue;
+                Release candidate;
+                try{
+                    JSONObject asset=assets.getJSONObject(j);
+                    String name=asset.getString("name");
+                    if(!APK.equals(name) && !"Sable-Relay.apk".equals(name) && !"Nightfall-Relay.apk".equals(name))continue;
+                    if(!"uploaded".equals(asset.getString("state")))continue;
+                    candidate=new Release(v,false,asset);
+                }catch(Exception malformedAsset){continue;}
                 found=true;
-                if(newer(v,best==null?current:best.version))
-                    best=new Release(v,release.getBoolean("prerelease"),asset);
+                if(newer(v,best==null?current:best.version)){
+                    best=candidate;
+                    conflict=false;
+                }else if(best!=null && best.version.equals(v)){
+                    if(!best.digest.equals(candidate.digest) || best.size!=candidate.size)conflict=true;
+                    else if(candidate.url.compareTo(best.url)<0)best=candidate;
+                }
             }
         }
+        if(conflict)throw new IOException("Conflicting Android update metadata");
         if(!found)throw new IOException();
         return best;
     }
@@ -153,11 +173,18 @@ final class Updates {
         } finally { temp.delete(); }
     }
 
+    // Main thread only. Dismiss outstanding worker UI, never the installer settings dialog.
+    private static final java.util.WeakHashMap<Activity,java.lang.ref.WeakReference<AlertDialog>> pendingUpdates=new java.util.WeakHashMap<>();
+    static void pause(Activity activity){
+        java.lang.ref.WeakReference<AlertDialog> ref=pendingUpdates.remove(activity);
+        AlertDialog dialog=ref==null?null:ref.get();
+        if(dialog!=null && dialog.isShowing())dialog.dismiss();
+    }
     static void check(Activity activity) {
         run(activity,"Checking GitHub for Android updates…",()->{
             String current=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
             Release update=latest(current);
-            if(update==null)return ()->notice(activity,"Nightfall Cortex "+current+" is up to date.");
+            if(update==null)return ()->notice(activity,"Nightfall Cortex "+current+" — no newer stable Android release found.");
             return ()->offer(activity,current,update);
         },"Couldn’t check GitHub releases. Check your connection and try again later.");
     }
@@ -215,6 +242,8 @@ final class Updates {
             });
         },"Nightfall update");
         progress.setOnDismissListener(d->worker.interrupt());
+        pause(activity);
+        pendingUpdates.put(activity,new java.lang.ref.WeakReference<>(progress));
         progress.show();
         worker.start();
     }

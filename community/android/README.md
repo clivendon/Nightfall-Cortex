@@ -2,7 +2,16 @@
 
 [Download the signed APK](https://github.com/clivendon/Nightfall-Cortex/releases/download/sable-android-v0.2.23/Nightfall-Cortex.apk) · [Checksums and release notes](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.23)
 
-**Updating from 0.2.20 or earlier?** Download the APK above once and tap **Update**. Older versions check the previous repository address and may show an error. Keep the current app installed to preserve your pairing.
+**Updating from 0.2.22 or 0.2.23**
+
+Keep your current app installed to preserve pairing and local settings. Version 0.2.22 skips the Cortex filename. Version 0.2.23 still checks the previous repository. Earlier versions may also need a manual update.
+
+1. Open the [official Cortex releases](https://github.com/clivendon/Nightfall-Cortex/releases) and choose a newer stable Android release, or select the experimental 0.2.24 prerelease manually if published and you accept preview builds. If no suitable newer version is available, wait. Version 0.2.23 still uses the old updater.
+2. Download Nightfall-Cortex.apk and compare its SHA-256 with SHA256SUMS from that release. Stop on a mismatch.
+3. Open the APK and choose **Update**. If prompted, allow installation for the app that opened the download, then revoke that permission afterward. If Android reports a conflict or offers a separate installation, stop and keep the existing app.
+4. Reopen Cortex and check your pairing and chats. Continue using manual updates until the release notes confirm the updater fix.
+
+The corrected updater offers stable Android releases only. Experimental builds require a separate manual choice.
 
 Your computer runs Nightfall. The Android app lets you see the same conversations, send messages and review requests from your phone. You need Android 8 or later and a PC that stays awake and online.
 
