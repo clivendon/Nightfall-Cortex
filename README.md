@@ -12,13 +12,13 @@ Nightfall Relay is now **Nightfall Cortex**. You can keep your existing installa
 
 <p align="center">
 <a href="https://github.com/clivendon/Nightfall-Cortex/releases/download/nightfall-v1.1.29/Nightfall-Cortex-Windows-x64.zip"><img src="community/brand/download-windows.svg" alt="Download for Windows" width="255"></a>
-<a href="https://github.com/clivendon/Nightfall-Cortex/releases/download/nightfall-v1.1.29/Nightfall-Cortex-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
+<a href="https://github.com/clivendon/Nightfall-Cortex/releases/download/nightfall-v1.1.30/Nightfall-Cortex-Linux-x64.tar.gz"><img src="community/brand/download-linux.svg" alt="Download for Linux" width="255"></a>
 <a href="https://github.com/clivendon/Nightfall-Cortex/releases/download/sable-android-v0.2.23/Nightfall-Cortex.apk"><img src="community/brand/download-android.svg" alt="Get the experimental Android app" width="255"></a>
 </p>
 
-**Experimental downloads** · Desktop 1.1.29 for x64 PCs · Android 0.2.23 for Android 8 and up
+**Experimental downloads** · Linux 1.1.30 and Windows 1.1.29 for x64 PCs · Android 0.2.23 for Android 8 and up
 
-The desktop installers are unsigned. Native Windows testing is pending. The Android app is signed and needs a paired computer. [Desktop checksums](https://github.com/clivendon/Nightfall-Cortex/releases/tag/nightfall-v1.1.29) · [Android checksums](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.23)
+The desktop installers are unsigned. Native Windows testing is pending. The Android app is signed and needs a paired computer. [Linux checksums](https://github.com/clivendon/Nightfall-Cortex/releases/tag/nightfall-v1.1.30) · [Windows checksums](https://github.com/clivendon/Nightfall-Cortex/releases/tag/nightfall-v1.1.29) · [Android checksums](https://github.com/clivendon/Nightfall-Cortex/releases/tag/sable-android-v0.2.23)
 
 ### Windows 10 or 11
 
